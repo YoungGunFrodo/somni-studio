@@ -3,7 +3,7 @@ import sqlite3
 import unittest
 
 from somni_studio.engine.conversation import GAP_S, Conversation, with_history
-from somni_studio.engine.learning import Fact, asked_to_save, is_question, parse_fact, personal_statement
+from somni_studio.engine.learning import Fact, is_question
 from somni_studio.engine.providers import _RecallingProvider
 from somni_studio.engine.recall import open_read_only_store, recording_orchestrator
 from somni_studio.somni.store_reader import StoreReader
@@ -13,23 +13,8 @@ from .helpers import HomeTestCase
 
 
 class RulesTest(unittest.TestCase):
-    def test_what_counts_as_a_request_or_a_statement(self):
-        self.assertTrue(asked_to_save("remember that i want you to call me sir"))
-        self.assertFalse(asked_to_save("do you remember my name?"))
-        self.assertTrue(personal_statement("you can call me sir"))
-        self.assertTrue(personal_statement("My sister is called Ana"))
-        self.assertTrue(personal_statement("I go to bed at eleven"))
-        self.assertFalse(personal_statement("whats my name"))
-        self.assertFalse(personal_statement("Write me a poem about rain"))
+    def test_a_question(self):
         self.assertTrue(is_question("whats my name"))
-
-    def test_parse(self):
-        self.assertEqual(parse_fact("preferred name | The user wants to be called Sir", False),
-                         Fact("preferred name", "The user wants to be called Sir."))
-        self.assertIsNone(parse_fact("NONE", False))
-        self.assertIsNone(parse_fact("weather | It is raining.", False), "not about the user: not saved unasked")
-        self.assertEqual(parse_fact("wifi | The wifi password is on the router.", True).topic, "wifi")
-        self.assertTrue(parse_fact("The plumber comes on Tuesday", True).sentence.endswith("Tuesday."))
 
 
 class FakeStore:
@@ -83,8 +68,6 @@ class Provider(_RecallingProvider):
 
         class Backend:
             def complete(self, messages, max_new):
-                if "just told you" in messages[0]["content"]:     # the acknowledgement
-                    return "Got it, Sir."
                 provider.prompts.append(messages)
                 return provider.reply
         return Backend()
@@ -105,42 +88,45 @@ class LearningTest(HomeTestCase):
     def emit(self, kind, **payload):
         self.events.append((kind, payload))
 
-    def test_a_statement_about_the_user_is_saved_and_recalled(self):
-        self.provider.reply = "preferred name | The user wants to be called Sir."
-        out = self.provider.ask("you can call me sir", self.emit)
-        self.assertIn("remembered: The user wants to be called Sir.", [t["summary"] for t in out.tools])
-        self.assertEqual(out.text, "Got it, Sir.", "a statement is acknowledged, not 'not sure'")
+    def test_a_fact_the_model_saves_is_recalled(self):
+        """The model saves what it is told with memory_remember (the provider's _remember); no word list decides
+        first (2026-11-26)."""
+        key = self.provider._remember("The user wants to be called Sir.", about="preferred name")
         memory = self.provider.store.active_by_key("user/preferred-name")
-        self.assertEqual(memory.strength, "user-confirmed")
+        self.assertEqual((memory.id, memory.strength), (key, "user-confirmed"))
         recalled = self.provider._orchestrator.recall("whats my name")
         self.assertIn("user/preferred-name", [m.key for m in recalled], "no shared word, still recalled")
         self.assertIn("profile", {i.source for i in self.provider._orchestrator.last_recall})
 
-    def test_a_newer_statement_replaces_the_old_one(self):
-        self.provider.reply = "preferred name | The user wants to be called Sir."
-        self.provider.ask("you can call me sir", self.emit)
-        self.provider.reply = "preferred name | The user wants to be called Bob."
-        self.provider.ask("actually, call me Bob", self.emit)
+    def test_a_newer_fact_on_the_same_thing_replaces_the_old_one(self):
+        self.provider._remember("The user wants to be called Sir.", about="preferred name")
+        self.provider._remember("The user wants to be called Bob.", about="preferred name")
         self.assertEqual(self.provider.store.active_by_key("user/preferred-name").summary,
                          "The user wants to be called Bob.")
 
+    def test_a_correction_replaces_the_memory_it_names(self):
+        """"You do have face recognition": the corrected memory is replaced, under its own key, not joined by a
+        second one that contradicts it."""
+        self.provider._save_fact(Fact("senses", "Somni cannot recognise faces."), place=("somni/senses", ["somni"]))
+        self.provider._remember("Somni can recognise faces with the camera.", replaces="somni/senses")
+        memory = self.provider.store.active_by_key("somni/senses")
+        self.assertEqual((memory.summary, memory.tags), ("Somni can recognise faces with the camera.", ["somni"]))
+        self.provider._remember("The user's sister is called Ana.", replaces="user/no-such-key")
+        self.assertIsNotNone(self.provider.store.active_by_key("user/sister-is-called-ana"),
+                             "an unknown key: saved as a new fact")
+
     def test_a_new_home_replaces_the_guessed_one(self):
         self.provider._learn_place("Portland, Oregon")
-        self.provider.reply = "where they live | The user lives in Austin, Texas."
-        self.provider.ask("actually I live in Austin, Texas", self.emit)
+        self.provider._remember("The user lives in Austin, Texas.", about="where they live")
         home = self.provider.store.active_by_key("user/home")
         self.assertEqual((home.summary, home.strength), ("The user lives in Austin, Texas.", "user-confirmed"))
 
-    def test_questions_and_poems_are_never_saved(self):
-        self.provider.reply = "topic | The user likes rain."
-        for q in ("whats my name", "Write me a poem about rain"):
+    def test_nothing_is_saved_before_the_model_decides(self):
+        self.provider.reply = "preferred name | The user likes rain."
+        for q in ("you can call me sir", "Write me a poem about rain"):
             self.provider.ask(q, self.emit)
-        self.assertEqual(self.provider.prompts, [], "the model was not even asked")
-
-    def test_remember_works_when_the_model_skips_its_tool(self):
-        self.provider.reply = "preferred name | The user wants the assistant to call them sir."
-        self.provider.ask("remember that i want you to call me sir", self.emit)
-        self.assertIsNotNone(self.provider.store.active_by_key("user/preferred-name"))
+        self.assertEqual(self.provider.prompts, [], "no word list asked a model to write a fact")
+        self.assertIsNone(self.provider.store.active_by_key("user/preferred-name"))
 
     def test_looked_up_answers_are_kept_as_inferred(self):
         calls = [CallRecord("web_search", {"query": "eiffel"}, True, {"results": []})]

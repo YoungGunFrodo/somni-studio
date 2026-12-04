@@ -46,7 +46,7 @@ def home_signature(paths: HomePaths) -> Signature:
 def tier_function(settings: StudioSettings, paths: HomePaths) -> tuple[TierFn | None, str | None]:
     """Somni's own forgetting policy (sleepai.memory.salience) with the home's sleep settings."""
     try:
-        ensure_sleepai(settings.somni.repo_path)
+        ensure_sleepai(settings.somni.framework_path)
         from sleepai.config import Config
         from sleepai.memory import salience
     except (SomniNotFound, ImportError) as exc:
@@ -72,11 +72,12 @@ def build_graph(settings: StudioSettings) -> Graph:
 
     snap = StoreReader(paths.memory_db).snapshot(settings.graph.max_memories)
     shape = model_shape(base_model(paths))
-    experts = find_experts(paths, settings.somni.adapter_path)
+    experts = find_experts(paths, settings.somni.adapter_path, unadopted=True)
     if not shape.exact:
         warnings.append(f"config.json for {shape.name} not found; drawing {shape.layers} layers")
     if experts.source == "latest":
-        warnings.append("no adopted checkpoint has experts; showing the newest trained expert folder")
+        warnings.append(f"showing the experts of {experts.checkpoint}, which is waiting for your morning "
+                        "review (Somni answers without them until you adopt it)")
     if snap.truncated:
         warnings.append(f"showing the {len(snap.memories)} most-used of {snap.totals['memories']} memories")
 

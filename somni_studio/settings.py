@@ -29,7 +29,8 @@ DATA_DIR = STUDIO_ROOT / "data"                 # everything local to this insta
 DEFAULT_SETTINGS_PATH = STUDIO_ROOT / "studio.json"
 SETTINGS_ENV = "SOMNI_STUDIO_CONFIG"
 
-PROVIDER_KINDS = ("somni", "openai")
+PROVIDER_KINDS = ("somni", "openai", "llama")
+AGENT_CHOICES = ("loop", "planner")
 DTYPE_CHOICES = ("auto", "float16", "bfloat16", "float32")   # mirrored in engine/precision.py
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
 
@@ -63,21 +64,42 @@ class ServerSettings:
 
 @dataclass(frozen=True)
 class SomniSettings:
-    repo: str = "../somni"              # the Somni framework checkout (contains sleepai/)
+    repo: str = "../somni"              # the framework's folder: its Python environment and llama.cpp tools (read only)
+    framework: str = "framework"        # the framework's code Studio runs and may change (sleepai/), inside Studio
     home: str = "data/home"             # the assistant's own Somni home, created blank on first run
     adapter: str = ""                   # optional expert folder overriding the active checkpoint
     read_only: bool = False             # True: chat never writes episodes (for browsing other homes)
     use_tags: bool = True               # recall also scans subject tags (Somni Orchestrator.use_tags)
+    # Before each sleep, practise the day's requests in a copy of the house and train what the wins teach
+    # (scripts/nightly_practice.py, somni/hooks.py StudioHooks.extra_examples). Off until the chat replay shows it helps.
+    practice_nights: bool = False
+    skills_in_sleep: bool = False       # taught skills train in the sleep with memories (somni/skill_pool.py)
+    # Sleep by itself once a night inside nightly_hours when the PC is free (somni/nightly.py).
+    nightly_sleep: bool = False
+    nightly_hours: str = "1-6"
+    nightly_idle_min: int = 30          # nobody at the PC this long first
+    # Adapters llama.cpp always loads on top of the night's, separated by ';' (e.g. the identity expert,
+    # scripts/identity_expert.py): trained once from fixed data, so a night's checkpoint never replaces them.
+    standing_adapters: str = ""
 
     def validate(self) -> None:
         if not self.repo.strip():
             raise SettingsError("somni.repo must not be empty")
         if not self.home.strip():
             raise SettingsError("somni.home must not be empty")
+        from .somni.nightly import parse_hours
+        try:
+            parse_hours(self.nightly_hours)
+        except ValueError as exc:
+            raise SettingsError(f"somni.nightly_hours: {exc}") from None
 
     @property
     def repo_path(self) -> Path:
         return resolve_path(self.repo)
+
+    @property
+    def framework_path(self) -> Path:
+        return resolve_path(self.framework)
 
     @property
     def home_path(self) -> Path:
@@ -87,10 +109,26 @@ class SomniSettings:
     def adapter_path(self) -> str:
         return str(resolve_path(self.adapter)) if self.adapter.strip() else ""
 
+    @property
+    def standing_paths(self) -> list[tuple[Path, float]]:
+        """(adapter, strength) for each entry; 'path@0.5' loads it at half strength (llama.cpp --lora-scaled)."""
+        out = []
+        for entry in (p.strip() for p in self.standing_adapters.split(";")):
+            if not entry:
+                continue
+            path, _, scale = entry.rpartition("@") if "@" in entry else (entry, "", "1")
+            try:
+                strength = float(scale)
+            except ValueError:
+                path, strength = entry, 1.0
+            out.append((resolve_path(path.strip()), strength))
+        return out
+
 
 @dataclass(frozen=True)
 class ProviderSettings:
-    kind: str = "somni"                 # somni: in-process model with live telemetry; openai: a server
+    kind: str = "somni"                 # somni: in-process model with live telemetry; openai: a server;
+    #                                     llama: Somni's model on llama.cpp, run by the studio (engine/llama.py)
     url: str = "http://127.0.0.1:1234"  # OpenAI-compatible server (LM Studio, llama-server)
     model: str = ""                     # model id sent to that server
     max_new_tokens: int = 256
@@ -118,6 +156,7 @@ class VoiceSettings:
     effect: str = "none"                # none | assistant (a produced, synthetic-AI sound)
     pause: float = 0.0                  # extra silence after each sentence, seconds
     threads: int = 4                    # CPU threads for speech; the GPU stays with the model
+    acknowledge: bool = True            # say "One moment." when an answer needs a tool first (not for a hello)
     model_dir: str = "data/models/tts"  # kokoro-v1.0.onnx + voices-v1.0.bin (scripts/fetch_voice.py)
 
     def validate(self) -> None:
@@ -170,10 +209,16 @@ class ToolSettings:
     # scripts are left out on purpose: add them here only if you are sure.
     allowed_domains: str = "light,switch,fan,media_player,scene,climate,input_boolean"
     max_rounds: int = 3                 # tool calls per question at most
+    fast_path: bool = True              # plain device commands go straight to Home Assistant (no model)
+    # How a request with tools is worked: "loop" (call, read, call again: engine/agent.py) or "planner" (look,
+    # write the whole plan, do it, check the house, engine/planner.py). SOMNI_AGENT overrides it (experiments).
+    agent: str = "loop"
 
     def validate(self) -> None:
         if not 1 <= self.max_rounds <= 6:
             raise SettingsError("tools.max_rounds must be between 1 and 6")
+        if self.agent not in AGENT_CHOICES:
+            raise SettingsError(f"tools.agent must be one of {', '.join(AGENT_CHOICES)}")
 
     @property
     def domains(self) -> frozenset[str]:
@@ -210,6 +255,64 @@ class GraphSettings:
             raise SettingsError("graph.max_memories must be between 1 and 200000")
 
 
+@dataclass(frozen=True)
+class MindSettings:
+    enabled: bool = False               # think on its own while you are away (docs/mind-design.md, phase 1)
+    idle_before_s: float = 600.0        # quiet this long before it starts musing
+    max_per_hour: int = 6               # thoughts per hour at most
+    max_tokens: int = 200               # length of one thought
+    lookback_every_s: float = 3600.0    # how often it looks back over what happened
+    remarks_per_day: int = 3            # things it brings up on its own each day (urgent ones aside)
+    # Think with the standing adapters on (they are taught tool turns; off measured better for k7, 2026-12-01:
+    # engine/providers.py _think_backend). SOMNI_MIND_ADAPTERS=1 or 0 overrides it.
+    adapters: bool = False
+    notify: bool = True                 # when Studio is not open but you are at the PC: a Windows notification
+    webcam: str = ""                    # a camera to notice movement at the PC with (its Windows name); "" = off
+    faces: bool = False                 # recognise faces at that camera (fingerprints only, kept on this PC)
+    scene: bool = False                 # say what is going on at that camera in a sentence (mind/scene.py, CPU)
+    voices: bool = True                 # tell people by their voice in what is said to Somni (speech/voices.py;
+                                        # 512 numbers per person, learned while the camera sees who it is)
+    sight: bool = True                  # the things in the room, from a fast detector (mind/sight.py, ~0.2 s CPU a
+                                        # look while someone is there); with scene on, a change wakes the sentence
+    microphone: str = ""                # a microphone to hear the kind of sound around with (mind/hearing.py); "" = off
+    # Use any working camera and microphone when the ones named above are missing (another port, a new name, a new
+    # device): mind/scout.py. Off: only the names above.
+    seek_devices: bool = True
+
+    def validate(self) -> None:
+        if not 30 <= self.idle_before_s <= 86400:
+            raise SettingsError("mind.idle_before_s must be between 30 and 86400")
+        if not 0 <= self.max_per_hour <= 60:
+            raise SettingsError("mind.max_per_hour must be between 0 and 60")
+        if not 32 <= self.max_tokens <= 1024:
+            raise SettingsError("mind.max_tokens must be between 32 and 1024")
+        if not 300 <= self.lookback_every_s <= 7 * 86400:
+            raise SettingsError("mind.lookback_every_s must be between 300 and 604800")
+        if not 0 <= self.remarks_per_day <= 50:
+            raise SettingsError("mind.remarks_per_day must be between 0 and 50")
+        if len(self.webcam) > 200 or any(c in self.webcam for c in '"\n\r'):
+            raise SettingsError("mind.webcam must be a camera name")
+        if len(self.microphone) > 200 or any(c in self.microphone for c in '"\n\r'):
+            raise SettingsError("mind.microphone must be a microphone name")
+
+
+@dataclass(frozen=True)
+class WorkspaceSettings:
+    """The global workspace (docs/sentient-design.md): centers, one stage, a broadcast. Off until measured."""
+    enabled: bool = False
+    tick_s: float = 1.0                 # how often the centers are read and the stage is decided
+    awareness_note: bool = False        # put "what I'm aware of" (at most ~150 tokens) in every chat answer
+    priming: bool = False               # chat recall may add primed memories that fit the question by meaning
+    habits: bool = False                # requests done the same way often enough run as routines, without the model
+    tone: bool = False                  # read loudness, pace and pitch movement of the user's voice against their own usual
+    concepts: bool = False              # name the learned emotion concept in force in "how it feels" (learning runs anyway)
+    reflexes: bool = False              # the camera looks more often when alert; a camera arrival takes the stage at once
+
+    def validate(self) -> None:
+        if not 0.1 <= self.tick_s <= 60:
+            raise SettingsError("workspace.tick_s must be between 0.1 and 60")
+
+
 SECTIONS: dict[str, type] = {
     "server": ServerSettings,
     "somni": SomniSettings,
@@ -219,6 +322,8 @@ SECTIONS: dict[str, type] = {
     "tools": ToolSettings,
     "gpu": GpuSettings,
     "graph": GraphSettings,
+    "mind": MindSettings,
+    "workspace": WorkspaceSettings,
 }
 
 
@@ -253,6 +358,8 @@ class StudioSettings:
     tools: ToolSettings = field(default_factory=ToolSettings)
     gpu: GpuSettings = field(default_factory=GpuSettings)
     graph: GraphSettings = field(default_factory=GraphSettings)
+    mind: MindSettings = field(default_factory=MindSettings)
+    workspace: WorkspaceSettings = field(default_factory=WorkspaceSettings)
 
     @classmethod
     def from_dict(cls, data: dict) -> StudioSettings:

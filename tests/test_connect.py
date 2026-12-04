@@ -4,10 +4,11 @@ import unittest
 from unittest import mock
 
 from somni_studio.engine.agent import parse_tool_calls
+from somni_studio.engine.fast_path import asked_to_act
 from somni_studio.integrations import web
 from somni_studio.integrations.base import CheckFailed, State, Status
 from somni_studio.integrations.google_home import GoogleHome
-from somni_studio.tools.catalog import BY_NAME, ToolContext, asked_to_act, available_tools
+from somni_studio.tools.catalog import BY_NAME, ToolContext, available_tools
 
 
 class ActionGuardTest(unittest.TestCase):

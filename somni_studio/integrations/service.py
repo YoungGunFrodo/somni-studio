@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
 
@@ -34,6 +35,8 @@ ALWAYS_ON: tuple[tuple[str, ToolSpec], ...] = (
                        Invocation.USER)),
 )
 HOME_ID = "home_assistant"
+RELOCATE_EVERY_S = 30                 # look for a moved Home Assistant at most this often
+MAX_ADDRESSES = 6
 GROUPS = {"clock": "Assistant", "memory": "Memory", "sleep": "Sleep", "home": "Devices", "devices": "Devices",
           "device": "Devices", "speaker": "Devices", "email": "Email",
           "web": "Web lookup", "weather": "Web lookup", "google": "Google Home", "api": "Custom API",
@@ -140,6 +143,8 @@ class ConnectionsService:
         self._notify = notify
         self._status: dict[str, Status] = {}
         self._lock = threading.Lock()
+        self._relocating = threading.Lock()
+        self._relocated_at = 0.0
 
     def status_of(self, integ: Integration) -> Status:
         if isinstance(integ, GoogleHome):
@@ -178,6 +183,8 @@ class ConnectionsService:
             except Exception as exc:          # a broken integration must not take the server down
                 log.exception("checking %s failed", integ.id)
                 status = Status(State.ERROR, f"{type(exc).__name__}: {exc}")
+        if integ.id == HOME_ID and status.state is State.ERROR and self.relocate(HOME_ID):
+            return self.status_of(integ)            # found at another address it answered on (checked there)
         with self._lock:
             self._status[integ.id] = status
         self._notify({"id": integ.id, "status": status.to_wire()})
@@ -235,6 +242,37 @@ class ConnectionsService:
 
     def integrations(self) -> tuple[Integration, ...]:
         return INTEGRATIONS
+
+    def relocate(self, integration_id: str) -> str:
+        """Home Assistant stopped answering at its saved address (measured: a VM's internal network
+        died after the PC slept, while Home Assistant still answered on the Wi-Fi). Find it again, at an
+        address it answered on before or one it announces, and keep the one that accepts our sign-in
+        (so it is the same Home Assistant, not another one). Returns the new address, or ''."""
+        if integration_id != HOME_ID or not self._relocating.acquire(blocking=False):
+            return ""
+        try:
+            if time.monotonic() - self._relocated_at < RELOCATE_EVERY_S:
+                return ""
+            self._relocated_at = time.monotonic()
+            integ, values = _by_id(HOME_ID), self.store.get(HOME_ID)
+            old = (values.get("url") or "").rstrip("/")
+            known = [a for a in values.get("addresses") or [] if a.rstrip("/") != old]
+            for url in integ.discover("", tuple(known)):
+                if url.rstrip("/") == old:
+                    continue
+                trial = {**values, "url": url}
+                try:
+                    integ.check(trial)
+                except CheckFailed:
+                    continue
+                trial["addresses"] = list(dict.fromkeys([url, old, *known]))[:MAX_ADDRESSES]
+                self.store.put(HOME_ID, trial)
+                log.warning("Home Assistant moved: %s stopped answering, now using %s", old, url)
+                self.check(HOME_ID)
+                return url
+            return ""
+        finally:
+            self._relocating.release()
 
     def config(self, integration_id: str) -> dict:
         return self.store.get(_by_id(integration_id).id)

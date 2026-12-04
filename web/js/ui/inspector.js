@@ -175,7 +175,7 @@ export class Inspector {
       this.#kv("threshold", d.threshold === null || d.threshold === undefined ? "always on" : fmt.num(d.threshold)),
       this.#kv("rank", d.rank ?? "–"),
       this.#kv("folder", d.folder ?? "–"),
-      this.#kv("source", d.source === "latest" ? "newest trained (not adopted)" : d.source),
+      this.#kv("source", d.source === "latest" ? "waiting for morning review" : d.source),
     ];
     this.#section("Expert", explain, rows);
     const cal = d.calibration ?? {};

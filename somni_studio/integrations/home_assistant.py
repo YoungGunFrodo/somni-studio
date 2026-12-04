@@ -12,7 +12,8 @@ from collections import Counter
 from .base import CheckFailed, Field, FieldKind, Integration, State, Status, ToolSpec
 
 TIMEOUT_S = 6
-CANDIDATES = ("http://homeassistant.local:8123", "http://homeassistant:8123", "http://localhost:8123")
+CANDIDATES = ("http://homeassistant.local:8123", "http://homeassistant.local", "http://homeassistant:8123",
+              "http://localhost:8123")
 MDNS_SERVICE = "_home-assistant._tcp.local"
 
 
@@ -161,13 +162,14 @@ class HomeAssistant(Integration):
         return {"sent": command}
 
     @staticmethod
-    def discover(hint: str = "") -> list[str]:
+    def discover(hint: str = "", also: tuple[str, ...] = ()) -> list[str]:
         """Home Assistant addresses that answer on this network (its API replies 401 without a token).
 
         Tries the address already typed in, Home Assistant's own mDNS announcement (by IP address, so
         it works where the PC can't resolve "homeassistant.local", as on many Windows PCs), then the
         usual names."""
         bases = [hint.rstrip("/")] if hint.startswith(("http://", "https://")) else []
+        bases += [a.rstrip("/") for a in also if a.startswith(("http://", "https://"))]
         bases += _announced()
         bases += CANDIDATES
         found = []
@@ -215,11 +217,19 @@ class HomeAssistant(Integration):
         state = _request(config["url"], token_for(config), f"/api/states/{entity_id}")
         return (state or {}).get("attributes") or {} if isinstance(state, dict) else {}
 
-    def call(self, config: dict, entity_id: str, action: str, data: dict | None = None) -> dict:
-        """Call a service on one entity (turn_on, turn_off, toggle...) and return its new state."""
+    def call(self, config: dict, entity_id: str, action: str, data: dict | None = None,
+             expect: str | None = None) -> dict:
+        """Call a service on one entity (turn_on, turn_off, toggle...) and return its new state. With
+        `expect` ("on"/"off") the state is read again for up to 2 s until it shows the change: read at
+        once it can still be the old one (measured: "Office light is off" just after turning it on)."""
         domain = entity_id.split(".", 1)[0]
         body = {"entity_id": entity_id, **(data or {})}
         token = token_for(config)
         _request(config["url"], token, f"/api/services/{domain}/{action}", body)
         state = _request(config["url"], token, f"/api/states/{entity_id}")
+        for _ in range(8 if expect else 0):
+            if not isinstance(state, dict) or state.get("state") == expect:
+                break
+            time.sleep(0.25)
+            state = _request(config["url"], token, f"/api/states/{entity_id}")
         return _friendly(state) if isinstance(state, dict) else {"entity_id": entity_id}

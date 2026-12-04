@@ -145,6 +145,10 @@ class GpuPolicy:
         self._busy: GpuUser | None = None
         self._free_since: float | None = None
 
+    def reset(self) -> None:
+        """Forget the current verdict (the user resumed: start counting again)."""
+        self._streak, self._busy, self._free_since = 0, None, None
+
     def others(self, users: list[GpuUser]) -> list[GpuUser]:
         return [u for u in users if u.pid not in self.own_pids and u.name.lower() not in self.ignore]
 

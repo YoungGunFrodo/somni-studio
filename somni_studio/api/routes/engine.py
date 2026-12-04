@@ -36,14 +36,23 @@ async def engine_load(studio: Studio = Depends(get_studio)):
 
 @router.post("/engine/unload", status_code=202)
 async def engine_unload(studio: Studio = Depends(get_studio)):
-    studio.engine.unload()
+    studio.engine.unload(hold=True)
     return studio.engine.status()
 
 
 @router.get("/conversation")
 async def conversation(limit: int = 40, studio: Studio = Depends(get_studio)):
-    """Recent exchanges, so the chat survives a page reload (they live in the episode log)."""
-    return {"messages": await asyncio.to_thread(studio.reader.conversations, max(1, min(200, limit)))}
+    """Recent exchanges, so the chat survives a page reload (they live in the episode log), with what Somni
+    brought up on its own in between (the mind's queue): a reload used to lose its questions."""
+    limit = max(1, min(200, limit))
+    messages = await asyncio.to_thread(studio.reader.conversations, limit)
+    mind = getattr(studio, "mind", None)
+    if mind is not None:
+        remarks = [{"remark": True, "id": q.id, "remark_kind": q.kind, "text": q.text, "status": q.status,
+                    "memory": bool(q.memory_id), "done": q.kind == "tell" and bool(q.request), "at": q.said_at}
+                   for q in await asyncio.to_thread(mind.queue.all) if q.said_at]
+        messages = sorted(messages + remarks, key=lambda m: m.get("at") or 0)[-limit:]
+    return {"messages": messages}
 
 
 @router.post("/chat", status_code=202)

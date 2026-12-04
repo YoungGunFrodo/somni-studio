@@ -14,7 +14,10 @@ def speakable(text: str) -> str:
     """What should be read aloud: no citations, no markdown symbols, tidy whitespace."""
     text = CITATION.sub("", text)
     text = MARKDOWN.sub("", text)
-    return re.sub(r"\s+", " ", text).strip()
+    text = re.sub(r"\s+", " ", text).strip()
+    # Leftovers from a rewritten stream in front of a sentence (measured 2026-11-23: ".1Ah, I see" was spoken
+    # for "Ah, I see"): stray punctuation and digits stuck to a capital letter are not read out.
+    return re.sub(r"^[.,;:)\]\-\d]+(?=[A-Z])", "", text)
 
 
 class SentenceSplitter:
@@ -31,7 +34,11 @@ class SentenceSplitter:
     def feed(self, piece: str, replace: bool = False) -> list[str]:
         if replace:
             if not piece.startswith(self._text[: self._spoken]):
-                self._spoken = 0 if not self._spoken else len(piece)    # cannot re-align: skip what was said
+                # Something already said changed (a tokenizer merge, a curly apostrophe or dash). The change is
+                # in the spoken part, so the unspoken rest keeps its place, shifted by the change in length.
+                # (It used to mark the whole new text as said, so the sentence in progress was never spoken:
+                # measured 2026-11-23, the last sentence of a long answer went missing.)
+                self._spoken = _map_position(self._text, piece, self._spoken) if self._spoken else 0
             self._text = piece
         else:
             self._text += piece
@@ -48,7 +55,10 @@ class SentenceSplitter:
         while True:
             rest = self._text[self._spoken:]
             match = SENTENCE_END.search(rest)
-            if match:
+            first = self._first_clause(rest, match.end() if match else (len(rest) if final else 0))
+            if first:
+                end = first
+            elif match:
                 end = match.end()
             elif len(rest) > MAX_CHUNK:
                 cut = max(rest.rfind(", ", 0, MAX_CHUNK), rest.rfind("; ", 0, MAX_CHUNK))
@@ -69,3 +79,31 @@ class SentenceSplitter:
             if chunk:
                 out.append(chunk)
         return out
+
+    def _first_clause(self, rest: str, limit: int) -> int:
+        """Where the first thing said may end early: at a clause break inside the first sentence.
+
+        The voice waits for a chunk to be synthesised before it speaks, and that time grows with its
+        length (measured 2026-11-28, Kokoro on the CPU: 0.56 s for "The office lights are now on," and
+        1.29 s for the whole 15-word sentence), so the first clause is spoken while the rest is made.
+        Both halves must be worth saying on their own ("Good evening, sir." stays whole).
+        """
+        if self._spoken or not limit:
+            return 0
+        sentence = rest[:limit]
+        for m in re.finditer(r"[,;:] ", sentence):
+            head, tail = speakable(sentence[: m.end()]), speakable(sentence[m.end():])
+            if len(head) >= MIN_CHUNK and len(tail) >= 2 * MIN_CHUNK:
+                return m.end()
+        return 0
+
+
+def _map_position(old: str, new: str, pos: int) -> int:
+    """Where position `pos` of `old` is in `new`, after small edits (difflib's matching blocks)."""
+    import difflib
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
+        if i1 <= pos <= i2:
+            if tag == "equal":
+                return j1 + (pos - i1)
+            return j2 if pos == i2 else j1 + min(pos - i1, j2 - j1)
+    return min(len(new), pos)

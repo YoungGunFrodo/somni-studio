@@ -23,6 +23,12 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(s.somni.home_path, STUDIO_ROOT / "data" / "home")
         self.assertTrue(s.voice.enabled)
 
+    def test_standing_adapters_are_a_list_of_paths(self):
+        self.assertEqual(StudioSettings.from_dict({}).somni.standing_paths, [])
+        s = StudioSettings.from_dict({"somni": {"standing_adapters": "data/identity/i1/lora.gguf; ;C:/x/y.gguf@0.5"}})
+        self.assertEqual(s.somni.standing_paths,
+                         [(resolve_path("data/identity/i1/lora.gguf"), 1.0), (resolve_path("C:/x/y.gguf"), 0.5)])
+
     def test_unknown_keys_and_sections_are_rejected(self):
         with self.assertRaisesRegex(SettingsError, "somni.hme"):
             StudioSettings.from_dict({"somni": {"hme": "x"}})

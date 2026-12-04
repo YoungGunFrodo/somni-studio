@@ -12,7 +12,7 @@ from somni_studio.devices import hub as hub_module
 from somni_studio.devices import lights, media, net, share
 from somni_studio.devices.base import Command, Device, DeviceError, Driver, Found, NeedsUser
 from somni_studio.devices.hub import DeviceHub
-from somni_studio.tools.catalog import ToolContext, available_tools, run_tool
+from somni_studio.tools.catalog import BY_NAME, ToolContext, available_tools, run_tool
 
 
 class ProtocolTest(unittest.TestCase):
@@ -179,8 +179,7 @@ class ToolsTest(HubTest):
     def test_find_connect_and_control_by_name(self):
         found = run_tool("devices_find", {}, self.context("what devices do I have?"))
         self.assertIn("Not connected yet: Desk lamp, Hall bulb", found.result["summary"])
-        refused = run_tool("device_connect", {"name": "desk lamp"}, self.context("what devices do I have?"))
-        self.assertFalse(refused.ok, "connecting needs the user's go-ahead")
+        self.assertTrue(BY_NAME["device_connect"].needs_asking({}), "connecting waits for the user's go-ahead")
         self.assertTrue(run_tool("device_connect", {"name": "desk lamp"}, self.context("yes, connect it")).ok)
         record = run_tool("home_control", {"entity_id": "desk lamp", "action": "turn_on"},
                           self.context("turn on the desk lamp"))
@@ -188,22 +187,23 @@ class ToolsTest(HubTest):
         self.assertEqual(record.result["now"]["state"], "on")
         states = run_tool("home_states", {"search": "desk"}, self.context("is the desk lamp on?"))
         self.assertEqual(states.result["devices"][0]["state"], "on")
-        self.assertFalse(run_tool("home_control", {"entity_id": "desk lamp", "action": "turn_off"},
-                                  self.context("is the desk lamp on?")).ok, "a question never switches it")
+        # A request in plain words is not refused by a word rule (2026-11-26: "it's too bright" was "only asking").
+        dimmer = run_tool("home_control", {"entity_id": "desk lamp", "action": "turn_off"},
+                          self.context("it's way too bright at the desk"))
+        self.assertTrue(dimmer.ok, dimmer.error)
 
     def test_asking_about_a_device_that_is_not_connected(self):
         self.hub.connect("desk lamp")
         states = run_tool("home_states", {"search": "hall"}, self.context("is the hall bulb on?"))
         self.assertEqual(states.result["not_connected"], ["Hall bulb"])
 
-    def test_speaker_say_needs_a_request(self):
+    def test_speaker_say_waits_to_be_asked(self):
         said = []
         self.hub._links.append({"id": "cast:1", "driver": "cast", "address": "192.168.1.9", "name": "Kitchen"})
         self.hub._devices = [Device("cast:1", "Kitchen display", "speaker", False, link="cast:1")]
         self.hub._devices_at = hub_module.time.monotonic()
-        ctx = self.context("what's for dinner", say_on=lambda d, m: said.append((d.name, m)))
-        self.assertFalse(run_tool("speaker_say", {"device": "kitchen", "message": "Dinner!"}, ctx).ok)
-        ctx.question = "tell the kitchen that dinner is ready"
+        ctx = self.context("tell the kitchen that dinner is ready", say_on=lambda d, m: said.append((d.name, m)))
+        self.assertTrue(BY_NAME["speaker_say"].needs_asking({}))
         self.assertTrue(run_tool("speaker_say", {"device": "kitchen", "message": "Dinner is ready"}, ctx).ok)
         self.assertEqual(said, [("Kitchen display", "Dinner is ready")])
 

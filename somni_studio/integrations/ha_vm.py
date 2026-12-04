@@ -69,6 +69,18 @@ def start(name: str) -> None:
         _run("startvm", name, "--type", "headless")
 
 
+def relink(name: str, nic: int, pause_s: float = 5.0) -> None:
+    """Unplug and replug one of the VM's network cables (no reboot): the guest asks for an address again."""
+    import time
+    _run("controlvm", name, f"setlinkstate{int(nic)}", "off")
+    time.sleep(pause_s)
+    _run("controlvm", name, f"setlinkstate{int(nic)}", "on")
+
+
+def machine_info(name: str) -> str:
+    return _run("showvminfo", name, "--machinereadable")
+
+
 def stop(name: str) -> None:
     """A clean shutdown (like pressing the power button): Home Assistant closes properly."""
     if state(name) == "running":

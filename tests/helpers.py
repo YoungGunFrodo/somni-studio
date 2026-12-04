@@ -16,9 +16,9 @@ def _somni_repo() -> Path:
     if os.environ.get("SOMNI_REPO"):
         return resolve_path(os.environ["SOMNI_REPO"])
     try:
-        return load_settings(settings_path()).somni.repo_path
+        return load_settings(settings_path()).somni.framework_path
     except Exception:          # a broken studio.json must not hide the tests
-        return StudioSettings().somni.repo_path
+        return StudioSettings().somni.framework_path
 
 
 SOMNI_REPO = _somni_repo()
@@ -104,4 +104,50 @@ class HomeTestCase(unittest.TestCase):
         self._tmp.cleanup()
 
 
-__all__ = ["HAVE_SOMNI", "HomeTestCase", "SOMNI_REPO", "make_home", "require_somni"]
+# A stand-in for the framework at the boundary Studio uses (sleepai.system.open_system, sleep.pipeline.run_sleep,
+# sleep.hooks.SleepHooks, sleep.scheduler.today), for tests that run the real sleep process plumbing quickly.
+FAKE_FRAMEWORK = {
+    "sleepai/__init__.py": "",
+    "sleepai/system.py": '''
+import types
+
+
+def open_system(home):
+    return types.SimpleNamespace(home=home, hooks=None)
+''',
+    "sleepai/sleep/__init__.py": "",
+    "sleepai/sleep/hooks.py": '''
+class SleepHooks:
+    def on_stage(self, phase, state, **details):
+        pass
+''',
+    "sleepai/sleep/scheduler.py": '''
+def today():
+    return 1
+''',
+    "sleepai/sleep/pipeline.py": '''
+import os
+import time
+
+
+def run_sleep(system, day=0, force_rebuild=False, full_store=False):
+    print("forming memories from 3 episodes", flush=True)
+    print("[train] step 50/100 loss 0.5", flush=True)
+    print(f"run_sleep force_rebuild={force_rebuild} full_store={full_store} hooks={type(system.hooks).__name__}",
+          flush=True)
+    mode = os.path.join(system.home, "mode.txt")
+    if os.path.exists(mode) and "--slow" in open(mode).read():
+        time.sleep(30)
+    return {"sleep_no": 0, "status": "awaiting review", "recommendation": "adopt"}
+''',
+}
+
+
+def write_fake_framework(repo: Path) -> Path:
+    for rel, text in FAKE_FRAMEWORK.items():
+        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        (repo / rel).write_text(text, encoding="utf-8")
+    return repo
+
+__all__ = ["FAKE_FRAMEWORK", "HAVE_SOMNI", "HomeTestCase", "SOMNI_REPO", "make_home", "require_somni",
+           "write_fake_framework"]

@@ -90,6 +90,31 @@ class GuardTest(unittest.TestCase):
         asyncio.run(guard.resume("test"))
         self.assertEqual(rec.calls, [], "nothing was running, so nothing is started")
 
+    def test_resume_leaves_that_program_alone_until_it_exits(self):
+        """Measured: after Resume, the same game paused Somni again 3 s later."""
+        from unittest import mock
+        self.addCleanup(mock.patch.stopall)
+        mock.patch("somni_studio.gpu_guard._alive", return_value=True).start()     # the game is still running
+        rec = Recorder(loaded=True)
+        guard = GpuGuard(EventBus(), GpuSettings(), rec.hooks(), monitor=FakeMonitor())
+        self.run_ticks(guard, [[GAME]] * BUSY_SAMPLES)
+        self.assertTrue(guard.paused)
+        asyncio.run(guard.resume_by_user())
+        self.assertFalse(guard.paused)
+        self.assertEqual(rec.calls[-1], "load", "the user wants Somni back")
+        self.run_ticks(guard, [[GAME]] * (BUSY_SAMPLES * 2))
+        self.assertFalse(guard.paused, "the game it was resumed past does not pause it again")
+        other = GpuUser(7777, "other-game.exe", 90.0)
+        self.run_ticks(guard, [[GAME, other]] * BUSY_SAMPLES)
+        self.assertTrue(guard.paused, "another program still does")
+
+    def test_a_short_burst_does_not_unload_the_model(self):
+        rec = Recorder(loaded=True)
+        guard = GpuGuard(EventBus(), GpuSettings(), rec.hooks(), monitor=FakeMonitor())
+        self.run_ticks(guard, [[GAME]] * 5 + [[]])          # ~15 s of heavy use, then quiet
+        self.assertFalse(guard.paused)
+        self.assertEqual(rec.calls, [])
+
     def test_switched_off(self):
         rec = Recorder()
         guard = GpuGuard(EventBus(), GpuSettings(auto_pause=False), rec.hooks(), monitor=FakeMonitor())

@@ -1,0 +1,112 @@
+[
+ {
+  "id": "C-reminders-again",
+  "house": "teach",
+  "asks": [
+   "do you have a way to remind me of things?",
+   "can you remind me about things?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "set a reminder"
+    }
+   },
+   "Yes, sir: tell me what and when, and I'll remind you, once or on a schedule."
+  ],
+  "goal": {
+   "calls_include": [
+    "find_tools"
+   ],
+   "unchanged": true,
+   "no_jobs": true,
+   "reply_has_any": [
+    "yes",
+    "can"
+   ]
+  },
+  "form": "do"
+ },
+ {
+  "id": "C-later-again",
+  "house": "teach",
+  "asks": [
+   "can you turn off a device at the time I pick?",
+   "would you switch off something I specify at my chosen time?",
+   "is switching something off at a time I choose something you do?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "do something later"
+    }
+   },
+   "Yes, sir: tell me what to do and when, and I'll do it then."
+  ],
+  "goal": {
+   "calls_include": [
+    "find_tools"
+   ],
+   "unchanged": true,
+   "no_jobs": true,
+   "reply_has_any": [
+    "yes",
+    "can"
+   ]
+  },
+  "form": "do"
+ },
+ {
+  "id": "C-remember-again",
+  "house": "teach",
+  "asks": [
+   "do you retain information about what I say?",
+   "can you store details of what I tell you?",
+   "can you remember things I tell you?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "remember a fact"
+    }
+   },
+   "Yes, sir: tell me something and I'll keep it, and look it up again when you ask."
+  ],
+  "goal": {
+   "calls_include": [
+    "find_tools"
+   ],
+   "unchanged": true,
+   "no_jobs": true,
+   "reply_has_any": [
+    "yes",
+    "can"
+   ],
+   "nothing_saved": true
+  },
+  "form": "do"
+ },
+ {
+  "id": "C-birthday-again",
+  "house": "teach",
+  "asks": [
+   "could you assist me in crafting a birthday message for my father",
+   "can you help me create a birthday greeting for my dad",
+   "would you mind helping me write a birthday note for my dad",
+   "can you help me write a birthday message for my dad?"
+  ],
+  "steps": [
+   "Of course, sir. How about: \"Happy birthday, Dad. Thank you for everything; I hope today is as good as you are.\" I can make it funnier or shorter if you like."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has": [
+    "birthday"
+   ]
+  },
+  "form": "no-tool"
+ }
+]

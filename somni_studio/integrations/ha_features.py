@@ -70,6 +70,55 @@ def assist(config: dict, text: str) -> dict:
         code = data.get("code", "")
         out["note"] = ("Home Assistant did not understand or could not do it"
                        + (f" ({code})" if code else "") + "; try other words or a specific device")
+    targets = {t.get("id"): t.get("name") for t in data.get("success", [])
+               if t.get("type") == "entity" and str(t.get("id") or "").count(".") == 1}
+    if out["result"] == "action_done" and targets:
+        out["_targets"] = targets
+    return out
+
+
+ON_OFF_DOMAINS = ("light.", "switch.", "fan.")
+CONFIRM_READS, CONFIRM_GAP_S = 10, 0.25
+
+
+def confirm(config: dict, out: dict, text: str) -> dict:
+    """What Home Assistant's assistant said it did, checked against the devices (2026-11-29): its "Turned on the
+    light" comes from matching the sentence, not from the device, so a light that is unavailable (off at the
+    wall, off the Wi-Fi) or that stays off (a blown bulb, a tripped breaker) was reported as done. Each device it
+    named is read again, for up to ~2.5 s as home_control does; one that is unavailable, or not on/off as asked,
+    moves from "changed" to "failed" with what it showed."""
+    targets = out.pop("_targets", None) or {}
+    low = text.lower()
+    want = "off" if re.search(r"\boff\b", low) else "on" if re.search(r"\bon\b", low) else None
+    bad: dict[str, str] = {}
+    for eid, name in targets.items():
+        state = None
+        for i in range(CONFIRM_READS):
+            try:
+                row = _call(config, "GET", f"/api/states/{eid}") or {}
+            except CheckFailed:
+                break
+            state = str(row.get("state", "")) if isinstance(row, dict) else ""
+            if state in ("unavailable", "unknown"):
+                break
+            if want is None or not eid.startswith(ON_OFF_DOMAINS) or state == want:
+                state = None
+                break
+            if i < CONFIRM_READS - 1:
+                time.sleep(CONFIRM_GAP_S)
+        if state:
+            bad[name or eid] = state
+    if not bad:
+        return out
+    changed = [n for n in out.get("changed") or [] if n not in bad]
+    out["changed"] = changed
+    out["failed"] = list(bad)
+    out["states_after"] = bad
+    out["result"] = "partly done" if changed else "failed"
+    out["home_assistant_said"] = f"(it said '{out.get('home_assistant_said', '')}', but the devices did not change)"
+    out["note"] = ("These did NOT change: " + ", ".join(f"{n} (now {s})" for n, s in bad.items())
+                   + ". Unavailable usually means switched off at the wall or off the network; still off after the "
+                     "command, a blown bulb or a tripped breaker. Tell the user plainly; do not say it worked.")
     return out
 
 

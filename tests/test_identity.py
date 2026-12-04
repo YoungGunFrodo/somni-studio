@@ -4,7 +4,6 @@ import sqlite3
 
 from somni_studio.engine.providers import _RecallingProvider
 from somni_studio.engine.recall import open_read_only_store, recording_orchestrator
-from somni_studio.somni.bootstrap import set_model
 from somni_studio.somni.home import HomePaths
 from somni_studio.somni.identity import ensure_identity
 from somni_studio.somni.store_reader import StoreReader
@@ -26,20 +25,33 @@ class IdentityTest(HomeTestCase):
         self.paths = HomePaths(self.home)
 
     def test_added_once(self):
-        self.assertEqual(ensure_identity(self.paths), 7)
+        self.assertEqual(ensure_identity(self.paths), 2)
         self.assertEqual(ensure_identity(self.paths), 0, "running it again changes nothing")
         rows = _identity_rows(self.paths.memory_db)
         self.assertEqual(rows["somni/name"], "The assistant's name is Somni.")
-        self.assertIn("test/missing-model", rows["somni/base-model"])
+        self.assertEqual(set(rows), {"somni/name", "somni/creator"}, "only what a person is told about themselves")
 
-    def test_base_model_memory_follows_the_model(self):
+    def test_old_seeded_facts_are_retired_a_users_kept(self):
+        """2026-12-04: what it is for, its manner, its model, its memory and connections are no longer handed to
+        it; the studio's old ones are retired, reversibly, and a user's own version stays."""
+        from sleepai.memory.store import Memory, MemoryStore
+        store = MemoryStore(self.paths.memory_db)
+        for key in ("somni/what-it-is", "somni/style", "somni/base-model"):
+            store.insert(Memory(key=key, type="fact", summary=f"seeded {key}", value="x", strength="user-confirmed",
+                                sources=["studio:identity"], tags=["identity", "somni"]))
+        store.insert(Memory(key="somni/memory", type="fact", summary="The user told me how my memory works.",
+                            value="x", strength="user-confirmed", sources=["user"]))
+        store.db.close()
         ensure_identity(self.paths)
-        for d in self.home.glob("checkpoints/*/adapter"):           # no experts: the model may change
-            for f in d.iterdir():
-                f.unlink()
-            d.rmdir()
-        set_model(self.paths, "org/another-model")
-        self.assertIn("org/another-model", _identity_rows(self.paths.memory_db)["somni/base-model"])
+        rows = _identity_rows(self.paths.memory_db)
+        self.assertNotIn("somni/what-it-is", rows)
+        self.assertNotIn("somni/style", rows)
+        self.assertNotIn("somni/base-model", rows)
+        self.assertEqual(rows["somni/memory"], "The user told me how my memory works.")
+        con = sqlite3.connect(self.paths.memory_db)
+        retired = con.execute("SELECT COUNT(*) FROM memories WHERE status = 'retired'").fetchone()[0]
+        con.close()
+        self.assertEqual(retired, 3, "retired, not deleted: memory_check.restore brings one back")
 
     def test_a_users_own_version_is_kept(self):
         from sleepai.memory.store import Memory, MemoryStore

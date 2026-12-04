@@ -1,5 +1,6 @@
 """Recall through Somni's real Orchestrator, read-only enforcement, and the provider ask flow."""
 import sqlite3
+import unittest
 
 from somni_studio.engine.providers import _RecallingProvider
 from somni_studio.engine.recall import classify, open_read_only_store, recording_orchestrator
@@ -101,3 +102,26 @@ class CitedNodeTest(HomeTestCase):
         self.assertTrue(files)
         self.assertEqual(files[0].label, "Normans")
         store.db.close()
+
+
+class LearnedTest(unittest.TestCase):
+    def test_only_memories_trained_into_an_adopted_checkpoint_and_passing_every_probe_count(self):
+        import json
+        import sqlite3
+        import tempfile
+        from pathlib import Path
+        from types import SimpleNamespace
+
+        from somni_studio.engine.recall import learned
+        with tempfile.TemporaryDirectory() as d:
+            db = sqlite3.connect(":memory:")
+            db.execute("CREATE TABLE memories (id TEXT, consolidated_in TEXT)")
+            db.executemany("INSERT INTO memories VALUES (?,?)", [
+                ("m-name", '["ckpt-0007"]'), ("m-style", '["ckpt-0007"]'), ("m-new", "[]")])
+            (Path(d) / "retention_reference.json").write_text(json.dumps({
+                "m-name|What is your name?": True, "m-name|Who are you?": True,
+                "m-style|How do you talk?": True, "m-style|Are you formal?": False,
+                "m-new|What is new?": True}), encoding="utf-8")
+            store = SimpleNamespace(path=str(Path(d) / "memory.db"), db=db)
+            self.assertEqual(learned(store), {"m-name"}, "a slipped probe or no adoption keeps it in the context")
+            self.assertEqual(learned(SimpleNamespace(path=str(Path(d) / "x" / "memory.db"), db=db)), set())

@@ -10,34 +10,18 @@ from somni_studio.somni import sleep_runner
 from somni_studio.somni.home import HomePaths
 from somni_studio.somni.sleep_runner import SleepError, SleepRunner, SleepState
 
-from .helpers import HomeTestCase
+from .helpers import HomeTestCase, write_fake_framework
 
-FAKE_CLI = '''
-import sys, time
-
-
-def main(argv):
-    home = argv[argv.index("--home") + 1]
-    print("forming memories from 3 episodes")
-    print("[train] step 50/100 loss 0.5")
-    print("training expert 1")
-    if "--slow" in open(home + "/mode.txt").read():
-        time.sleep(30)
-    print("sleep 0: awaiting review, recommendation: adopt")
-    return 0
-'''
 
 
 class SleepRunnerTest(unittest.TestCase):
-    """Runs the real process plumbing against a stand-in `sleepai.cli`."""
+    """Runs the real process plumbing against a stand-in framework (helpers.FAKE_FRAMEWORK)."""
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         root = Path(self._tmp.name)
         self.repo = root / "repo"
-        (self.repo / "sleepai").mkdir(parents=True)
-        (self.repo / "sleepai" / "__init__.py").write_text("", encoding="utf-8")
-        (self.repo / "sleepai" / "cli.py").write_text(FAKE_CLI, encoding="utf-8")
+        write_fake_framework(self.repo)
         self.paths = HomePaths(root / "home")
         self.paths.home.mkdir()
         self.paths.config.write_text("{}", encoding="utf-8")
@@ -64,11 +48,13 @@ class SleepRunnerTest(unittest.TestCase):
         self.assertTrue(self.done.wait(30))
         lines = [p["line"] for k, p in self.events if k == "log"]
         self.assertIn("forming memories from 3 episodes", lines)
-        self.assertIn("training expert 1", lines)
+        self.assertIn("run_sleep force_rebuild=False full_store=False hooks=StudioHooks", lines)
         phases = [p for k, p in self.events if k == "phase"]
         # the stand-in Somni has no pipeline to narrate: the sleep still runs, minus the narration
         self.assertEqual(phases[0]["phase"], "setup")
-        self.assertIn({"phase": "training", "state": "progress", "step": 50, "total": 100}, phases)
+        steps = [{k: p.get(k) for k in ("phase", "state", "step", "total")} for p in phases]
+        self.assertIn({"phase": "training", "state": "progress", "step": 50, "total": 100}, steps)
+        self.assertTrue(all("progress" in p for p in phases), "every update carries the whole sleep's estimate")
         status = self.runner.status(self.paths)
         self.assertEqual(status["state"], SleepState.FINISHED.value)
         self.assertEqual(status["summary"], "sleep 0: awaiting review, recommendation: adopt")

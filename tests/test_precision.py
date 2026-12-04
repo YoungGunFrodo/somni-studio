@@ -26,22 +26,20 @@ class PrecisionTest(unittest.TestCase):
         self.assertIs(resolve_dtype("bfloat16"), torch.bfloat16)
         self.assertIn(resolve_dtype("auto"), (torch.float16, torch.bfloat16, torch.float32))
 
-    def test_somni_loader_dtype_is_patched_and_restored(self):
+    def test_the_framework_loader_takes_the_answering_dtype(self):
         require_somni(self)
         import torch
 
-        from somni_studio.engine.precision import somni_load_dtype
         from somni_studio.somni.runtime import ensure_sleepai
         ensure_sleepai(SOMNI_REPO)
-        from sleepai.models import peft_trainer
-        original = peft_trainer.pick_device
-        device, _ = original()
-        with somni_load_dtype(torch.float16):
-            self.assertEqual(peft_trainer.pick_device(), (device, torch.float16))
-        self.assertIs(peft_trainer.pick_device, original)
-        with self.assertRaises(RuntimeError), somni_load_dtype(torch.float16):
-            raise RuntimeError("load failed")
-        self.assertIs(peft_trainer.pick_device, original, "restored even when loading fails")
+        from sleepai.models import hf
+        self.assertTrue(callable(hf.set_load_dtype))
+        hf.set_load_dtype(torch.float16)
+        try:
+            self.assertIs(hf._LOAD_DTYPE, torch.float16)
+        finally:
+            hf.set_load_dtype(None)
+        self.assertIsNone(hf._LOAD_DTYPE)
 
 
 if __name__ == "__main__":

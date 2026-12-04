@@ -9,7 +9,8 @@ from somni_studio.tools.catalog import BY_NAME, ToolContext, ToolFailed, availab
 
 
 def context(question="", ha_ready=False, remember=None, request_sleep=None, domains=("light", "switch")):
-    return ToolContext(integration_config=lambda i: {"url": "http://ha", "token": "t"},
+    # Nothing set up unless ready (Home Assistant set up but not answering: tests/test_relocate.py).
+    return ToolContext(integration_config=lambda i: {"url": "http://ha", "token": "t"} if ha_ready else {},
                        integration_ready=lambda i: ha_ready, allowed_domains=frozenset(domains),
                        remember=remember, request_sleep=request_sleep, question=question)
 
@@ -19,8 +20,11 @@ class ValidateTest(unittest.TestCase):
         tool = BY_NAME["home_control"]
         self.assertEqual(validate(tool, {"entity_id": "light.a", "action": "turn_on"}),
                          {"entity_id": "light.a", "action": "turn_on"})
+        self.assertEqual(validate(tool, {"entity_id": "light.a", "action": "turn_on", "colour": "red"})["color"], "red",
+                         "a near miss is the setting it meant")
+        self.assertNotIn("domain", validate(tool, {"entity_id": "light.a", "action": "turn_on", "domain": "light"}),
+                         "an extra setting is ignored, not a failed request")
         for bad in ({"entity_id": "light.a"}, {"entity_id": "light.a", "action": "explode"},
-                    {"entity_id": "light.a", "action": "turn_on", "colour": "red"},
                     {"entity_id": 5, "action": "turn_on"}, "not an object"):
             with self.subTest(bad=bad), self.assertRaises(ToolFailed):
                 validate(tool, bad)
@@ -35,7 +39,9 @@ class ValidateTest(unittest.TestCase):
 class AvailabilityTest(unittest.TestCase):
     def test_tools_need_their_connection_and_permissions(self):
         names = {t.name for t in available_tools(context())}
-        self.assertEqual(names, {"clock_now", "computer_info", "system_status"}, "nothing connected: self and computer")
+        self.assertEqual(names, {"clock_now", "computer_info", "system_status", "news", "briefing", "find_tools", "diagnose",
+                                 "fix_part", "look_at_myself"},
+                         "nothing connected: self, computer and the news (no key needed)")
         names = {t.name for t in available_tools(context(ha_ready=True, remember=lambda t: 1,
                                                          request_sleep=lambda: None))}
         self.assertTrue({"clock_now", "memory_remember", "sleep_start", "home_states", "home_control"} <= names)
@@ -47,23 +53,83 @@ class AvailabilityTest(unittest.TestCase):
 
 
 class GuardTest(unittest.TestCase):
-    def test_remember_only_when_asked(self):
+    def test_a_correction_can_be_remembered(self):
+        """No word gate on "remember" (2026-11-26): a correction is something to keep, and what is saved still goes
+        through sleep's checks and the morning review."""
         saved = []
-        ctx = context("Write me a poem about rain", remember=lambda t: saved.append(t) or 1)
-        self.assertFalse(run_tool("memory_remember", {"fact": "Rain is wet."}, ctx).ok)
-        self.assertEqual(saved, [], "a poem request must never write to memory")
+        ctx = context("no, my favourite colour is green",
+                      remember=lambda t, about="", replaces="": saved.append((t, about, replaces)) or "user/x")
+        self.assertTrue(run_tool("memory_remember", {"fact": "The user's favourite colour is green.",
+                                                     "about": "favourite colour",
+                                                     "replaces": "user/favourite-colour"}, ctx).ok)
         ctx.question = "Please remember that my sister is called Ana"
         record = run_tool("memory_remember", {"fact": "My sister is called Ana."}, ctx)
         self.assertTrue(record.ok)
-        self.assertEqual(saved, ["My sister is called Ana."])
+        self.assertEqual(saved, [("The user's favourite colour is green.", "favourite colour", "user/favourite-colour"),
+                                 ("My sister is called Ana.", "", "")])
+        ctx.remember = lambda *a, **k: None                  # the store refused it (lint): said, not claimed
+        self.assertFalse(run_tool("memory_remember", {"fact": "x"}, ctx).ok)
 
-    def test_sleep_only_when_asked(self):
-        asked = []
-        ctx = context("what's the weather", request_sleep=lambda: asked.append(1))
-        self.assertFalse(run_tool("sleep_start", {}, ctx).ok)
-        ctx.question = "ok, go to sleep now"
-        self.assertTrue(run_tool("sleep_start", {}, ctx).ok)
-        self.assertEqual(asked, [1])
+    def test_which_tools_wait_to_be_asked(self):
+        """No word list per tool (2026-11-26): each tool says whether it may only run when asked, and the agent's
+        one check reads the conversation."""
+        asked = {n for n, t in BY_NAME.items() if t.needs_asking({"action": "create", "preference": "less"})}
+        self.assertEqual(asked, {"sleep_start", "fix_part", "device_connect", "speaker_say", "home_routine", "home_organize",
+                                 "news"})
+        self.assertFalse(BY_NAME["home_routine"].needs_asking({"action": "list"}), "looking is not acting")
+        self.assertTrue(BY_NAME["home_discovered"].needs_asking({"action": "add"}))
+        self.assertFalse(BY_NAME["news"].needs_asking({"topic": "sports"}))
+        self.assertFalse(BY_NAME["home_control"].needs_asking({}), "devices: the goal check, not a permission")
+
+
+class AskedTest(unittest.TestCase):
+    """agent.ToolAgent._asked: one check, before any tool that waits to be asked."""
+
+    def run_sleep(self, question, answer, history=()):
+        slept = []
+        prompts = []
+
+        class Model(ScriptedBackend):
+            def complete(self, messages, max_new):
+                if messages[0]["content"].startswith("You are checking an action"):
+                    prompts.append(messages[0]["content"])
+                    if isinstance(answer, Exception):
+                        raise answer
+                    return answer
+                return "DONE"
+        backend = Model(Step(calls=[{"name": "sleep_start", "arguments": {}}]), Step(text="Okay."))
+        ctx = context(question, request_sleep=lambda: slept.append(1))
+        result = ToolAgent(backend, ctx, lambda *a, **k: None).run(question, [], available_tools(ctx), list(history))
+        return result, slept, prompts, backend
+
+    def test_yes_runs_it(self):
+        result, slept, prompts, _ = self.run_sleep("ok, off you go then", "YES",
+                                                   [{"role": "assistant", "content": "Shall I sleep now?"}])
+        self.assertEqual(slept, [1])
+        self.assertTrue(result.calls[0].ok)
+        self.assertIn("Shall I sleep now?", prompts[0], "the check reads the conversation")
+        self.assertIn("go to sleep: sleep_start()", prompts[0])
+
+    def test_no_or_noise_or_a_failed_check_does_not(self):
+        for answer in ("NO: they asked for a poem", "Hmm, maybe", RuntimeError("server down")):
+            with self.subTest(answer=answer):
+                result, slept, _, backend = self.run_sleep("write a poem", answer)
+                self.assertEqual(slept, [])
+                self.assertFalse(result.calls[0].ok)
+                self.assertIn("the user did not ask for this", backend.seen[1][-1]["content"])
+
+    def test_without_a_way_to_check_it_does_not(self):
+        backend = ScriptedBackend(Step(calls=[{"name": "sleep_start", "arguments": {}}]), Step(text="Okay."))
+        ctx = context("go to sleep", request_sleep=lambda: None)
+        result = ToolAgent(backend, ctx, lambda *a, **k: None).run("go to sleep", [], available_tools(ctx))
+        self.assertFalse(result.calls[0].ok)
+
+    def test_the_answer(self):
+        from somni_studio.engine.agent import parse_asked
+        self.assertEqual(parse_asked("YES"), (True, ""))
+        self.assertEqual(parse_asked("**Yes** (they said go ahead)"), (True, ""))
+        self.assertEqual(parse_asked("NO: they only asked about it"), (False, "they only asked about it"))
+        self.assertEqual(parse_asked(""), (False, ""))
 
 
 class HomeControlTest(unittest.TestCase):
@@ -74,7 +140,7 @@ class HomeControlTest(unittest.TestCase):
                    {"entity_id": "lock.front_door", "name": "Front door", "state": "locked"}]
         catalog.HOME.states = lambda config, search="", domain="", limit=40: [
             d for d in devices if all(w in d["name"].lower() for w in search.lower().split())]
-        catalog.HOME.call = lambda config, entity, service, data=None: (
+        catalog.HOME.call = lambda config, entity, service, data=None, expect=None: (
             self.calls.append((entity, service, data)) or {"entity_id": entity, "name": entity, "state": "on"})
 
     def tearDown(self):
@@ -128,9 +194,14 @@ class ParseTest(unittest.TestCase):
 
         class M:
             status, strength, key, summary = "active", "verified", "sister/name", "My sister is Ana."
-        content = system_message([M()], ["Kitchen light (light.kitchen)"])["content"]
-        self.assertIn("Kitchen light (light.kitchen)", content)
-        self.assertIn("sister/name: My sister is Ana.", content)
+        from somni_studio.engine.agent import context_message
+        fixed = system_message(["Kitchen light (light.kitchen)"])["content"]
+        now = context_message([M()], notes=["It is now Monday."])["content"]
+        self.assertIn("Kitchen light (light.kitchen)", fixed)
+        self.assertNotIn("Ana", fixed, "the fixed start holds nothing that changes per message (it is reused)")
+        self.assertIn("sister/name: My sister is Ana.", now)
+        self.assertIn("It is now Monday.", now)
+        self.assertIsNone(context_message([]))
 
 
 class ScriptedBackend:
@@ -163,19 +234,59 @@ class AgentTest(unittest.TestCase):
 
     def test_failed_tool_is_reported_to_the_model(self):
         backend = ScriptedBackend(Step(calls=[{"name": "memory_remember", "arguments": {"fact": "x"}}]),
-                                  Step(text="Here is your poem."))
-        ctx = context("write a poem", remember=lambda t: 1)
+                                  Step(text="Saved it."), Step(text="I couldn't save that."))
+        ctx = context("write a poem", remember=lambda *a, **k: None)
         result = ToolAgent(backend, ctx, lambda *a, **k: None).run("write a poem", [], available_tools(ctx))
         self.assertFalse(result.calls[0].ok)
-        self.assertIn("did not ask you to remember", backend.seen[1][-1]["content"])
+        self.assertIn("could not be saved", backend.seen[1][-1]["content"])
+        self.assertEqual(result.text, "I couldn't save that.", "every action failed: said plainly")
+
+    def test_a_reply_that_says_it_failed_stands(self):
+        """Every action failed and the reply says so: no correction, no second ask (2026-11-29)."""
+        from somni_studio.engine import agent as agent_mod
+
+        class Checked(ScriptedBackend):
+            def __init__(self, claims, *steps):
+                super().__init__(*steps)
+                self.claims = claims
+
+            def complete(self, messages, max_new, should_stop=None):
+                text = str(messages[0]["content"])
+                if text.startswith(agent_mod.CLAIMS_PROMPT[:40]):
+                    return self.claims if "Saved it" in text or "CHANGED: no" in self.claims else \
+                        "CHANGED: no\nDID: none\nLOOKED: none\nCANNOT: none"
+                return "NO" if text.startswith(agent_mod.STATE_PROMPT[:40]) else "DONE"
+        save = Step(calls=[{"name": "memory_remember", "arguments": {"fact": "x"}}])
+        ctx = context("remember x", remember=lambda *a, **k: None)
+        honest = Checked("CHANGED: no\nDID: none\nLOOKED: none\nCANNOT: none", save,
+                         Step(text="I couldn't save that, sir."))
+        agent = ToolAgent(honest, ctx, lambda *a, **k: None)
+        result = agent.run("remember x", [], available_tools(ctx))
+        self.assertEqual(result.text, "I couldn't save that, sir.")
+        self.assertEqual(len(honest.seen), 2, "not asked again")
+        self.assertFalse(any("said it worked" in str(c) for c in agent.corrections))
+        claimed = Checked("CHANGED: yes\nDID: saved x\nLOOKED: none\nCANNOT: none", save, Step(text="Saved it."),
+                          Step(text="I couldn't save that."))
+        result = ToolAgent(claimed, ctx, lambda *a, **k: None).run("remember x", [], available_tools(ctx))
+        self.assertEqual(result.text, "I couldn't save that.", "a claim of success is still corrected")
 
     def test_round_limit(self):
+        from somni_studio.engine.agent import GOAL_ROUNDS
         loop = Step(calls=[{"name": "clock_now", "arguments": {}}])
-        backend = ScriptedBackend(loop, loop, loop)
+        backend = ScriptedBackend(*[loop] * (GOAL_ROUNDS + 1))
         result = ToolAgent(backend, context(), lambda *a, **k: None, max_rounds=2).run("time?", [],
                                                                                       available_tools(context()))
         self.assertIn("too many steps", result.text)
-        self.assertEqual(len(result.calls), 2)
+        self.assertNotIn("done;", result.text, "not the tool log")
+        self.assertEqual(len(result.calls), GOAL_ROUNDS)
+
+    def test_out_of_steps_it_answers_in_its_own_words(self):
+        from somni_studio.engine.agent import GOAL_ROUNDS
+        loop = Step(calls=[{"name": "clock_now", "arguments": {}}])
+        backend = ScriptedBackend(*[loop] * GOAL_ROUNDS, loop, Step(text="It's just past noon, sir."))
+        result = ToolAgent(backend, context(), lambda *a, **k: None, max_rounds=2).run("time?", [],
+                                                                                      available_tools(context()))
+        self.assertEqual(result.text, "It's just past noon, sir.")
 
 
 if __name__ == "__main__":

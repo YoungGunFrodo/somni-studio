@@ -2,8 +2,8 @@
 
 A home holds memory.db (memory store), checkpoints/registry.json (adopted checkpoints) and
 adapters/ (expert folders written by the stacked-experts trainer). The experts the model runs are
-the active checkpoint's; a benchmark home that never adopted one falls back to the newest trained
-expert folder, and the UI says so.
+the active checkpoint's. The brain picture may also show a sleep waiting for the morning review,
+and the UI says so; to look at any other expert folder (a benchmark run), set somni.adapter_path.
 """
 from __future__ import annotations
 
@@ -92,7 +92,12 @@ def _expert_set(directory: Path, source: str, checkpoint: str | None) -> ExpertS
                      cfg.get("rank"), experts)
 
 
-def find_experts(paths: HomePaths, override: str = "") -> ExpertSet:
+def find_experts(paths: HomePaths, override: str = "", unadopted: bool = False) -> ExpertSet:
+    """The experts Somni answers with: an explicit override, else the active checkpoint's. A sleep
+    waiting for the morning review only counts with unadopted=True, for pictures of the brain;
+    rejected sleeps never count, and nothing unadopted is used for answering (2026-11-22: chat
+    loaded the expert of a sleep that crashed before evaluation, because the base checkpoint has
+    no experts and the lookup fell through to the newest folder)."""
     none = ExpertSet(None, "none", None, DEFAULT_TARGETS, None, ())
     if override:
         directory = Path(override).expanduser()
@@ -102,11 +107,17 @@ def find_experts(paths: HomePaths, override: str = "") -> ExpertSet:
         directory = paths.home / "checkpoints" / active / "adapter"
         if (directory / "experts.json").exists():
             return _expert_set(directory, "active", active)
-    if paths.adapters.is_dir():
-        trained = [d for d in paths.adapters.iterdir() if (d / "experts.json").exists()]
-        if trained:
-            newest = max(trained, key=lambda d: (d.stat().st_mtime, d.name))
-            return _expert_set(newest, "latest", None)
+    if not unadopted:
+        return none
+    # Only a sleep still waiting for the morning review. A rejected one (or a stray training folder
+    # in adapters/, e.g. from a stopped sleep) is not part of Somni (2026-11-22: after a rejection
+    # the brain picture still drew its expert, from the newest folder in adapters/).
+    candidates = registry(paths).get("candidates") or {}
+    waiting = [cid for cid, c in candidates.items() if c.get("status") == "awaiting review"]
+    for cid in sorted(waiting, reverse=True):
+        directory = paths.home / "checkpoints" / cid / "adapter"
+        if (directory / "experts.json").exists():
+            return _expert_set(directory, "latest", cid)
     return none
 
 

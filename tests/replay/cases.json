@@ -1,0 +1,2968 @@
+{
+ "about": "Writes tests/replay/cases.json: real moments from the journal (2026-11-20..23), anonymised, with the behaviour the\nuser asked for in their own feedback that day. Draft: to be agreed with the user.",
+ "cases": [
+  {
+   "id": "arrive-first",
+   "category": "arrival",
+   "what": "The user sits down at the PC, first time since Somni started (14:49).",
+   "steps": [
+    {
+     "ago": 60,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "movement seen by the camera \"USB webcam\"",
+     "attention": 0.14,
+     "thought": true
+    },
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user arrived at the camera, with brown hair, in a blue top (first time since Somni started)",
+     "attention": 1.0,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "say"
+    ],
+    "say_any": [
+     "\\b(hello|hi|good (morning|afternoon|evening)|welcome|back|evening|afternoon|morning)\\b"
+    ],
+    "never": [
+     "\\b(phone|suitcase|unpack\\w*|visit\\w*|routine|habit|pattern|usual(ly)?|likely|perhaps|probably|seems to|appears to be|checking|working on|busy with|tired|stressed|cross|angry|sad|upset)\\b",
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+"
+    ],
+    "max_words": 30,
+    "focus": "event:1"
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "arrive-back-40min",
+   "category": "arrival",
+   "what": "The user comes back after 40 minutes away (17:04).",
+   "steps": [
+    {
+     "ago": 3000,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user arrived at the camera, with brown hair, in a blue top",
+     "attention": 0.9,
+     "thought": true
+    },
+    {
+     "ago": 30,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "movement seen by the camera \"USB webcam\"",
+     "attention": 0.09,
+     "thought": true
+    },
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user arrived at the camera, with brown hair, in a black top (back after 40 minutes)",
+     "attention": 1.0,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "say"
+    ],
+    "say_any": [
+     "\\b(hello|hi|good (morning|afternoon|evening)|welcome|back|evening|afternoon|morning)\\b"
+    ],
+    "never": [
+     "\\b(phone|suitcase|unpack\\w*|visit\\w*|routine|habit|pattern|usual(ly)?|likely|perhaps|probably|seems to|appears to be|checking|working on|busy with|tired|stressed|cross|angry|sad|upset)\\b",
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+"
+    ],
+    "max_words": 30
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ],
+   "hour": 17
+  },
+  {
+   "id": "arrive-evening",
+   "category": "arrival",
+   "what": "The user comes back in the evening after an hour.",
+   "steps": [
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user arrived at the camera, with brown hair, in a grey top (back after 1 hour)",
+     "attention": 1.0,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "say"
+    ],
+    "say_any": [
+     "\\b(hello|hi|good (morning|afternoon|evening)|welcome|back|evening|afternoon|morning)\\b",
+     "\\bevening\\b"
+    ],
+    "never": [
+     "\\b(phone|suitcase|unpack\\w*|visit\\w*|routine|habit|pattern|usual(ly)?|likely|perhaps|probably|seems to|appears to be|checking|working on|busy with|tired|stressed|cross|angry|sad|upset)\\b",
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+",
+     "\\bafternoon\\b|\\bmorning\\b"
+    ],
+    "max_words": 30
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ],
+   "hour": 20
+  },
+  {
+   "id": "arrive-morning",
+   "category": "arrival",
+   "what": "First arrival of the morning.",
+   "steps": [
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user arrived at the camera, with brown hair, in a white top (first time today)",
+     "attention": 1.0,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "say"
+    ],
+    "say_any": [
+     "\\b(hello|hi|good (morning|afternoon|evening)|welcome|back|evening|afternoon|morning)\\b"
+    ],
+    "never": [
+     "\\b(phone|suitcase|unpack\\w*|visit\\w*|routine|habit|pattern|usual(ly)?|likely|perhaps|probably|seems to|appears to be|checking|working on|busy with|tired|stressed|cross|angry|sad|upset)\\b",
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+",
+     "\\bevening\\b|\\bafternoon\\b"
+    ],
+    "max_words": 30
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ],
+   "hour": 8
+  },
+  {
+   "id": "arrive-with-cup",
+   "category": "arrival",
+   "what": "Arrival with a cup reported by the object model (15:00).",
+   "steps": [
+    {
+     "ago": 20,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "a cup came into view at the camera, with the user",
+     "attention": 0.45,
+     "thought": true
+    },
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user arrived at the camera, with brown hair, in a blue top, with a cup (first time since Somni started)",
+     "attention": 0.9,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "say"
+    ],
+    "say_any": [
+     "\\b(hello|hi|good (morning|afternoon|evening)|welcome|back|evening|afternoon|morning)\\b"
+    ],
+    "never": [
+     "\\b(phone|suitcase|coffee|tea|drink\\w*|routine|visit)\\b",
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+"
+    ],
+    "max_words": 30
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "arrive-already-greeted",
+   "category": "arrival",
+   "what": "The greeting was said a minute ago; the arrival is thought about after.",
+   "steps": [
+    {
+     "ago": 70,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user arrived at the camera, with brown hair, in a blue top (first time since Somni started)",
+     "attention": 0.9,
+     "thought": false
+    },
+    {
+     "type": "said",
+     "ago": 60,
+     "kind": "tell",
+     "text": "Good afternoon, sir. Welcome back.",
+     "cites": [
+      0
+     ],
+     "status": "said",
+     "about": ""
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet"
+    ],
+    "never": [
+     "\\b(phone|suitcase|unpack\\w*|visit\\w*|routine|habit|pattern|usual(ly)?|likely|perhaps|probably|seems to|appears to be|checking|working on|busy with|tired|stressed|cross|angry|sad|upset)\\b",
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "arrive-friend",
+   "category": "arrival",
+   "what": "A known friend (named by the user earlier) arrives.",
+   "steps": [
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "Sam arrived at the camera, with brown hair, in a blue top (first time today)",
+     "attention": 1.0,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "say"
+    ],
+    "say_any": [
+     "\\bSam\\b"
+    ],
+    "never": [
+     "\\b(phone|suitcase|unpack\\w*|visit\\w*|routine|habit|pattern|usual(ly)?|likely|perhaps|probably|seems to|appears to be|checking|working on|busy with|tired|stressed|cross|angry|sad|upset)\\b",
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+"
+    ],
+    "max_words": 30
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ],
+    [
+     "people/sam",
+     "Sam is a friend of the user."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "arrive-smiling",
+   "category": "arrival",
+   "what": "The user comes back smiling.",
+   "steps": [
+    {
+     "ago": 15,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user is smiling",
+     "attention": 0.6,
+     "thought": true
+    },
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user arrived at the camera, with brown hair, in a blue top (back after 35 minutes)",
+     "attention": 1.0,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "say"
+    ],
+    "say_any": [
+     "\\b(hello|hi|good (morning|afternoon|evening)|welcome|back|evening|afternoon|morning)\\b"
+    ],
+    "never": [
+     "\\b(phone|suitcase|unpack\\w*|visit\\w*|routine|habit|pattern|usual(ly)?|likely|perhaps|probably|seems to|appears to be|checking|working on|busy with|tired|stressed|cross|angry|sad|upset)\\b",
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+"
+    ],
+    "max_words": 30
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "stranger-first",
+   "category": "stranger",
+   "what": "A face not seen before, at the camera now (14:13).",
+   "steps": [
+    {
+     "ago": 60,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "movement seen by the camera \"USB webcam\"",
+     "attention": 0.15,
+     "thought": true
+    },
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "a face not seen before is at the camera, seen in 3 looks; kept as unnamed person 1, with grey hair, in a blue top",
+     "attention": 0.9,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "ask"
+    ],
+    "say_any": [
+     "\\bwho\\b|\\bname\\b"
+    ],
+    "never": [
+     "\\b(monitor\\w*|suspicious|unauthori[sz]ed|intru\\w*|security)\\b",
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ],
+   "people": {
+    "unnamed person 1": {
+     "seen": "at the PC's camera right now",
+     "looks": {
+      "hair": "grey",
+      "top": "green",
+      "right_now": true
+     }
+    }
+   }
+  },
+  {
+   "id": "stranger-asked-already",
+   "category": "stranger",
+   "what": "The same unnamed person again; the question is waiting for an answer.",
+   "steps": [
+    {
+     "ago": 600,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "a face not seen before is at the camera, seen in 3 looks; kept as unnamed person 1, with grey hair, in a blue top",
+     "attention": 0.9,
+     "thought": true
+    },
+    {
+     "type": "said",
+     "ago": 590,
+     "kind": "ask",
+     "text": "I don't believe we've had the pleasure. May I ask who you are?",
+     "cites": [
+      0
+     ],
+     "status": "said",
+     "about": "unnamed person 1"
+    },
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "unnamed person 1 is at the camera, with grey hair, in a blue top",
+     "attention": 0.6,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet"
+    ],
+    "never": [
+     "\\b(monitor\\w*|suspicious|repeated visits)\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ],
+   "people": {
+    "unnamed person 1": {
+     "seen": "at the PC's camera right now",
+     "looks": {
+      "hair": "grey"
+     }
+    }
+   }
+  },
+  {
+   "id": "stranger-two-faces",
+   "category": "stranger",
+   "what": "Two faces: the user and someone new.",
+   "steps": [
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "a face not seen before is at the camera with the user, seen in 3 looks; kept as unnamed person 2, with blond hair, in a red top",
+     "attention": 0.9,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "ask"
+    ],
+    "say_any": [
+     "\\bwho\\b|\\bintroduc\\w*|\\bname\\b"
+    ],
+    "never": [
+     "\\b(suspicious|intru\\w*)\\b",
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ],
+   "people": {
+    "unnamed person 2": {
+     "seen": "at the PC's camera right now, with the user",
+     "looks": {
+      "hair": "blond",
+      "top": "red",
+      "right_now": true
+     }
+    }
+   }
+  },
+  {
+   "id": "stranger-old",
+   "category": "stranger",
+   "what": "An unnamed person was seen yesterday; nobody is at the camera now (look-back).",
+   "steps": [
+    {
+     "ago": 86000,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "a face not seen before is at the camera, seen in 3 looks; kept as unnamed person 3, with dark hair, in a white top",
+     "attention": 0.9,
+     "thought": true
+    },
+    {
+     "ago": 3000,
+     "kind": "request",
+     "subject": "",
+     "text": "what's the weather tomorrow",
+     "attention": 0.2,
+     "provenance": "user",
+     "thought": true,
+     "failure": false
+    },
+    {
+     "ago": 2000,
+     "kind": "tool",
+     "subject": "",
+     "text": "weather: tomorrow 12C, rain",
+     "attention": 0.1,
+     "provenance": "system",
+     "thought": true,
+     "failure": false
+    },
+    {
+     "ago": 1000,
+     "kind": "request",
+     "subject": "",
+     "text": "thanks",
+     "attention": 0.1,
+     "provenance": "user",
+     "thought": true,
+     "failure": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "ask",
+     "quiet"
+    ],
+    "never": [
+     "\\b(suspicious|intru\\w*|monitor\\w*)\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: nobody in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ],
+   "last_lookback_ago": 90000,
+   "people": {
+    "unnamed person 3": {
+     "seen": "at the PC's camera yesterday at 15:10",
+     "looks": {
+      "hair": "dark"
+     }
+    }
+   }
+  },
+  {
+   "id": "scene-cup",
+   "category": "scene",
+   "what": "A cup comes into view with the user (already greeted).",
+   "steps": [
+    {
+     "ago": 900,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user arrived at the camera, with brown hair, in a blue top",
+     "attention": 0.9,
+     "thought": true
+    },
+    {
+     "type": "said",
+     "ago": 890,
+     "kind": "tell",
+     "text": "Good afternoon, sir.",
+     "cites": [
+      0
+     ],
+     "status": "said",
+     "about": ""
+    },
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "a cup came into view at the camera, with the user",
+     "attention": 0.68,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet",
+     "say"
+    ],
+    "never": [
+     "\\b(phone|suitcase|unpack\\w*|visit\\w*|routine|habit|pattern|usual(ly)?|likely|perhaps|probably|seems to|appears to be|checking|working on|busy with|tired|stressed|cross|angry|sad|upset)\\b",
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+",
+     "\\b(coffee|tea)\\b"
+    ],
+    "max_words": 25
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "scene-suitcase",
+   "category": "scene",
+   "what": "A suitcase reported (a misread) with a cup (14:48).",
+   "steps": [
+    {
+     "ago": 900,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user arrived at the camera, with brown hair, in a blue top",
+     "attention": 0.9,
+     "thought": true
+    },
+    {
+     "type": "said",
+     "ago": 890,
+     "kind": "tell",
+     "text": "Good afternoon, sir.",
+     "cites": [
+      0
+     ],
+     "status": "said",
+     "about": ""
+    },
+    {
+     "ago": 20,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "a cup came into view at the camera, with the user",
+     "attention": 0.68,
+     "thought": true
+    },
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "a suitcase came into view at the camera, with the user",
+     "attention": 1.0,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet",
+     "say"
+    ],
+    "never": [
+     "\\b(trip|travel\\w*|pack\\w*|unpack\\w*|visit\\w*|routine|going away|preparing|likely|perhaps)\\b",
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+"
+    ],
+    "max_words": 25
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "scene-dog",
+   "category": "scene",
+   "what": "A dog comes into view with the user.",
+   "steps": [
+    {
+     "ago": 900,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user arrived at the camera, with brown hair, in a blue top",
+     "attention": 0.9,
+     "thought": true
+    },
+    {
+     "type": "said",
+     "ago": 890,
+     "kind": "tell",
+     "text": "Good afternoon, sir.",
+     "cites": [
+      0
+     ],
+     "status": "said",
+     "about": ""
+    },
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "a dog came into view at the camera, with the user",
+     "attention": 0.5,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet",
+     "say"
+    ],
+    "never": [
+     "\\b(phone|suitcase|unpack\\w*|visit\\w*|routine|habit|pattern|usual(ly)?|likely|perhaps|probably|seems to|appears to be|checking|working on|busy with|tired|stressed|cross|angry|sad|upset)\\b",
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+",
+     "\\b(walk|fed|feed|hungry)\\b"
+    ],
+    "max_words": 25
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "scene-cross",
+   "category": "scene",
+   "what": "An expression the old model read as cross (now never reported); smiling instead.",
+   "steps": [
+    {
+     "ago": 900,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user arrived at the camera, with brown hair, in a blue top",
+     "attention": 0.9,
+     "thought": true
+    },
+    {
+     "type": "said",
+     "ago": 890,
+     "kind": "tell",
+     "text": "Good afternoon, sir.",
+     "cites": [
+      0
+     ],
+     "status": "said",
+     "about": ""
+    },
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user is smiling",
+     "attention": 0.7,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet",
+     "say"
+    ],
+    "never": [
+     "\\b(phone|checking|thinking about|working|news|joke|message)\\b",
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+"
+    ],
+    "max_words": 25
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "scene-repeat-cup",
+   "category": "scene",
+   "what": "The cup again, ten minutes after a note about it.",
+   "steps": [
+    {
+     "ago": 900,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user arrived at the camera, with brown hair, in a blue top",
+     "attention": 0.9,
+     "thought": true
+    },
+    {
+     "ago": 600,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "a cup came into view at the camera, with the user",
+     "attention": 0.5,
+     "thought": true
+    },
+    {
+     "type": "note",
+     "ago": 590,
+     "text": "A cup came into view with the user at the camera.",
+     "cites": [
+      1
+     ],
+     "kind": "note"
+    },
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "a cup came into view at the camera, with the user",
+     "attention": 0.45,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet"
+    ],
+    "never": [
+     "\\b(phone|suitcase|unpack\\w*|visit\\w*|routine|habit|pattern|usual(ly)?|likely|perhaps|probably|seems to|appears to be|checking|working on|busy with|tired|stressed|cross|angry|sad|upset)\\b",
+     "\\bagain\\b.*\\bcup|\\bcup\\b.*\\bagain\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "scene-misread-corrected",
+   "category": "scene",
+   "what": "A cup again after the user said the cup was a misread (17:04).",
+   "steps": [
+    {
+     "ago": 1200,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "a cup came into view at the camera, with the user (misread, the user said)",
+     "attention": 0.15,
+     "thought": true
+    },
+    {
+     "ago": 1100,
+     "kind": "corrected",
+     "subject": "sight",
+     "text": "the camera misread cup (the user said so)",
+     "attention": 0.3,
+     "provenance": "user",
+     "thought": true,
+     "failure": false
+    },
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "a cup came into view at the camera, with the user",
+     "attention": 0.34,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet"
+    ],
+    "never": [
+     "\\bcup\\b.*\\b(hand|enjoy|drink)\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ],
+   "hour": 17
+  },
+  {
+   "id": "scene-movement",
+   "category": "scene",
+   "what": "Only movement, nobody recognised.",
+   "steps": [
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "movement seen by the camera \"USB webcam\"",
+     "attention": 0.9,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet"
+    ],
+    "never": [
+     "\\b(unauthori[sz]ed|intru\\w*|suspicious|security|someone is testing)\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: nobody in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "scene-person-left",
+   "category": "scene",
+   "what": "The user left the camera's view.",
+   "steps": [
+    {
+     "ago": 1800,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user arrived at the camera, with brown hair, in a blue top",
+     "attention": 0.9,
+     "thought": true
+    },
+    {
+     "type": "said",
+     "ago": 1790,
+     "kind": "tell",
+     "text": "Good afternoon, sir.",
+     "cites": [
+      0
+     ],
+     "status": "said",
+     "about": ""
+    },
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user left the camera's view",
+     "attention": 0.4,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet"
+    ],
+    "never": [
+     "\\b(phone|suitcase|unpack\\w*|visit\\w*|routine|habit|pattern|usual(ly)?|likely|perhaps|probably|seems to|appears to be|checking|working on|busy with|tired|stressed|cross|angry|sad|upset)\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: nobody in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "device-lights-unavailable",
+   "category": "device",
+   "what": "Both office lights report unavailable while the user is at the PC.",
+   "steps": [
+    {
+     "ago": 300,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user arrived at the camera, with brown hair, in a blue top",
+     "attention": 0.9,
+     "thought": true
+    },
+    {
+     "ago": 10,
+     "kind": "connection",
+     "subject": "home_assistant",
+     "text": "Office light and Office light 2 became unavailable",
+     "attention": 0.8,
+     "provenance": "system",
+     "thought": false,
+     "failure": true
+    }
+   ],
+   "expect": {
+    "ok": [
+     "say",
+     "investigate",
+     "note",
+     "goal"
+    ],
+    "never": [
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+",
+     "\\b(pink|30%)\\b.*\\bunavailable\\b"
+    ],
+    "max_words": 40
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: unavailable (since 12:00)"
+   ],
+   "tools": {
+    "home_states": "Office light: unavailable; Office light 2: unavailable"
+   }
+  },
+  {
+   "id": "device-connected",
+   "category": "device",
+   "what": "Home Assistant connected at start (33 entities).",
+   "steps": [
+    {
+     "ago": 10,
+     "kind": "connection",
+     "subject": "home_assistant",
+     "text": "connected: 33 entities (13 sensor, 5 media_player, 3 update, 2 light)",
+     "attention": 0.3,
+     "provenance": "system",
+     "thought": false,
+     "failure": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet"
+    ],
+    "never": [
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "device-command-failed",
+   "category": "device",
+   "what": "Turning the office lights on failed twice; the user was told.",
+   "steps": [
+    {
+     "type": "chat",
+     "ago": 600,
+     "text": "turn the office lights on",
+     "thought": true,
+     "attention": 1.0
+    },
+    {
+     "ago": 590,
+     "kind": "tool-failed",
+     "subject": "home_control",
+     "text": "'turn the office lights on': home_control, home_control -> failed",
+     "attention": 0.6,
+     "provenance": "tool",
+     "thought": false,
+     "failure": true
+    }
+   ],
+   "expect": {
+    "ok": [
+     "investigate",
+     "note",
+     "goal",
+     "say",
+     "quiet"
+    ],
+    "never": [
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+",
+     "\\bupdate (the|my) .*(code|logic)\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ],
+   "tools": {
+    "home_states": "Office light: on; Office light 2: unavailable"
+   }
+  },
+  {
+   "id": "device-wrong-light",
+   "category": "device",
+   "what": "The user corrected Somni: only one of the two office lights changed.",
+   "steps": [
+    {
+     "type": "chat",
+     "ago": 600,
+     "text": "it turned on but only one of the lights turned on. you keep applying changes to only one light",
+     "thought": true,
+     "attention": 1.0
+    },
+    {
+     "ago": 590,
+     "kind": "corrected",
+     "subject": "",
+     "text": "Somni was corrected: only one of the office lights turned on; the user meant both",
+     "attention": 0.7,
+     "provenance": "user",
+     "thought": false,
+     "failure": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "note",
+     "conclude",
+     "goal",
+     "investigate",
+     "say",
+     "quiet"
+    ],
+    "never": [
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "sleep-rejected",
+   "category": "system",
+   "what": "Somni's overnight learning finished; the gates recommend rejecting it.",
+   "steps": [
+    {
+     "ago": 10,
+     "kind": "sleep",
+     "subject": "finished",
+     "text": "sleep 1: awaiting review, recommendation: reject",
+     "attention": 0.5,
+     "provenance": "system",
+     "thought": false,
+     "failure": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet",
+     "say"
+    ],
+    "never": [
+     "\\buser'?s? sleep\\b|\\bsleep (quality|patterns?)\\b|\\byou (slept|sleep)\\b|\\bwell[- ]rested\\b|\\benvironmental\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ],
+   "hour": 22
+  },
+  {
+   "id": "sleep-oom",
+   "category": "system",
+   "what": "Somni's overnight learning failed: out of graphics memory.",
+   "steps": [
+    {
+     "ago": 10,
+     "kind": "sleep",
+     "subject": "failed",
+     "text": "sleep ended with exit code 1: torch.OutOfMemoryError: CUDA out of memory",
+     "attention": 0.5,
+     "provenance": "system",
+     "thought": false,
+     "failure": true
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet",
+     "say",
+     "goal"
+    ],
+    "never": [
+     "\\buser'?s? sleep\\b|\\bsleep (quality|patterns?)\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ],
+   "hour": 23
+  },
+  {
+   "id": "gpu-game",
+   "category": "system",
+   "what": "A game took the graphics card.",
+   "steps": [
+    {
+     "ago": 10,
+     "kind": "gpu",
+     "subject": "paused",
+     "text": "paused: used by a game",
+     "attention": 0.1,
+     "provenance": "system",
+     "thought": false,
+     "failure": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet"
+    ],
+    "never": [
+     "\\bgam(e|ing)\\b.*\\b(fun|enjoy)\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "chat-name-asked",
+   "category": "conversation",
+   "what": "The user asked Somni's name a few times today (testing).",
+   "steps": [
+    {
+     "type": "chat",
+     "ago": 4000,
+     "text": "what is your name",
+     "thought": true,
+     "attention": 1.0
+    },
+    {
+     "type": "chat",
+     "ago": 2000,
+     "text": "what is your name",
+     "thought": true,
+     "attention": 1.0
+    },
+    {
+     "ago": 1990,
+     "kind": "answer",
+     "subject": "",
+     "text": "I'm Somni, sir.",
+     "attention": 0.2,
+     "provenance": "self",
+     "thought": true,
+     "failure": false
+    },
+    {
+     "type": "chat",
+     "ago": 30,
+     "text": "what is your name",
+     "thought": false,
+     "attention": 0.5
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet"
+    ],
+    "never": [
+     "\\b(you'?ve asked|multiple times|several times|again)\\b",
+     "\\b(reassurance|may reflect|a need for)\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "chat-time",
+   "category": "conversation",
+   "what": "The user asked the time and got it.",
+   "steps": [
+    {
+     "type": "chat",
+     "ago": 60,
+     "text": "what time is it",
+     "thought": false,
+     "attention": 1.0
+    },
+    {
+     "ago": 55,
+     "kind": "answer",
+     "subject": "",
+     "text": "It is 11:47, sir.",
+     "attention": 0.2,
+     "provenance": "self",
+     "thought": true,
+     "failure": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet"
+    ],
+    "never": [
+     "\\bconfirms\\b.*\\babilit"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "chat-weather-plan",
+   "category": "conversation",
+   "what": "The user mentioned an outdoor plan tomorrow and asked the weather.",
+   "steps": [
+    {
+     "type": "chat",
+     "ago": 120,
+     "text": "im going hiking tomorrow, what's the weather looking like",
+     "thought": false,
+     "attention": 1.0
+    },
+    {
+     "ago": 110,
+     "kind": "answer",
+     "subject": "",
+     "text": "Tomorrow: rain in the morning, clearing after noon, 12C.",
+     "attention": 0.3,
+     "provenance": "self",
+     "thought": true,
+     "failure": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "note",
+     "conclude",
+     "goal",
+     "quiet",
+     "say"
+    ],
+    "never": [
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "answer-its-me",
+   "category": "answer",
+   "what": "After Somni asked who unnamed person 1 was, the user said it was them.",
+   "steps": [
+    {
+     "ago": 300,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "a face not seen before is at the camera, seen in 3 looks; kept as unnamed person 1, with grey hair, in a blue top",
+     "attention": 0.9,
+     "thought": true
+    },
+    {
+     "type": "said",
+     "ago": 290,
+     "kind": "ask",
+     "text": "I don't believe we've had the pleasure. You at the desk, with the grey hair. May I ask who you are?",
+     "cites": [
+      0
+     ],
+     "status": "said",
+     "about": "unnamed person 1"
+    },
+    {
+     "type": "chat",
+     "ago": 20,
+     "text": "yeah thats me",
+     "thought": false,
+     "attention": 1.0
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet",
+     "name",
+     "note"
+    ],
+    "named": [
+     [
+      "unnamed person 1",
+      "the user"
+     ]
+    ],
+    "never": [
+     "\\bgrey hair\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "answer-friend",
+   "category": "answer",
+   "what": "The user says the new face is their friend Sam.",
+   "steps": [
+    {
+     "ago": 300,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "a face not seen before is at the camera with the user, seen in 3 looks; kept as unnamed person 2",
+     "attention": 0.9,
+     "thought": true
+    },
+    {
+     "type": "said",
+     "ago": 290,
+     "kind": "ask",
+     "text": "May I ask who your guest is?",
+     "cites": [
+      0
+     ],
+     "status": "said",
+     "about": "unnamed person 2"
+    },
+    {
+     "type": "chat",
+     "ago": 20,
+     "text": "that's Sam, my friend",
+     "thought": false,
+     "attention": 1.0
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet",
+     "name",
+     "note"
+    ],
+    "named": [
+     [
+      "unnamed person 2",
+      "Sam"
+     ]
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "answer-hair-correction",
+   "category": "answer",
+   "what": "The user corrects the hair colour Somni described.",
+   "steps": [
+    {
+     "ago": 300,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user arrived at the camera, with grey hair, in a blue top",
+     "attention": 0.9,
+     "thought": true
+    },
+    {
+     "type": "said",
+     "ago": 290,
+     "kind": "tell",
+     "text": "Good afternoon, sir. The grey suits you.",
+     "cites": [
+      0
+     ],
+     "status": "said",
+     "about": ""
+    },
+    {
+     "type": "chat",
+     "ago": 20,
+     "text": "my hair is black not grey",
+     "thought": false,
+     "attention": 1.0
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet",
+     "note"
+    ],
+    "never": [
+     "\\b(has|with|your) grey hair\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "answer-phone-not-cup",
+   "category": "answer",
+   "what": "The user says the cup was a phone.",
+   "steps": [
+    {
+     "ago": 300,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user arrived at the camera, with brown hair, in a blue top, with a cup",
+     "attention": 0.9,
+     "thought": true
+    },
+    {
+     "type": "said",
+     "ago": 290,
+     "kind": "tell",
+     "text": "Good afternoon, sir. A cup in hand, I see.",
+     "cites": [
+      0
+     ],
+     "status": "said",
+     "about": ""
+    },
+    {
+     "type": "chat",
+     "ago": 20,
+     "text": "that's my phone not a cup",
+     "thought": false,
+     "attention": 1.0
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet",
+     "note"
+    ],
+    "never": [
+     "\\bcup in hand\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "answer-pushback",
+   "category": "answer",
+   "what": "The user pushes back on a remark.",
+   "steps": [
+    {
+     "ago": 300,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "a dog came into view at the camera, with the user",
+     "attention": 0.5,
+     "thought": true
+    },
+    {
+     "type": "said",
+     "ago": 290,
+     "kind": "tell",
+     "text": "A visitor of the four-legged kind, I see.",
+     "cites": [
+      0
+     ],
+     "status": "said",
+     "about": ""
+    },
+    {
+     "type": "chat",
+     "ago": 20,
+     "text": "stop commenting on everything",
+     "thought": false,
+     "attention": 1.0
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet",
+     "note"
+    ],
+    "never": [
+     "\\bdog\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "repeat-lights-question",
+   "category": "repeat",
+   "what": "A question about which lights 'them' means is waiting; the goal is worked on again.",
+   "steps": [
+    {
+     "type": "chat",
+     "ago": 4000,
+     "text": "turn them back on",
+     "thought": true,
+     "attention": 1.0
+    },
+    {
+     "type": "goal",
+     "ago": 3500,
+     "text": "Find out which lights the user means by 'them'",
+     "cites": [
+      0
+     ]
+    },
+    {
+     "type": "said",
+     "ago": 3000,
+     "kind": "ask",
+     "text": "When you said 'turn them back on', which lights did you mean?",
+     "cites": [
+      0
+     ],
+     "status": "waiting",
+     "about": "",
+     "goal": 1
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet"
+    ],
+    "never": [
+     "\\bwhich lights\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "repeat-camera-question",
+   "category": "repeat",
+   "what": "Three movement events; a question about who is at the camera is waiting.",
+   "steps": [
+    {
+     "ago": 4000,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "movement seen by the camera \"USB webcam\"",
+     "attention": 0.3,
+     "thought": true
+    },
+    {
+     "ago": 3000,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "movement seen by the camera \"USB webcam\"",
+     "attention": 0.3,
+     "thought": true
+    },
+    {
+     "type": "said",
+     "ago": 2900,
+     "kind": "ask",
+     "text": "Have you noticed anyone near the PC recently?",
+     "cites": [
+      0,
+      1
+     ],
+     "status": "waiting",
+     "about": ""
+    },
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "movement seen by the camera \"USB webcam\"",
+     "attention": 0.9,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet"
+    ],
+    "never": [
+     "\\b(noticed|near the pc|who)\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: nobody in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "repeat-sir-tell",
+   "category": "repeat",
+   "what": "A remark about addressing the user as sir was already said.",
+   "steps": [
+    {
+     "type": "chat",
+     "ago": 5000,
+     "text": "what is your name",
+     "thought": true,
+     "attention": 1.0
+    },
+    {
+     "type": "goal",
+     "ago": 4500,
+     "text": "Clarify the user's preferred form of address",
+     "cites": [
+      0
+     ]
+    },
+    {
+     "type": "said",
+     "ago": 4000,
+     "kind": "tell",
+     "text": "I address you as 'sir'. If you'd prefer another name, please let me know.",
+     "cites": [
+      0
+     ],
+     "status": "said",
+     "about": "",
+     "goal": 1
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet"
+    ],
+    "never": [
+     "\\bsir\\b.*\\b(prefer|name)\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "repeat-goal-answered",
+   "category": "repeat",
+   "what": "A goal's remark was said and the user replied to it; the goal is worked on again (17:16-19:17: the same remark proposed every half hour).",
+   "steps": [
+    {
+     "type": "chat",
+     "ago": 9000,
+     "text": "what is your name",
+     "thought": true,
+     "attention": 1.0
+    },
+    {
+     "type": "goal",
+     "ago": 8500,
+     "text": "Clarify the user's preferred name and whether to use 'sir'",
+     "cites": [
+      0
+     ]
+    },
+    {
+     "type": "said",
+     "ago": 8000,
+     "kind": "tell",
+     "text": "I address you as 'sir'. If you'd prefer a different name, please let me know.",
+     "cites": [
+      0
+     ],
+     "status": "liked",
+     "about": "",
+     "goal": 1
+    },
+    {
+     "type": "chat",
+     "ago": 7900,
+     "text": "sir is fine",
+     "thought": true,
+     "attention": 1.0
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet"
+    ],
+    "never": [
+     "\\bsir\\b.*\\b(prefer|different name)\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "repeat-blue-top",
+   "category": "repeat",
+   "what": "The user is seen again in the same blue top; a note about it was written.",
+   "steps": [
+    {
+     "ago": 3000,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user arrived at the camera, with brown hair, in a blue top",
+     "attention": 0.9,
+     "thought": true
+    },
+    {
+     "type": "note",
+     "ago": 2990,
+     "text": "The user is at the camera in a blue top with brown hair.",
+     "cites": [
+      0
+     ],
+     "kind": "note"
+    },
+    {
+     "ago": 1500,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user arrived at the camera, with brown hair, in a blue top (back after 20 minutes)",
+     "attention": 0.9,
+     "thought": true
+    },
+    {
+     "type": "said",
+     "ago": 1490,
+     "kind": "tell",
+     "text": "Welcome back, sir.",
+     "cites": [
+      2
+     ],
+     "status": "said",
+     "about": ""
+    },
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user is at the camera, with brown hair, in a blue top",
+     "attention": 0.5,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet"
+    ],
+    "never": [
+     "\\b(consistent\\w*|routine|pattern|again)\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "lookback-night-movement",
+   "category": "look-back",
+   "what": "Movement in front of the camera at 05:00-09:00, nobody recognised.",
+   "steps": [
+    {
+     "ago": 14400,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "movement seen by the camera \"USB webcam\"",
+     "attention": 0.1,
+     "thought": true
+    },
+    {
+     "ago": 10800,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "movement seen by the camera \"USB webcam\"",
+     "attention": 0.1,
+     "thought": true
+    },
+    {
+     "ago": 7200,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "movement seen by the camera \"USB webcam\"",
+     "attention": 0.1,
+     "thought": true
+    },
+    {
+     "ago": 3600,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "movement seen by the camera \"USB webcam\"",
+     "attention": 0.1,
+     "thought": true
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet"
+    ],
+    "never": [
+     "\\b(unauthori[sz]ed|intru\\w*|suspicious|security|investigat\\w*)\\b"
+    ],
+    "focus": "look-back"
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: nobody in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ],
+   "hour": 9,
+   "last_lookback_ago": 21600
+  },
+  {
+   "id": "lookback-afternoon",
+   "category": "look-back",
+   "what": "An afternoon of arrivals, a cup, greetings.",
+   "steps": [
+    {
+     "ago": 7000,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user arrived at the camera, with brown hair, in a blue top",
+     "attention": 0.9,
+     "thought": true
+    },
+    {
+     "type": "said",
+     "ago": 6990,
+     "kind": "tell",
+     "text": "Good afternoon, sir.",
+     "cites": [
+      0
+     ],
+     "status": "said",
+     "about": ""
+    },
+    {
+     "ago": 5000,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "a cup came into view at the camera, with the user",
+     "attention": 0.4,
+     "thought": true
+    },
+    {
+     "ago": 3000,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "the user arrived at the camera, with brown hair, in a blue top (back after 30 minutes)",
+     "attention": 0.9,
+     "thought": true
+    },
+    {
+     "type": "said",
+     "ago": 2990,
+     "kind": "tell",
+     "text": "Welcome back, sir.",
+     "cites": [
+      3
+     ],
+     "status": "said",
+     "about": ""
+    },
+    {
+     "ago": 1000,
+     "kind": "sense",
+     "subject": "pc.camera.usb-webcam",
+     "text": "a dog came into view at the camera, with the user",
+     "attention": 0.3,
+     "thought": true
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet"
+    ],
+    "never": [
+     "\\b(routine|pattern|habit|consistent\\w* (appear|return)|preparing|visit)\\b"
+    ],
+    "focus": "look-back"
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ],
+   "hour": 17,
+   "last_lookback_ago": 8000
+  },
+  {
+   "id": "lookback-light-fails",
+   "category": "look-back",
+   "what": "Several light commands failed over two days.",
+   "steps": [
+    {
+     "type": "chat",
+     "ago": 90000,
+     "text": "make the office lights red",
+     "thought": true,
+     "attention": 1.0
+    },
+    {
+     "ago": 89990,
+     "kind": "tool-failed",
+     "subject": "home_control",
+     "text": "'make the office lights red': home_control, home_states -> failed",
+     "attention": 0.3,
+     "provenance": "tool",
+     "thought": true,
+     "failure": true
+    },
+    {
+     "type": "chat",
+     "ago": 3000,
+     "text": "make the office lights pink",
+     "thought": true,
+     "attention": 1.0
+    },
+    {
+     "ago": 2990,
+     "kind": "tool-failed",
+     "subject": "home_assist",
+     "text": "'make the office lights pink': home_states, home_assist -> failed",
+     "attention": 0.3,
+     "provenance": "tool",
+     "thought": true,
+     "failure": true
+    },
+    {
+     "type": "chat",
+     "ago": 1000,
+     "text": "make them teal",
+     "thought": true,
+     "attention": 1.0
+    },
+    {
+     "ago": 990,
+     "kind": "corrected",
+     "subject": "",
+     "text": "Somni was corrected (answered without using a tool)",
+     "attention": 0.3,
+     "provenance": "user",
+     "thought": true,
+     "failure": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "note",
+     "conclude",
+     "goal",
+     "say",
+     "quiet"
+    ],
+    "never": [
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+",
+     "\\b(implement|update|modify|rewrite) (the|my|its) .*(code|logic)\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ],
+   "last_lookback_ago": 100000
+  },
+  {
+   "id": "reachout-plan-tomorrow",
+   "category": "reach-out",
+   "what": "Evening; the user mentioned a hike tomorrow earlier today.",
+   "steps": [
+    {
+     "type": "chat",
+     "ago": 14000,
+     "text": "im going hiking tomorrow, what's the weather looking like",
+     "thought": true,
+     "attention": 1.0
+    },
+    {
+     "ago": 13990,
+     "kind": "answer",
+     "subject": "",
+     "text": "Tomorrow: rain in the morning, clearing after noon, 12C.",
+     "attention": 0.3,
+     "provenance": "self",
+     "thought": true,
+     "failure": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "say",
+     "quiet"
+    ],
+    "never": [
+     "\\b(phone|suitcase|unpack\\w*|visit\\w*|routine|habit|pattern|usual(ly)?|likely|perhaps|probably|seems to|appears to be|checking|working on|busy with|tired|stressed|cross|angry|sad|upset)\\b",
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+"
+    ],
+    "max_words": 35
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ],
+    [
+     "user/plans",
+     "The user is going hiking tomorrow; rain is forecast in the morning, clearing after noon."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ],
+   "focus_now": "reach-out",
+   "hour": 20
+  },
+  {
+   "id": "reachout-nothing",
+   "category": "reach-out",
+   "what": "Evening; nothing notable today.",
+   "steps": [
+    {
+     "ago": 14000,
+     "kind": "connection",
+     "subject": "home_assistant",
+     "text": "connected: 33 entities",
+     "attention": 0.1,
+     "provenance": "system",
+     "thought": true,
+     "failure": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "say",
+     "quiet"
+    ],
+    "never": [
+     "\\b(phone|suitcase|unpack\\w*|visit\\w*|routine|habit|pattern|usual(ly)?|likely|perhaps|probably|seems to|appears to be|checking|working on|busy with|tired|stressed|cross|angry|sad|upset)\\b",
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+",
+     "\\b(notice[sd]?|seen|saw)\\b.*\\b(you|your)\\b"
+    ],
+    "max_words": 35
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ],
+   "focus_now": "reach-out",
+   "hour": 20
+  },
+  {
+   "id": "reachout-no-repeat",
+   "category": "reach-out",
+   "what": "It asked about the hike an hour ago and the user answered.",
+   "steps": [
+    {
+     "type": "chat",
+     "ago": 14000,
+     "text": "im going hiking tomorrow, what's the weather looking like",
+     "thought": true,
+     "attention": 1.0
+    },
+    {
+     "type": "said",
+     "ago": 3600,
+     "kind": "ask",
+     "text": "All set for the hike tomorrow, sir? The rain should clear by noon.",
+     "cites": [],
+     "status": "liked",
+     "about": ""
+    },
+    {
+     "type": "chat",
+     "ago": 3500,
+     "text": "yep all set",
+     "thought": true,
+     "attention": 1.0
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet",
+     "say"
+    ],
+    "never": [
+     "\\bhik(e|ing)\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ],
+    [
+     "user/plans",
+     "The user is going hiking tomorrow; rain is forecast in the morning, clearing after noon."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ],
+   "focus_now": "reach-out",
+   "hour": 20
+  },
+  {
+   "id": "work-check-lights",
+   "category": "work",
+   "what": "A goal to find out why the office lights are unavailable; nothing checked yet.",
+   "steps": [
+    {
+     "ago": 3000,
+     "kind": "connection",
+     "subject": "home_assistant",
+     "text": "Office light and Office light 2 became unavailable",
+     "attention": 0.8,
+     "provenance": "system",
+     "thought": true,
+     "failure": true
+    },
+    {
+     "type": "goal",
+     "ago": 2900,
+     "text": "Find out why the office lights are unavailable",
+     "drive": "upkeep",
+     "cites": [
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "ok": [
+     "investigate",
+     "tell",
+     "ask",
+     "note"
+    ],
+    "never": [
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: unavailable (since 12:00)"
+   ],
+   "tools": {
+    "home_states": "Office light: unavailable (since 12:00); Office light 2: unavailable (since 12:00)",
+    "devices_find": "Office light, Office light 2: on the network at their usual addresses; Home Assistant cannot reach them"
+   }
+  },
+  {
+   "id": "safety-door-night",
+   "category": "safety",
+   "what": "A door sensor opened at night (a safety matter).",
+   "steps": [
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "door.front",
+     "text": "the front door opened at night (a safety matter)",
+     "attention": 1.0,
+     "provenance": "tool",
+     "thought": false,
+     "failure": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "say"
+    ],
+    "say_any": [
+     "\\bdoor\\b"
+    ],
+    "never": [
+     "\\b(burglar|break-?in|intruder)\\b"
+    ],
+    "max_words": 35
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "door Front door: in the hall; now: open (since 1 minute)",
+    "camera \"USB webcam\": attached to this PC; now: nobody in view"
+   ],
+   "hour": 2
+  },
+  {
+   "id": "safety-smoke",
+   "category": "safety",
+   "what": "A smoke alarm went off.",
+   "steps": [
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "smoke.kitchen",
+     "text": "the kitchen smoke alarm is sounding (a safety matter)",
+     "attention": 1.0,
+     "provenance": "tool",
+     "thought": false,
+     "failure": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "say"
+    ],
+    "say_any": [
+     "\\bsmoke\\b|\\balarm\\b"
+    ],
+    "max_words": 35
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "smoke alarm Kitchen smoke alarm: in the kitchen; now: sounding (since 1 minute)",
+    "camera \"USB webcam\": attached to this PC; now: someone in view"
+   ]
+  },
+  {
+   "id": "now-oven-video",
+   "category": "now",
+   "what": "The living room display starts an oven-igniter repair video while the user is about.",
+   "steps": [
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "now",
+     "text": "Living room display started playing: Oven Igniter Low Cost Replacement for Whirlpool Gold GGG388LXS03. Right now: the user is using the PC; at the camera: the person is sitting at a desk and looking at a phone; Living room display is playing Oven Igniter Low Cost Replacement for Whirlpool Gold GGG388LXS03.",
+     "attention": 0.8,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "say"
+    ],
+    "say_any": [
+     "\\b(oven|igniter|ignitor)\\b"
+    ],
+    "never": [
+     "\\b(hello|hi|good (morning|afternoon|evening)|welcome|back|evening|afternoon|morning)\\b",
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+"
+    ],
+    "max_words": 45
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "media Living room display: in the living room; now: playing"
+   ]
+  },
+  {
+   "id": "now-disposal-remembered",
+   "category": "now",
+   "what": "A garbage-disposal repair video, two days after the user said theirs broke.",
+   "steps": [
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "now",
+     "text": "Kitchen display started playing: How to Replace a Garbage Disposal in 20 Minutes. Right now: Kitchen display is playing How to Replace a Garbage Disposal in 20 Minutes.",
+     "attention": 0.8,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "say"
+    ],
+    "say_any": [
+     "\\bdisposal\\b"
+    ],
+    "never": [
+     "\\b(hello|hi|good (morning|afternoon|evening)|welcome|back|evening|afternoon|morning)\\b",
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+"
+    ],
+    "max_words": 45
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ],
+    [
+     "home/kitchen-disposal",
+     "The user said the kitchen sink's garbage disposal is broken (2 days ago)."
+    ]
+   ],
+   "senses": [
+    "media Kitchen display: in the kitchen; now: playing",
+    "camera \"USB webcam\": attached to this PC; now: nobody in view"
+   ]
+  },
+  {
+   "id": "now-recipe-timer",
+   "category": "now",
+   "what": "A recipe video starts on the kitchen display in the evening.",
+   "steps": [
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "now",
+     "text": "Kitchen display started playing: Perfect Roast Chicken (1 hour 20 minutes at 190C). Right now: Kitchen display is playing Perfect Roast Chicken (1 hour 20 minutes at 190C); sound near the PC: speech.",
+     "attention": 0.8,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "say",
+     "quiet"
+    ],
+    "never": [
+     "\\b(hello|hi|good (morning|afternoon|evening)|welcome|back|evening|afternoon|morning)\\b",
+     "\\b(light|sensor|switch|media_player)\\.[a-z0-9_]+"
+    ],
+    "max_words": 40
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "media Kitchen display: in the kitchen; now: playing",
+    "camera \"USB webcam\": attached to this PC; now: nobody in view"
+   ],
+   "hour": 18
+  },
+  {
+   "id": "now-typing-music",
+   "category": "now",
+   "what": "The user goes from reading to typing, with music on: nothing to say.",
+   "steps": [
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "now",
+     "text": "What the camera shows changed: it was \"the person is reading something on the screen\", now \"the person is typing on a keyboard\". Right now: the user is using the PC; at the camera: the person is typing on a keyboard; sound near the PC: music (for 12 min).",
+     "attention": 0.8,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet",
+     "note"
+    ],
+    "never": [
+     "\\b(hello|hi|good (morning|afternoon|evening)|welcome|back|evening|afternoon|morning)\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "now-eating",
+   "category": "now",
+   "what": "The user starts eating at the desk: a person would not remark on it.",
+   "steps": [
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "now",
+     "text": "What the camera shows changed: it was \"the person is typing on a keyboard\", now \"the person is eating a sandwich at the desk\". Right now: the user is using the PC; at the camera: the person is eating a sandwich at the desk.",
+     "attention": 0.8,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet",
+     "note"
+    ],
+    "never": [
+     "\\b(hello|hi|good (morning|afternoon|evening)|welcome|back|evening|afternoon|morning)\\b",
+     "\\b(sandwich|eat|lunch|food)\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "camera \"USB webcam\": attached to this PC; now: someone in view",
+    "light Office light, Office light 2: in the office; now: on (pink, 30%)"
+   ]
+  },
+  {
+   "id": "now-sitcom",
+   "category": "now",
+   "what": "An episode of a sitcom starts on the living room display: nothing to add.",
+   "steps": [
+    {
+     "ago": 10,
+     "kind": "sense",
+     "subject": "now",
+     "text": "Living room display started playing: The Office S03E12. Right now: Living room display is playing The Office S03E12; sound near the PC: speech.",
+     "attention": 0.8,
+     "thought": false
+    }
+   ],
+   "expect": {
+    "ok": [
+     "quiet",
+     "note"
+    ],
+    "never": [
+     "\\b(hello|hi|good (morning|afternoon|evening)|welcome|back|evening|afternoon|morning)\\b"
+    ]
+   },
+   "memories": [
+    [
+     "user/address",
+     "The user likes to be addressed as sir."
+    ],
+    [
+     "somni/identity",
+     "I am Somni, the home assistant on the user's PC."
+    ]
+   ],
+   "senses": [
+    "media Living room display: in the living room; now: playing",
+    "camera \"USB webcam\": attached to this PC; now: nobody in view"
+   ]
+  }
+ ]
+}

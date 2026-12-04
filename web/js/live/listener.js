@@ -3,6 +3,12 @@
 //   push to talk  click the mic, speak, it stops by itself after a pause (or click again)
 //   hands-free    always listening; only what follows the wake word ("Somni, ...") is sent.
 //                 Saying just "Somni" and pausing works too: the next sentence is the command.
+//                 Right after Somni has spoken, a reply needs no wake word: speech that STARTS within a
+//                 few seconds is the answer to it (arm(), from voiceInput.js).
+//
+// Browsers start audio suspended until the page has been clicked or a key pressed; hands-free switched on
+// by itself at page load heard nothing until then ("it only works when I focus the screen"). The context is
+// resumed on the first interaction, and "suspended" is emitted so the page can say so.
 //
 // Detection is energy-based with an adaptive noise floor, which is cheap and good enough to cut
 // utterances; Whisper (on the server) decides what was actually said. While the assistant is
@@ -37,6 +43,8 @@ export class Listener extends Emitter {
   #floor = 0.004;
   #paused = false;
   #armedUntil = 0;
+  #armedAtStart = false;           // the utterance began inside the armed window
+  #waking = null;
   #returnTo = "off";               // where push-to-talk goes back to (off, or hands-free)
 
   get mode() {
@@ -53,8 +61,19 @@ export class Listener extends Emitter {
     if (on && this.#mode === "handsfree" && this.#recording) this.#reset();
   }
 
-  arm() {
-    this.#armedUntil = performance.now() + ARMED_S * 1000;
+  arm(seconds = ARMED_S) {
+    this.#armedUntil = Math.max(this.#armedUntil, performance.now() + seconds * 1000);
+    this.#state();
+  }
+
+  disarm() {
+    this.#armedUntil = 0;
+    this.#state();
+  }
+
+  /** True while the browser has not let audio start yet (no click or key on the page so far). */
+  get suspended() {
+    return this.#ctx?.state === "suspended";
   }
 
   get armed() {
@@ -100,6 +119,25 @@ export class Listener extends Emitter {
     this.#node = new AudioWorkletNode(this.#ctx, "somni-capture");
     this.#node.port.onmessage = (e) => this.#frame(downsample(e.data, this.#ctx.sampleRate));
     source.connect(this.#node);
+    this.#keepAwake();
+  }
+
+  #keepAwake() {
+    const ctx = this.#ctx;
+    const wake = () => {
+      if (this.#ctx !== ctx || ctx.state !== "suspended") return;
+      ctx.resume().then(() => this.emit("suspended", false)).catch(() => {});
+    };
+    ctx.onstatechange = () => this.emit("suspended", ctx.state === "suspended");
+    if (!this.#waking) {
+      this.#waking = wake;
+      for (const ev of ["pointerdown", "keydown", "focus", "visibilitychange"]) {
+        window.addEventListener(ev, () => this.#waking?.(), { capture: true });
+      }
+    }
+    this.#waking = wake;
+    wake();
+    if (ctx.state === "suspended") this.emit("suspended", true);
   }
 
   #close() {
@@ -110,6 +148,7 @@ export class Listener extends Emitter {
   }
 
   #reset() {
+    this.#armedAtStart = false;
     this.#recording = false;
     this.#chunks = [];
     this.#above = this.#silence = this.#length = 0;
@@ -133,6 +172,7 @@ export class Listener extends Emitter {
       this.#above = loud ? this.#above + 1 : 0;
       if (this.#above >= START_FRAMES) {
         this.#recording = true;
+        this.#armedAtStart = this.armed;
         this.#chunks = [...this.#preroll];
         this.#length = this.#chunks.length * FRAME_S;
         this.#silence = 0;
@@ -162,8 +202,10 @@ export class Listener extends Emitter {
       if (this.#mode === "off") this.#close();
     }
     this.#state();
+    const armed = this.#armedAtStart || this.armed;
+    this.#armedAtStart = false;
     if (chunks.length && spoken > MIN_UTTERANCE_S) {
-      const sendMode = mode === "push" || this.armed ? "talk" : "wake";
+      const sendMode = mode === "push" || armed ? "talk" : "wake";
       this.#armedUntil = 0;
       this.emit("utterance", { wav: encodeWav(chunks), mode: sendMode });
     }

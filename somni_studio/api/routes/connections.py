@@ -68,7 +68,20 @@ def _origin(request: Request) -> str:
 @router.get("/connections/home_assistant/signin")
 async def ha_sign_in(request: Request, url: str = "", studio: Studio = Depends(get_studio)):
     require_local(request, "signing in to Home Assistant")
-    ha = (url or studio.connections.config("home_assistant").get("url") or "").strip().rstrip("/")
+    saved = studio.connections.config("home_assistant") or {}
+    ha = (url or saved.get("url") or "").strip().rstrip("/")
+    if ha:
+        # The browser is sent to this address, so it must answer: 2026-12-04 the saved "homeassistant.local" stopped
+        # resolving on this PC and the button led to "this site can't be reached" while Home Assistant answered at
+        # its IP address. Anyone's setup: the saved address if it answers, else one it answered at before or one
+        # Home Assistant announces on the network (discover), else the page says it was not found. The
+        # typed address (the button sends the box's) is tried first.
+        from ...integrations.home_assistant import HomeAssistant
+        found = await asyncio.to_thread(HomeAssistant.discover, ha, tuple(saved.get("addresses") or ()))
+        if found:
+            ha = ha if ha in found else found[0]
+        elif ha:
+            return RedirectResponse("/?signin=unreachable", status_code=303)
     if not ha.startswith(("http://", "https://")):
         raise HTTPException(400, "enter or find the Home Assistant address first")
     state = secrets.token_urlsafe(24)

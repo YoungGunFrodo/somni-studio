@@ -6,6 +6,8 @@ import { Listener } from "../live/listener.js";
 import { api } from "../net/api.js";
 
 const STATUS_CLEAR_MS = 4000;
+const REPLY_WINDOW_S = 6;          // after Somni speaks, a reply that starts this soon needs no wake word
+const END_OF_ANSWER_MS = 700;      // silence this long after speech means the answer is over
 const STORAGE_KEY = "somni.handsfree";
 
 export class VoiceInput {
@@ -15,6 +17,8 @@ export class VoiceInput {
   #handsfree = $("#handsfree-toggle");
   #clear = null;
   #wakeWord = "somni";
+  #speaking = false;
+  #replyTimer = null;
 
   constructor({ hud, send, speaker }) {
     this.hud = hud;
@@ -28,6 +32,10 @@ export class VoiceInput {
       if (this.#listener.mode === "push") this.speaker.stop();       // talking over it stops it
     });
     this.#listener.on("utterance", (u) => this.#hear(u));
+    this.#listener.on("suspended", (on) => {
+      if (on && this.#listener.mode === "handsfree") this.#say("Click anywhere on the page once to start listening.", false);
+      else if (!on && this.#listener.mode === "handsfree") this.#say(`Hands-free: say "${this.#title()}, …" to talk.`);
+    });
   }
 
   /** Called with /api/listen status (from the hello event and the Voice tab). */
@@ -43,7 +51,19 @@ export class VoiceInput {
 
   /** The assistant is speaking: hands-free listening pauses so it never hears itself. */
   set assistantSpeaking(on) {
+    const was = this.#speaking;
+    this.#speaking = on;
     this.#listener.paused = on;
+    // Somni just finished saying something: listen for the answer without the wake word, as a person would.
+    // Not in the short gap while the next sentence is still being made (it would open mid-answer).
+    clearTimeout(this.#replyTimer);
+    if (was && !on && this.#listener.mode === "handsfree") {
+      this.#replyTimer = setTimeout(() => {
+        if (this.#speaking) return;
+        this.#listener.arm(REPLY_WINDOW_S);
+        this.#say("Listening for your reply…");
+      }, END_OF_ANSWER_MS);
+    }
   }
 
   #title() {
@@ -104,7 +124,10 @@ export class VoiceInput {
       const text = (result.command || "").trim();
       if (!text) {
         if (mode === "talk") this.#say("I didn't catch that.");
-        else this.#say("");                          // not addressed to us: stay quiet
+        else if (result.text?.trim()) {
+          // Not addressed to Somni: say what was heard, so a missed wake word is never silent.
+          this.#say(`Heard “${result.text.trim()}” (no “${this.#title()}” first, so not sent)`);
+        } else this.#say("");
         return;
       }
       this.#say(`Heard: “${text}”`);

@@ -34,6 +34,22 @@ class WorkerTest(unittest.TestCase):
                 await asyncio.to_thread(worker.shutdown)
         return asyncio.run(main())
 
+    def test_nothing_loads_while_the_card_is_taken(self):
+        """A sleep (or a game) owns the graphics card: no question, thought or load puts the model beside it
+        (2026-11-26: loaded next to a running sleep, the sleep's evaluation fell back to the CPU)."""
+        async def scenario(worker, q):
+            worker.gpu_taken = lambda: "a sleep is using the graphics card to learn"
+            rid = worker.ask("hello")
+            events = [e for e in await collect(q, EventType.CHAT_ERROR.value) if e.get("request_id") == rid]
+            self.assertIn("a sleep is using the graphics card", events[-1]["message"])
+            self.assertIsNone(await asyncio.wrap_future(worker.think([{"role": "user", "content": "x"}], 8)))
+            await asyncio.wrap_future(worker.load())
+            self.assertEqual(FakeProvider.instances, [], "no model was loaded")
+            worker.gpu_taken = lambda: ""
+            await asyncio.wrap_future(worker.load())
+            self.assertEqual(len(FakeProvider.instances), 1, "loads once the card is free")
+        self.run_with_worker(scenario)
+
     def test_ask_streams_events_in_order(self):
         async def scenario(worker, q):
             rid = worker.ask("  Who named Normandy?  ")

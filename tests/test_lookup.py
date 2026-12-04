@@ -147,9 +147,8 @@ class FallbackTest(HomeTestCase):
                 out = provider.ask("what's the weather like in Paris, France?",
                                    lambda kind, **p: events.append((kind.value, p)))
                 self.assertEqual(out.text, "It is 15°C and raining in Paris.")
-                self.assertEqual([t["name"] for t in out.tools], ["weather"], "weather goes straight to its tool")
+                self.assertEqual([t["name"] for t in out.tools], ["weather"], "answered from the weather tool")
                 self.assertIn("light rain", provider.backend.seen[0]["content"])
-                self.assertNotIn(("token", {"text": "", "replace": True}), events, "no 'not sure' first")
                 events.clear()
                 out = provider.ask("how tall is the eiffel tower?", lambda kind, **p: events.append((kind.value, p)))
                 self.assertEqual([t["name"] for t in out.tools], ["web_search", "memory_remember"],

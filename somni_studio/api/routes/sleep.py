@@ -20,12 +20,30 @@ async def get_sleep(studio: Studio = Depends(get_studio)):
     return await asyncio.to_thread(studio.sleep.status, studio.paths)
 
 
+def check_the_house(studio: Studio) -> None:
+    """Before a sleep: what Home Assistant's logbook shows happened after Somni's tool turns (engine/feedback.py),
+    so the sleep's lessons read it with the turns."""
+    try:
+        from ...engine import feedback
+        from ...integrations.home_assistant import token_for
+        from ...integrations.service import HOME_ID
+        config = studio.connections.config(HOME_ID) or {}
+        if config.get("url") and not studio.settings.somni.read_only:
+            rows = feedback.check(studio.paths.home, feedback.ha_logbook(config["url"], token_for(config)))
+            if rows:
+                log.info("the house changed %d thing(s) back after Somni's tool turns", len(rows))
+    except Exception as exc:                     # never stops a sleep
+        log.warning("could not check the house before sleeping: %s", exc)
+
+
 async def begin_sleep(studio: Studio) -> None:
     """Unload the chat model (training needs the whole GPU) and fall asleep."""
     if studio.sleep.running:
         raise SleepError("already asleep")
+    await asyncio.to_thread(check_the_house, studio)
     await asyncio.wrap_future(studio.engine.unload())
-    studio.sleep.start(studio.settings.somni.repo_path, studio.paths, python=sys.executable)
+    studio.sleep.start(studio.settings.somni.framework_path, studio.paths, python=sys.executable,
+                       tools=studio.settings.somni.repo_path / "tools")
 
 
 async def sleep_when_idle(studio: Studio, wait_s: float = 120.0) -> None:
@@ -91,5 +109,6 @@ async def review(checkpoint: str, decision: str, studio: Studio = Depends(get_st
         raise HTTPException(409, str(exc)) from None
     if decision == "approve":
         await asyncio.wrap_future(studio.engine.unload())    # the next question runs the new expert
+        studio.engine.load()                                 # ... loaded now, not on the next question
     await studio.graph.refresh(force=True)
     return await asyncio.to_thread(studio.sleep.status, studio.paths)

@@ -28,7 +28,7 @@ class InitHomeTest(unittest.TestCase):
         cfg = json.loads(self.paths.config.read_text(encoding="utf-8"))
         self.assertEqual(cfg["base_model"], "org/some-model")
         self.assertEqual(cfg["trainer"], "experts")
-        self.assertTrue(cfg["expert_route"])
+        self.assertFalse(cfg["expert_route"], "plain adapters, the kind llama.cpp runs")
         self.assertTrue(cfg["sleep"]["tags"])
         db = sqlite3.connect(self.paths.memory_db)
         self.assertEqual(db.execute("SELECT COUNT(*) FROM memories").fetchone()[0], 0, "a new home starts empty")

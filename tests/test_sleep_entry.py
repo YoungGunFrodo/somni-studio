@@ -1,49 +1,79 @@
-"""The sleep narration wraps Somni's real stage functions (in a child process, so the patching
-cannot leak into other tests) and must report dream questions and their results in order."""
+"""A whole night of the real framework (its toy brain: no GPU) run the way Studio runs it, sleep_entry.run_night with
+Studio's hooks (somni/hooks.py): every stage is narrated as the `[studio] {json}` lines the sleep view reads, dream
+questions and their results included. Since 2026-12-02 nothing is wrapped at runtime: the framework calls the hooks."""
+import contextlib
+import io
 import json
-import subprocess
-import sys
-import textwrap
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
-from somni_studio.settings import STUDIO_ROOT
-
-from .helpers import SOMNI_REPO, require_somni
-
-SCRIPT = textwrap.dedent('''
-    import sys
-    sys.path[:0] = [{repo!r}, {studio!r}]
-    from somni_studio.somni import sleep_entry
-    sleep_entry.instrument()
-    from sleepai.sleep import dreaming, pipeline
-
-    class M:
-        def __init__(self, i, value):
-            self.id, self.value = i, value
-
-    class Teacher:
-        def dream_questions(self, memory, n):
-            return [f"q{{k}} about {{memory.id}}" for k in range(n)]
-
-    asked = dreaming._dream_questions(Teacher(), [M("m1", "a"), M("m2", "b")], 2)
-    for (memory, _q), answer in zip(asked, ["a", "x", "b", "b"]):
-        dreaming.exact(answer, memory.value)
-    assert pipeline.run_dreaming.__name__ == "wrapper"
-''')
+from .helpers import require_somni
 
 
-class SleepEntryTest(unittest.TestCase):
-    def test_dreams_are_narrated(self):
+class RunNightTest(unittest.TestCase):
+    def test_a_night_is_narrated_through_the_hooks(self):
         require_somni(self)
-        code = SCRIPT.format(repo=str(SOMNI_REPO), studio=str(STUDIO_ROOT))
-        out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
-        self.assertEqual(out.returncode, 0, out.stderr)
-        marks = [json.loads(line[len("[studio] "):]) for line in out.stdout.splitlines()
+        from sleepai.config import Config
+        from sleepai.system import open_system
+
+        from somni_studio.somni import practice_night, sleep_entry
+        home = Path(tempfile.mkdtemp()) / "home"
+        home.mkdir()
+        Config(home=str(home), backend="toy").save(home / "config.json")
+        system = open_system(home)
+        system.orchestrator().tell("The port of server orion is 8042.")
+        system.orchestrator().tell("The owner of server orion is alice.")
+        system.store.db.close()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch.object(practice_night, "practice_on", lambda: False), \
+                mock.patch.object(practice_night, "skills_on", lambda: False):
+            result = sleep_entry.run_night(str(home))
+        marks = [json.loads(line[len("[studio] "):]) for line in out.getvalue().splitlines()
                  if line.startswith("[studio] ")]
-        self.assertEqual(marks[0], {"phase": "dreaming", "state": "asking", "questions": 4, "memories": ["m1", "m2"]})
-        self.assertEqual(marks[1]["state"], "checked")
-        self.assertEqual(marks[1]["results"], [["m1", True], ["m1", False], ["m2", True], ["m2", True]])
-        self.assertEqual(marks[1]["right"], 3)
+        seen = [(m["phase"], m["state"]) for m in marks]
+        for stage in ("formation", "training", "evaluation"):
+            self.assertIn((stage, "start"), seen)
+            self.assertIn((stage, "end"), seen)
+        self.assertIn(("formation", "progress"), seen, "each conversation read")
+        self.assertLess(seen.index(("formation", "end")), seen.index(("training", "start")))
+        formed = next(m for m in marks if (m["phase"], m["state"]) == ("formation", "end"))
+        self.assertEqual(formed["created"], result["formation"]["created"])
+        self.assertIn(("checking", "end"), seen, "the memories just formed were checked")
+        self.assertIn(("dreaming", "asking"), seen)
+        asking = next(m for m in marks if m["state"] == "asking")
+        checked = next(m for m in marks if m["state"] == "checked")
+        self.assertEqual(checked["questions"], asking["questions"])
+        self.assertEqual(len(checked["results"]), checked["questions"])
+        self.assertTrue(set(r[0] for r in checked["results"]) <= set(asking["memories"]))
+        self.assertIsNotNone(result["candidate"])
+
+
+class StudioSettingsTest(unittest.TestCase):
+    def test_every_setting_lands_on_the_frameworks_real_classes(self):
+        # Settings, not wrappers: if the framework renamed one, this fails instead of a night silently going without.
+        require_somni(self)
+        from types import SimpleNamespace
+
+        from sleepai.config import SleepConfig
+        from sleepai.models.experts import ExpertTrainer
+        from sleepai.models.llm import LLMTeacher
+        from sleepai.sleep.evaluation import ProbeCache
+
+        from somni_studio.somni import sleep_entry
+        system = SimpleNamespace(trainer=ExpertTrainer("base", tempfile.mkdtemp()), teacher=LLMTeacher(url="x"),
+                                 probe_cache=ProbeCache(None), config=SimpleNamespace(sleep=SleepConfig()))
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            on = sleep_entry.studio_settings(system, tempfile.mkdtemp())
+        self.assertEqual(set(on), {"roomy-training", "saves-often", "fair-dreams", "sentence-dreams", "kept-dreams",
+                                   "mixed-dreams", "mixed-practice", "lookup-reading", "fair-probes", "second-look",
+                                   "styled-questions", "per-person-memory"})
+        self.assertEqual((system.trainer.vram_fraction, system.trainer.save_every_s, system.trainer.min_free_gb),
+                         (0.8, 300, 5.0))
+        self.assertTrue(system.probe_cache.fair and system.teacher.second_look and system.teacher.pair_styles)
+        self.assertEqual(system.config.sleep.dream_grading, "coverage")
+        self.assertIn('"state": "settings"', out.getvalue(), "one setup line names what was on")
 
 
 if __name__ == "__main__":

@@ -28,6 +28,7 @@ from enum import Enum
 from pathlib import Path
 
 from .home import HomePaths, read_json
+from .sleep_progress import SleepProgress
 
 log = logging.getLogger(__name__)
 
@@ -63,6 +64,9 @@ MARK = "[studio] "
 TRAIN_STEP = re.compile(r"\[train\] step (\d+)/(\d+)")
 PHASE_TEXT = {
     ("formation", "start"): "forming memories from recent conversations…",
+    ("lessons", "start"): "writing lessons from your corrections…",
+    ("checking", "start"): "checking each new memory is worth keeping…",
+    ("tagging", "start"): "sorting the new memories by topic…",
     ("training", "start"): "training a new expert on them…",
     ("dreaming", "start"): "dreaming: quizzing itself on what it learned…",
     ("evaluation", "start"): "testing itself (it must not get worse at anything)…",
@@ -120,12 +124,15 @@ class SleepRunner:
         self._stopping = False
         self._stop_reason = ""
         self._phase: dict = {}
+        self._progress: SleepProgress | None = None
 
     # ------------------------------------------------------------ status
     def status(self, paths: HomePaths | None = None) -> dict:
         with self._lock:
             out = {"state": self._state.value, "started_at": self._started, "ended_at": self._ended,
-                   "summary": self._summary, "phase": dict(self._phase), "log": list(self._lines)[-200:]}
+                   "summary": self._summary, "phase": dict(self._phase), "log": list(self._lines)[-200:],
+                   "progress": (self._progress.estimate() if self._progress is not None
+                                and self._state in (SleepState.SLEEPING, SleepState.WAKING) else None)}
         leftover = self.leftover() if self._state is not SleepState.SLEEPING else None
         if leftover is not None:
             out.update(state=SleepState.SLEEPING.value, started_at=leftover.create_time(),
@@ -166,23 +173,27 @@ class SleepRunner:
         self._home = Path(home)
 
     # ------------------------------------------------------------ control
-    def start(self, repo: Path, paths: HomePaths, python: str = sys.executable) -> None:
+    def start(self, framework: Path, paths: HomePaths, python: str = sys.executable, tools: Path | None = None) -> None:
+        """framework: the framework's code (inside Studio); tools: the folder holding llama.cpp (SOMNI_TOOLS)."""
         if self.running:
             raise SleepError("already sleeping")
         if not paths.config.exists():
             raise SleepError(f"{paths.home} is not a Somni home (no config.json)")
         wake = paths.home / "WAKE"
         wake.unlink(missing_ok=True)
-        path = os.pathsep.join([str(repo), str(STUDIO_ROOT), os.environ.get("PYTHONPATH", "")])
+        path = os.pathsep.join([str(framework), str(STUDIO_ROOT), os.environ.get("PYTHONPATH", "")])
         env = {**os.environ, "PYTHONPATH": path, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"}
+        if tools is not None:
+            env["SOMNI_TOOLS"] = str(tools)
         flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
         proc = subprocess.Popen([python, "-u", "-m", "somni_studio.somni.sleep_entry", "--home", str(paths.home),
                                  "--parent", str(os.getpid())],
-                                cwd=str(repo), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                cwd=str(framework), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 stdin=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace",
                                 creationflags=flags)
         with self._lock:
             self._proc, self._paths, self._stopping, self._phase = proc, paths, False, {}
+            self._progress = SleepProgress(paths.home)
             self._lines.clear()
             self._started, self._ended, self._summary = time.time(), None, ""
         self._set(SleepState.SLEEPING, "falling asleep…")
@@ -234,6 +245,16 @@ class SleepRunner:
                 self._phase = {"phase": payload["phase"], "state": payload["state"]}
             elif payload.get("state") == "end" and self._phase.get("phase") == payload["phase"]:
                 self._phase = {}
+            progress = self._progress
+            if progress is not None:
+                state = payload.get("state")
+                if state in ("start", "asking"):
+                    progress.begin(payload["phase"])
+                elif state == "progress" and payload.get("total"):
+                    progress.progress(payload["phase"], int(payload.get("step") or 0), int(payload["total"]))
+                elif state == "end":
+                    progress.end(payload["phase"])
+                payload = {**payload, "progress": progress.estimate()}
         self._notify("phase", payload)
         text = PHASE_TEXT.get((payload["phase"], payload.get("state")))
         if payload["phase"] == "dreaming" and payload.get("state") == "checked":
@@ -245,12 +266,25 @@ class SleepRunner:
                 self._lines.append(f"— {text}")
                 self._summary = text
             self._notify("log", {"line": f"— {text}", "replace": False})
+        elif payload["phase"] == "setup":
+            # Which Studio sleep pieces are on, and what they added: in the log only (2026-11-24: without this a
+            # night could not show whether a piece ran).
+            extra = ", ".join(f"{k} {v}" for k, v in payload.items() if k not in ("phase", "state", "progress"))
+            line = f"[setup] {payload.get('state')}" + (f": {extra}" if extra else "")
+            with self._lock:
+                self._lines.append(line)
+            self._notify("log", {"line": line, "replace": False})
 
     def _on_progress(self, step: int, total: int) -> None:
         with self._lock:
             phase = self._phase.get("phase", "training")
             self._phase = {**self._phase, "phase": phase, "step": step, "total": total}
-        self._notify("phase", {"phase": phase, "state": "progress", "step": step, "total": total})
+            estimate = None
+            if self._progress is not None:
+                self._progress.progress(phase, step, total)
+                estimate = self._progress.estimate()
+        self._notify("phase", {"phase": phase, "state": "progress", "step": step, "total": total,
+                               "progress": estimate})
 
     # ------------------------------------------------------------ output
     def _pump(self, proc: subprocess.Popen, paths: HomePaths) -> None:
@@ -284,6 +318,8 @@ class SleepRunner:
         if stopped:            # the user ended it: not a failure (Windows reports exit code 1 here)
             self._set(SleepState.IDLE, self._stop_reason or "stopped before it finished; nothing was changed")
         elif code == 0:
+            if not woken and self._progress is not None:
+                self._progress.save()                # the next estimate learns from this sleep
             self._set(SleepState.FINISHED, self._summary or ("woke up" if woken else "sleep finished"))
         else:
             last = self._lines[-1] if self._lines else ""

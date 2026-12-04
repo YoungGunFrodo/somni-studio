@@ -23,6 +23,15 @@ class ApiTest(HomeTestCase):
         self.client.__exit__(None, None, None)
         super().tearDown()
 
+    def test_schedule_tab_lists_runs_and_cancels(self):
+        book = self.client.app.state.studio.jobs.book
+        job = book.add(name="lights", do="turn on the office lights", when="7am", days="weekdays")
+        rows = self.client.get("/api/jobs").json()["jobs"]
+        self.assertEqual([(r["name"], r["when"]) for r in rows], [("lights", "Mon, Tue, Wed, Thu, Fri at 07:00")])
+        self.assertEqual(self.client.delete(f"/api/jobs/{job.id}").status_code, 200)
+        self.assertEqual(self.client.get("/api/jobs").json()["jobs"], [])
+        self.assertEqual(self.client.delete(f"/api/jobs/{job.id}").status_code, 404)
+
     def test_health_and_security_headers(self):
         r = self.client.get("/api/health")
         self.assertEqual(r.status_code, 200)

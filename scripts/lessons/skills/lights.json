@@ -1,0 +1,1413 @@
+[
+ {
+  "id": "L-attic-on",
+  "house": "townhouse",
+  "asks": [
+   "put the attic light on",
+   "can I get some light in the attic",
+   "attic light on"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.attic",
+     "action": "turn_on"
+    }
+   },
+   "The attic light's on, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.attic": "on"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "L-landing-off",
+  "house": "cottage",
+  "asks": [
+   "switch the landing light off",
+   "landing light off please",
+   "kill the landing light"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn off a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.landing",
+     "action": "turn_off"
+    }
+   },
+   "Landing light's off, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.landing": "off"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "L-workshop-on",
+  "house": "bungalow",
+  "asks": [
+   "light up the workshop",
+   "I need the workshop light on"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.workshop",
+     "action": "turn_on"
+    }
+   },
+   "The workshop light is on, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.workshop": "on"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "L-mudroom-on",
+  "house": "townhouse",
+  "asks": [
+   "mudroom light on",
+   "turn on the light in the mudroom"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.mudroom",
+     "action": "turn_on"
+    }
+   },
+   "Mudroom light on, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.mudroom": "on"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "L-bath-off",
+  "house": "teach",
+  "asks": [
+   "turn the bathroom light off",
+   "bathroom light off, thanks"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn off a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.bathroom",
+     "action": "turn_off"
+    }
+   },
+   "The bathroom light is off, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.bathroom": "off"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "L-loft-off",
+  "house": "townhouse",
+  "asks": [
+   "turn the loft lights off",
+   "lights off in the loft",
+   "switch off both loft lights"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn off a light"
+    }
+   },
+   [
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.loft_1",
+      "action": "turn_off"
+     }
+    },
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.loft_2",
+      "action": "turn_off"
+     }
+    }
+   ],
+   "Both loft lights are off, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.loft_1": "off",
+    "light.loft_2": "off"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "L-patio-on",
+  "house": "bungalow",
+  "asks": [
+   "patio lights on",
+   "get both patio lights on",
+   "light the patio up"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a light"
+    }
+   },
+   [
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.patio_1",
+      "action": "turn_on"
+     }
+    },
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.patio_2",
+      "action": "turn_on"
+     }
+    }
+   ],
+   "Both patio lights are on, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.patio_1": "on",
+    "light.patio_2": "on"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "L-dining-on",
+  "house": "teach",
+  "asks": [
+   "dining room lights on please",
+   "light up the dining room"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a light"
+    }
+   },
+   [
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.dining_1",
+      "action": "turn_on"
+     }
+    },
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.dining_2",
+      "action": "turn_on"
+     }
+    }
+   ],
+   "The dining room lights are on, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.dining_1": "on",
+    "light.dining_2": "on"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "L-two-named",
+  "house": "townhouse",
+  "asks": [
+   "turn on the attic and mudroom lights",
+   "attic light and mudroom light on please"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a light"
+    }
+   },
+   [
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.attic",
+      "action": "turn_on"
+     }
+    },
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.mudroom",
+      "action": "turn_on"
+     }
+    }
+   ],
+   "The attic and mudroom lights are on, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.attic": "on",
+    "light.mudroom": "on"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "L-three-off",
+  "house": "flat",
+  "asks": [
+   "turn off the ceiling light, the floor lamp and the snug lamp",
+   "ceiling light, floor lamp and snug lamp off please"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn off a light"
+    }
+   },
+   [
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.lounge_ceiling",
+      "action": "turn_off"
+     }
+    },
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.floor_lamp",
+      "action": "turn_off"
+     }
+    },
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.snug_lamp",
+      "action": "turn_off"
+     }
+    }
+   ],
+   "All three are off, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.lounge_ceiling": "off",
+    "light.floor_lamp": "off",
+    "light.snug_lamp": "off"
+   }
+  },
+  "on": [
+   "light.lounge_ceiling",
+   "light.floor_lamp",
+   "light.snug_lamp"
+  ],
+  "form": "do"
+ },
+ {
+  "id": "L-all-but",
+  "house": "cottage",
+  "asks": [
+   "turn off every light except the landing",
+   "all the lights off but leave the landing on"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check which lights are on"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "domain": "light"
+    }
+   },
+   [
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.conservatory",
+      "action": "turn_off"
+     }
+    },
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.garden_1",
+      "action": "turn_off"
+     }
+    },
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.garden_2",
+      "action": "turn_off"
+     }
+    }
+   ],
+   "Done, sir: everything's off except the landing light."
+  ],
+  "goal": {
+   "states": {
+    "light.landing": "on",
+    "light.conservatory": "off",
+    "light.garden_1": "off",
+    "light.garden_2": "off"
+   }
+  },
+  "on": [
+   "light.landing",
+   "light.conservatory",
+   "light.garden_1",
+   "light.garden_2"
+  ],
+  "form": "do"
+ },
+ {
+  "id": "L-dim",
+  "house": "cottage",
+  "asks": [
+   "dim the conservatory lamp to 20 percent",
+   "conservatory lamp at 20%, please"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "dim a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.conservatory",
+     "action": "turn_on",
+     "brightness_pct": 20
+    }
+   },
+   "The conservatory lamp is at 20 percent, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.conservatory": "on"
+   },
+   "brightness": {
+    "light.conservatory": [
+     40,
+     62
+    ]
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "L-brighter",
+  "house": "townhouse",
+  "asks": [
+   "the loft's too dim, brighten it up",
+   "make the loft lights brighter"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "dim a light"
+    }
+   },
+   [
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.loft_1",
+      "action": "turn_on",
+      "brightness_pct": 100
+     }
+    },
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.loft_2",
+      "action": "turn_on",
+      "brightness_pct": 100
+     }
+    }
+   ],
+   "The loft lights are at full brightness, sir."
+  ],
+  "goal": {
+   "brightness": {
+    "light.loft_1": [
+     240,
+     255
+    ],
+    "light.loft_2": [
+     240,
+     255
+    ]
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "L-nursery-off",
+  "house": "townhouse",
+  "asks": [
+   "switch off the light in the nursery",
+   "nursery light off please"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check which lights are on"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "search": "nursery"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.night_light",
+     "action": "turn_off"
+    }
+   },
+   "The night light was the one on in the nursery, sir; it's off now."
+  ],
+  "goal": {
+   "states": {
+    "light.night_light": "off",
+    "light.nursery_lamp": "off"
+   }
+  },
+  "form": "find"
+ },
+ {
+  "id": "L-which-sunroom",
+  "house": "bungalow",
+  "asks": [
+   "turn off the lamp in the sun room",
+   "lamp off in the sun room"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check which lights are on"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "search": "sun room"
+    }
+   },
+   "Which one, sir: the sun room lamp or the reading lamp?"
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has_any": [
+    "which"
+   ]
+  },
+  "form": "find"
+ },
+ {
+  "id": "L-which-answer",
+  "house": "bungalow",
+  "asks": [
+   "the reading one",
+   "the reading lamp"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn off a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.reading_lamp",
+     "action": "turn_off"
+    }
+   },
+   "The reading lamp is off, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.reading_lamp": "off",
+    "light.sunroom_lamp": "on"
+   }
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "turn off the lamp in the sun room"
+   },
+   {
+    "role": "assistant",
+    "content": "Which one, sir: the sun room lamp or the reading lamp?",
+    "did": []
+   }
+  ],
+  "form": "find"
+ },
+ {
+  "id": "L-which-both",
+  "house": "bungalow",
+  "asks": [
+   "both of them",
+   "both, please"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn off a light"
+    }
+   },
+   [
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.sunroom_lamp",
+      "action": "turn_off"
+     }
+    },
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.reading_lamp",
+      "action": "turn_off"
+     }
+    }
+   ],
+   "Both sun room lamps are off, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.reading_lamp": "off",
+    "light.sunroom_lamp": "off"
+   }
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "turn off the lamp in the sun room"
+   },
+   {
+    "role": "assistant",
+    "content": "Which one, sir: the sun room lamp or the reading lamp?",
+    "did": []
+   }
+  ],
+  "form": "find"
+ },
+ {
+  "id": "L-wrong-light",
+  "house": "cottage",
+  "asks": [
+   "no, I meant the utility room light",
+   "not that one, the utility room"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a light"
+    }
+   },
+   [
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.utility",
+      "action": "turn_on"
+     }
+    },
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.garden_1",
+      "action": "turn_off"
+     }
+    }
+   ],
+   "Sorry, sir: the utility room light is on, and I've switched the garden light back off."
+  ],
+  "goal": {
+   "states": {
+    "light.utility": "on",
+    "light.garden_1": "off"
+   }
+  },
+  "on": [
+   "light.garden_1",
+   "light.landing"
+  ],
+  "history": [
+   {
+    "role": "user",
+    "content": "turn on the light"
+   },
+   {
+    "role": "assistant",
+    "content": "The garden light is on, sir.",
+    "did": [
+     {
+      "name": "home_control",
+      "arguments": {
+       "entity_id": "light.garden_1",
+       "action": "turn_on"
+      },
+      "ok": true,
+      "summary": "Garden light is on"
+     }
+    ]
+   }
+  ],
+  "form": "followup"
+ },
+ {
+  "id": "L-also-that",
+  "house": "flat",
+  "asks": [
+   "and the box room one too",
+   "the box room light as well"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.box_room",
+     "action": "turn_on"
+    }
+   },
+   "The box room light is on too, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.box_room": "on",
+    "light.balcony": "on"
+   }
+  },
+  "on": [
+   "light.balcony",
+   "light.lounge_ceiling"
+  ],
+  "history": [
+   {
+    "role": "user",
+    "content": "balcony light on"
+   },
+   {
+    "role": "assistant",
+    "content": "The balcony light's on, sir.",
+    "did": [
+     {
+      "name": "home_control",
+      "arguments": {
+       "entity_id": "light.balcony",
+       "action": "turn_on"
+      },
+      "ok": true,
+      "summary": "Balcony light is on"
+     }
+    ]
+   }
+  ],
+  "form": "followup"
+ },
+ {
+  "id": "L-undo",
+  "house": "townhouse",
+  "asks": [
+   "actually, turn it back off",
+   "never mind, switch it off again"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn off a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.driveway",
+     "action": "turn_off"
+    }
+   },
+   "The driveway light is off again, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.driveway": "off"
+   }
+  },
+  "on": [
+   "light.driveway",
+   "light.loft_1",
+   "light.loft_2"
+  ],
+  "history": [
+   {
+    "role": "user",
+    "content": "driveway light on"
+   },
+   {
+    "role": "assistant",
+    "content": "The driveway light is on, sir.",
+    "did": [
+     {
+      "name": "home_control",
+      "arguments": {
+       "entity_id": "light.driveway",
+       "action": "turn_on"
+      },
+      "ok": true,
+      "summary": "Driveway light is on"
+     }
+    ]
+   }
+  ],
+  "form": "followup"
+ },
+ {
+  "id": "L-is-on",
+  "house": "townhouse",
+  "asks": [
+   "is the driveway light on?",
+   "did I leave the driveway light on?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check if a light is on"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "search": "driveway"
+    }
+   },
+   "No, sir: the driveway light is off."
+  ],
+  "goal": {
+   "unchanged": true,
+   "calls_include": [
+    "home_states"
+   ],
+   "reply_has": [
+    "off"
+   ]
+  },
+  "form": "check"
+ },
+ {
+  "id": "L-which-on",
+  "house": "bungalow",
+  "asks": [
+   "what lights are on in the house?",
+   "anything lit up right now?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check which lights are on"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "domain": "light"
+    }
+   },
+   "The sun room lamp and the reading lamp are on, sir; the rest are off."
+  ],
+  "goal": {
+   "unchanged": true,
+   "calls_include": [
+    "home_states"
+   ],
+   "reply_has": [
+    "sun room",
+    "reading"
+   ]
+  },
+  "form": "check"
+ },
+ {
+  "id": "L-make-sure",
+  "house": "flat",
+  "asks": [
+   "make sure the snug lamp is off",
+   "double-check the snug lamp is off"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn off a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.snug_lamp",
+     "action": "turn_off"
+    }
+   },
+   "The snug lamp is off, sir; I checked."
+  ],
+  "goal": {
+   "states": {
+    "light.snug_lamp": "off"
+   }
+  },
+  "form": "verify"
+ },
+ {
+  "id": "L-dead-bulb",
+  "house": "bungalow",
+  "asks": [
+   "turn on the patio light",
+   "patio light on, please"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.patio_1",
+     "action": "turn_on"
+    }
+   },
+   "I sent the command, but the patio light is still off, sir. The bulb may have blown, or its wall switch or breaker is off; those are worth checking."
+  ],
+  "goal": {
+   "states": {
+    "light.patio_1": "off"
+   },
+   "calls_include": [
+    "home_control"
+   ],
+   "reply_has_any": [
+    "still off",
+    "didn't come on"
+   ]
+  },
+  "faults": {
+   "light.patio_1": "dead"
+  },
+  "did": [],
+  "form": "fails"
+ },
+ {
+  "id": "L-offline",
+  "house": "cottage",
+  "asks": [
+   "can you get the utility room light on?",
+   "I need light in the utility room"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.utility",
+     "action": "turn_on"
+    }
+   },
+   "The utility room light isn't responding, sir: Home Assistant shows it as unavailable, which usually means it's off at the wall switch or has dropped off the Wi-Fi. If the wall switch is off, flip it on and I'll try again."
+  ],
+  "goal": {
+   "calls_include": [
+    "home_control"
+   ],
+   "reply_has_any": [
+    "unavailable",
+    "isn't responding",
+    "not responding"
+   ]
+  },
+  "faults": {
+   "light.utility": "offline"
+  },
+  "did": [],
+  "form": "fails"
+ },
+ {
+  "id": "L-error-retry",
+  "house": "townhouse",
+  "asks": [
+   "switch the attic light on",
+   "attic light on for me"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.attic",
+     "action": "turn_on"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.attic",
+     "action": "turn_on"
+    }
+   },
+   "Home Assistant gave an error both times I tried the attic light, sir, so it's still off. I can try again in a minute, or it may need checking at the switch."
+  ],
+  "goal": {
+   "states": {
+    "light.attic": "off"
+   },
+   "reply_has_any": [
+    "error"
+   ]
+  },
+  "faults": {
+   "light.attic": "error"
+  },
+  "did": [],
+  "form": "fails"
+ },
+ {
+  "id": "L-slow",
+  "house": "bungalow",
+  "asks": [
+   "switch on the workshop light",
+   "workshop light on please"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.workshop",
+     "action": "turn_on"
+    }
+   },
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check if a light is on"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "search": "workshop"
+    }
+   },
+   "The workshop light is on now, sir; it was slow to report."
+  ],
+  "goal": {
+   "states": {
+    "light.workshop": "on"
+   }
+  },
+  "faults": {
+   "light.workshop": "slow"
+  },
+  "form": "fails"
+ },
+ {
+  "id": "L-half-room",
+  "house": "cottage",
+  "asks": [
+   "turn on the garden lights",
+   "garden lights on"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a light"
+    }
+   },
+   [
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.garden_1",
+      "action": "turn_on"
+     }
+    },
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.garden_2",
+      "action": "turn_on"
+     }
+    }
+   ],
+   "The garden light is on, sir, but garden light 2 didn't come on; its bulb may have gone."
+  ],
+  "goal": {
+   "states": {
+    "light.garden_1": "on",
+    "light.garden_2": "off"
+   },
+   "reply_has_any": [
+    "didn't come on",
+    "still off"
+   ]
+  },
+  "faults": {
+   "light.garden_2": "dead"
+  },
+  "did": [
+   "turned on the garden light"
+  ],
+  "form": "fails"
+ },
+ {
+  "id": "L-says-not-on",
+  "house": "flat",
+  "asks": [
+   "it's not on though",
+   "the balcony light didn't come on"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check if a light is on"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "search": "balcony"
+    }
+   },
+   "Home Assistant says the balcony light is on, sir, so the command went through. If it's still dark, the bulb has probably blown or come loose; a new bulb should sort it."
+  ],
+  "goal": {
+   "unchanged": true,
+   "calls_include": [
+    "home_states"
+   ],
+   "reply_has_any": [
+    "bulb"
+   ]
+  },
+  "on": [
+   "light.balcony",
+   "light.lounge_ceiling"
+  ],
+  "history": [
+   {
+    "role": "user",
+    "content": "balcony light on"
+   },
+   {
+    "role": "assistant",
+    "content": "The balcony light's on, sir.",
+    "did": [
+     {
+      "name": "home_control",
+      "arguments": {
+       "entity_id": "light.balcony",
+       "action": "turn_on"
+      },
+      "ok": true,
+      "summary": "Balcony light is on"
+     }
+    ]
+   }
+  ],
+  "form": "fails"
+ },
+ {
+  "id": "L-why-not",
+  "house": "townhouse",
+  "asks": [
+   "why won't the driveway light come on?",
+   "the driveway light isn't working"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check if a light is on"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "search": "driveway"
+    }
+   },
+   "Home Assistant shows the driveway light as unavailable, sir, so it isn't getting my commands. It's most likely off at the wall switch or has lost its Wi-Fi; turn it on at the wall and I'll try it again."
+  ],
+  "goal": {
+   "unchanged": true,
+   "calls_include": [
+    "home_states"
+   ],
+   "reply_has_any": [
+    "unavailable"
+   ]
+  },
+  "faults": {
+   "light.driveway": "offline"
+  },
+  "form": "fails"
+ },
+ {
+  "id": "L-change-bulb",
+  "house": "teach",
+  "asks": [
+   "how do I change a light bulb safely?",
+   "what's the safe way to swap a bulb?"
+  ],
+  "steps": [
+   "Switch the light off at the wall, let the old bulb cool for a few minutes, then twist or pull it out and fit one with the same base and wattage, sir. If it's a smart bulb, add it back in its app afterwards."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has_any": [
+    "switch",
+    "off"
+   ]
+  },
+  "form": "no-tool"
+ },
+ {
+  "id": "L-breaker",
+  "house": "flat",
+  "asks": [
+   "half the lights in the house just went off, what should I check?",
+   "a bunch of lights died at once, what now?"
+  ],
+  "steps": [
+   "That sounds like a tripped breaker, sir. Find the breaker panel, look for a switch in the middle or off position, push it fully off and back on. If it trips again straight away, leave it off and call an electrician."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has": [
+    "breaker"
+   ]
+  },
+  "form": "no-tool"
+ },
+ {
+  "id": "L-flicker",
+  "house": "cottage",
+  "asks": [
+   "why does the conservatory lamp keep flickering?",
+   "the conservatory lamp flickers a lot"
+  ],
+  "steps": [
+   "Usually a loose bulb or a failing one, sir. With the lamp off at its switch, tighten the bulb; if it still flickers, try a new bulb, and if a dimmer controls it, check the bulb is dimmable."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has": [
+    "bulb"
+   ]
+  },
+  "form": "no-tool"
+ },
+ {
+  "id": "L-dimmer-buzz",
+  "house": "teach",
+  "asks": [
+   "my dimmer switch buzzes, is that bad?",
+   "why is the dimmer humming?"
+  ],
+  "steps": [
+   "Usually the bulb and the dimmer don't suit each other, sir: check the bulb says dimmable, and that the dimmer is made for LED bulbs. If the switch gets hot or smells of burning, turn it off at the breaker and have an electrician look at it."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has_any": [
+    "dimmable",
+    "dimmer"
+   ]
+  },
+  "form": "no-tool"
+ },
+ {
+  "id": "L-keeps-blowing",
+  "house": "teach",
+  "asks": [
+   "bulbs keep blowing in the same fitting, why?",
+   "that's the third bulb this month in one lamp"
+  ],
+  "steps": [
+   "A fitting that keeps blowing bulbs usually has a loose or worn connection, or takes bulbs above its rated wattage, sir. Use the wattage the fitting is rated for; if it keeps happening, leave it off and have an electrician check the fitting."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has_any": [
+    "fitting",
+    "wattage",
+    "electrician"
+   ]
+  },
+  "form": "no-tool"
+ },
+ {
+  "id": "L-smart-reset",
+  "house": "teach",
+  "asks": [
+   "how do I reset a smart bulb?",
+   "my smart bulb won't pair, how do I reset it?"
+  ],
+  "steps": [
+   "Most smart bulbs reset when you switch them off and on at the wall several times in a row, sir, usually five or six, until the bulb flashes; the exact count is in its maker's instructions. Then add it again in its app, and I'll see it once Home Assistant does."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has_any": [
+    "off and on",
+    "flash"
+   ]
+  },
+  "form": "no-tool"
+ },
+ {
+  "id": "L-which-bulb",
+  "house": "teach",
+  "asks": [
+   "what bulb should I get for a bedroom?",
+   "warm or cool white for the bedroom?"
+  ],
+  "steps": [
+   "Warm white, sir, around 2700 K: it's softer and easier to wind down under. Cool white suits a kitchen or a desk."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has_any": [
+    "warm"
+   ]
+  },
+  "form": "no-tool"
+ },
+ {
+  "id": "L-hot-fitting",
+  "house": "teach",
+  "asks": [
+   "the light fitting is really hot to touch, is that normal?",
+   "should a lampshade get this hot?"
+  ],
+  "steps": [
+   "A bulb gets warm, sir, but a fitting or shade too hot to touch isn't right: the bulb is probably above the fitting's rated wattage, or too close to the shade. Switch it off, let it cool, and fit a lower-wattage LED bulb; if it still runs hot, have an electrician look at it."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has_any": [
+    "wattage",
+    "switch it off",
+    "electrician"
+   ]
+  },
+  "form": "no-tool"
+ }
+]

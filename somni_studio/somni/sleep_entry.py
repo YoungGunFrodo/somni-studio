@@ -17,70 +17,12 @@ import argparse
 import json
 import os
 import sys
+import threading
 from pathlib import Path
 
-MARK = "[studio] "
-MAX_IDS = 300
-
-
-def mark(**payload) -> None:
-    print(MARK + json.dumps(payload, default=str), flush=True)
-
-
-def _stage(module, name: str, phase: str, summary=None) -> None:
-    original = getattr(module, name)
-
-    def wrapper(*args, **kwargs):
-        mark(phase=phase, state="start")
-        result = original(*args, **kwargs)
-        details = {}
-        if summary is not None:
-            try:
-                details = summary(result)
-            except Exception:               # narration must never break a sleep
-                details = {}
-        mark(phase=phase, state="end", **details)
-        return result
-
-    setattr(module, name, wrapper)
-
-
-def instrument() -> None:
-    from sleepai.sleep import dreaming, pipeline
-
-    _stage(pipeline, "run_formation", "formation",
-           lambda r: {"created": list(getattr(r, "created", []) or [])[:MAX_IDS]})
-    _stage(pipeline, "run_consolidation", "training",
-           lambda r: {"learned": list(getattr(r[1], "new_memories", []) or [])[:MAX_IDS]})
-    _stage(pipeline, "run_dreaming", "dreaming",
-           lambda r: {"attempts": r.attempts, "passed": r.passed, "rounds": r.rounds})
-    _stage(pipeline, "evaluate", "evaluation", lambda ev: {"passed": bool(ev.passed)})
-
-    # Dreaming detail. Questions are asked in a known order and every answer is checked with
-    # `exact` in that same order, so the n-th check belongs to the n-th question's memory.
-    asked_ids: list[str] = []
-    checked: list[list] = []
-    ask, check = dreaming._dream_questions, dreaming.exact
-
-    def dream_questions(teacher, memories, n):
-        asked = ask(teacher, memories, n)
-        asked_ids[:] = [m.id for m, _q in asked]
-        checked.clear()
-        mark(phase="dreaming", state="asking", questions=len(asked),
-             memories=list(dict.fromkeys(asked_ids))[:MAX_IDS])
-        return asked
-
-    def exact(answer, expected):
-        ok = check(answer, expected)
-        if len(checked) < len(asked_ids):
-            checked.append([asked_ids[len(checked)], bool(ok)])
-            if len(checked) == len(asked_ids):
-                mark(phase="dreaming", state="checked", results=checked[:MAX_IDS],
-                     right=sum(1 for _m, r in checked if r), questions=len(checked))
-        return ok
-
-    dreaming._dream_questions = dream_questions
-    dreaming.exact = exact
+from . import night, practice_night
+from .hooks import StudioHooks
+from .night import mark
 
 
 PARENT_CHECK_S = 5
@@ -109,26 +51,124 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.parent:
         watch_parent(args.parent)
-    try:
-        instrument()
-    except Exception as exc:
-        mark(phase="setup", state="no-narration", reason=f"{type(exc).__name__}: {exc}")
-    transfer = Path(args.home) / "TRANSFER"
+    night.HOME = args.home
+    home = Path(args.home)
+    transfer = home / "TRANSFER"
     if transfer.exists():
         return relearn(args.home, transfer)
-    from sleepai.cli import main as somni_main
-    return somni_main(["--home", args.home, "sleep"])
+    if (home / REBUILD).exists():
+        return rebuild(args.home, home / REBUILD)
+    prepare(args.home)
+    result = run_night(args.home)
+    print(f"sleep {result['sleep_no']}: {result['status']}, recommendation: {result.get('recommendation', '-')}",
+          flush=True)
+    if result.get("report"):
+        print(f"dream report: {result['report']}", flush=True)
+    return 0
+
+
+def prepare(home: str) -> None:
+    """Before the night's model loads: tonight's practice and the teacher's new lessons, each in its own process."""
+    if practice_night.practice_on():
+        practice_night.practice_tonight(home)
+    if practice_night.skills_on() and not os.environ.get("SOMNI_SKILLS_NO_TEACHING"):
+        # SOMNI_SKILLS_NO_TEACHING: the pool as it is, no teaching (scripts/skills_sleep_trial.py's copy of the home
+        # must not read or move the real home's teaching state)
+        practice_night.skills_tonight(home)
+
+
+def run_night(home: str, train_extra: bool = True, **sleep) -> dict:
+    """One sleep of the framework, with Studio's hooks (somni/hooks.py)."""
+    from sleepai.sleep.pipeline import run_sleep
+    from sleepai.sleep.scheduler import today
+    from sleepai.system import open_system
+    system = open_system(home)
+    system.hooks = StudioHooks(home, train_extra=train_extra)
+    studio_settings(system, home)
+    return run_sleep(system, day=today(), **sleep)
+
+
+TRAINING_VRAM_FRACTION = 0.8     # of the card, at most (the framework's own default is 0.7)
+
+
+def speakers_of(home: str):
+    """speaker_of(episode) for the framework teacher: who the user was talking with, from mind/speakers.py's
+    speakers.json (an episode not in it: the user)."""
+    def speaker_of(episode):
+        try:
+            names = json.loads((Path(home) / "speakers.json").read_text(encoding="utf-8")).get("episodes", {})
+        except (OSError, ValueError, AttributeError):
+            return None
+        return names.get(str(getattr(episode, "id", ""))) or None
+    return speaker_of
+
+
+def studio_settings(system, home: str | None = None) -> list[str]:
+    """What Studio sets on the framework it runs, after opening it: plain settings, nothing wrapped. Each piece is
+    named in one setup line of the night's log, so a night shows what was on. Returns those names."""
+    on = []
+    trainer = getattr(system, "trainer", None)
+    if trainer is not None and getattr(trainer, "vram_fraction", 1.0) < TRAINING_VRAM_FRACTION:
+        # Up to 80% of the card instead of 70%, still never more than what other programs leave free minus 1 GB:
+        # ~9 MB of VRAM per token on a 4B model, and at 70% a 225-token step ran out (2026-11-22, RX 6800).
+        trainer.vram_fraction = TRAINING_VRAM_FRACTION
+        on.append("roomy-training")
+    if trainer is not None and hasattr(trainer, "save_every_s"):
+        from .resumable import make_resumable
+        make_resumable(trainer)          # saved every few minutes, and out of the PC's way when RAM is short
+        on.append("saves-often")
+    sleep_cfg = getattr(getattr(system, "config", None), "sleep", None)
+    if sleep_cfg is not None and hasattr(sleep_cfg, "dream_grading"):
+        # Dreams graded as the gates grade them, misses trained as full sentences, a round undone if it made answers
+        # worse, and questions that need two memories (2026-11-27/28). Dreaming itself stays as the home's config says
+        # (off since 2026-11-28). Memories also practised two at a time (0/24 -> 24/24 on two-fact questions,
+        # 2026-11-24), and lists and how-tos, looked up rather than trained, keep their reading as base-model
+        # rehearsal (sleep 3: lookup-reading 65.6 -> 18.8 without it).
+        sleep_cfg.dream_grading, sleep_cfg.dream_answers = "coverage", "sentences"
+        sleep_cfg.dream_keep_rounds, sleep_cfg.dream_mixed = True, True
+        sleep_cfg.mixed_practice, sleep_cfg.lookup_reading = 2, 3
+        on += ["fair-dreams", "sentence-dreams", "kept-dreams", "mixed-dreams", "mixed-practice", "lookup-reading"]
+    cache = getattr(system, "probe_cache", None)
+    if cache is not None and hasattr(cache, "fair"):
+        # Every probe one a model could pass with the memory in front of it (Studio's nights have been judged this way
+        # since 2026-11-27: identity probes were 0 of 8 passable before).
+        cache.fair = True
+        cache.notify = lambda **details: mark(phase="evaluation", state="fair-probes", **details)
+        on.append("fair-probes")
+    teacher = getattr(system, "teacher", None)
+    if teacher is not None and hasattr(teacher, "second_look"):
+        # A second look at each real conversation, training questions in several styles, and what someone else said
+        # filed under them (2026-11-22/30).
+        teacher.second_look, teacher.pair_styles = True, True
+        on += ["second-look", "styled-questions"]
+        if home:
+            teacher.speaker_of = speakers_of(home)
+            on.append("per-person-memory")
+    mark(phase="setup", state="settings", on=on)
+    return on
+
+
+REBUILD = "REBUILD"                 # this file in the home: the next sleep retrains every memory from the base model
+
+
+def rebuild(home: str, marker: Path) -> int:
+    """One sleep that retrains every memory from the base model, on the same model (unlike a brain transfer): used
+    when the kind of adapter changes, e.g. from routed experts to plain ones that llama.cpp can run
+    (docs/architecture-review-2026-11-24.md), so nothing learned stays in the old kind. The marker says why."""
+    mark(phase="setup", state="rebuild", why=marker.read_text(encoding="utf-8").strip()[:200])
+    result = run_night(home, train_extra=False, force_rebuild=True)
+    print(f"sleep {result['sleep_no']}: {result['status']} (retrained every memory from the base model), "
+          f"recommendation: {result.get('recommendation', '-')}", flush=True)
+    if result["status"] != "paused for wake":
+        marker.unlink(missing_ok=True)
+    return 0
 
 
 def relearn(home: str, marker: Path) -> int:
     """After a model switch: Somni's brain transfer. One sleep with a forced rebuild over the whole
     memory store, so the new model learns everything the old one knew (sleepai/transfer)."""
-    from sleepai.cli import _system
-    from sleepai.sleep.pipeline import run_sleep
-    from sleepai.sleep.scheduler import today
     mark(phase="setup", state="relearn", to=json.loads(marker.read_text(encoding="utf-8")).get("to"))
-    system = _system(argparse.Namespace(home=home))
-    result = run_sleep(system, day=today(), force_rebuild=True, full_store=True)
+    result = run_night(home, train_extra=False, force_rebuild=True, full_store=True)
     print(f"sleep {result['sleep_no']}: {result['status']} (relearned the memory store for the new model), "
           f"recommendation: {result.get('recommendation', '-')}", flush=True)
     if result["status"] != "paused for wake":

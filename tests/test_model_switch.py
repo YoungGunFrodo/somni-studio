@@ -10,6 +10,8 @@ from pathlib import Path
 
 from somni_studio.settings import STUDIO_ROOT
 from somni_studio.somni.bootstrap import ModelLocked, model_locked_by, pending_transfer, set_model
+
+from .helpers import write_fake_framework
 from somni_studio.somni.home import HomePaths, base_model
 
 from .helpers import HomeTestCase
@@ -55,33 +57,11 @@ class SwitchTest(HomeTestCase):
         self.assertEqual(set_model(self.paths, "test/missing-model"), {"changed": False})
 
 
-FAKE = {
-    "sleepai/__init__.py": "",
-    "sleepai/cli.py": textwrap.dedent('''
-        def _system(args):
-            return "system for " + args.home
-
-        def main(argv):
-            print("normal sleep", flush=True)
-            return 0
-    '''),
-    "sleepai/sleep/__init__.py": "",
-    "sleepai/sleep/pipeline.py": textwrap.dedent('''
-        def run_sleep(system, day=0, force_rebuild=False, full_store=False):
-            print(f"run_sleep force_rebuild={force_rebuild} full_store={full_store}", flush=True)
-            return {"sleep_no": 0, "status": "awaiting review", "recommendation": "adopt"}
-    '''),
-    "sleepai/sleep/scheduler.py": "def today():\n    return 1\n",
-}
-
-
 class RelearnSleepTest(unittest.TestCase):
     def test_marker_turns_the_next_sleep_into_a_relearn(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            for rel, text in FAKE.items():
-                (root / "repo" / rel).parent.mkdir(parents=True, exist_ok=True)
-                (root / "repo" / rel).write_text(text, encoding="utf-8")
+            write_fake_framework(root / "repo")
             home = root / "home"
             home.mkdir()
             (home / "TRANSFER").write_text(json.dumps({"to": "org/new-model"}), encoding="utf-8")
@@ -90,8 +70,7 @@ class RelearnSleepTest(unittest.TestCase):
                                  capture_output=True, text=True, timeout=60, env={"PYTHONPATH": env_path,
                                                                                  "SYSTEMROOT": "C:\\Windows"})
             self.assertEqual(out.returncode, 0, out.stderr)
-            self.assertIn("run_sleep force_rebuild=True full_store=True", out.stdout)
-            self.assertNotIn("normal sleep", out.stdout)
+            self.assertIn("run_sleep force_rebuild=True full_store=True hooks=StudioHooks", out.stdout)
             self.assertFalse((home / "TRANSFER").exists(), "done: the next sleep is a normal one")
 
 

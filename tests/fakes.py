@@ -23,7 +23,7 @@ class FakeProvider:
             raise RuntimeError("no GPU here")
         self.loaded = True
 
-    def ask(self, question, emit):
+    def ask(self, question, emit, history=None):
         if self.gate is not None:
             self.gate.wait(5)
         if self.fail_ask:
@@ -36,6 +36,18 @@ class FakeProvider:
             emit(EventType.TOKEN, text=piece)
         return ChatOutcome("Normandy", "mem:m1", False, None, recall)
 
+    thought_reply = '{"drop": "nothing new"}'     # what a mind's thought returns (engine.think)
+    thought_calls: list = []
+
+    def _tool_backend(self):
+        provider = self
+
+        class Backend:
+            def complete(self, messages, max_new, should_stop=None):
+                provider.thought_calls.append(messages)
+                return provider.thought_reply
+        return Backend()
+
     def close(self) -> None:
         self.closed = True
 
@@ -45,3 +57,22 @@ class FakeProvider:
 
 def factory(**kwargs):
     return lambda settings: FakeProvider(settings, **kwargs)
+
+
+def check_answers(checks=()):
+    """A scripted model for the agent's own questions: the goal check's verdicts in order (then DONE), no claims in
+    the draft (agent.CLAIMS_PROMPT), and YES to "did the user ask for it" (agent.ASK_PROMPT)."""
+    checks = list(checks)
+
+    def complete(messages, *_a, **_k):
+        text = messages[0]["content"]
+        if text.startswith("Read a home assistant's draft reply"):
+            return "DID: none\nCANNOT: none"
+        if text.startswith("You are checking an action"):
+            return "YES"
+        if text.startswith("A home assistant wrote this reply"):
+            return "NO"                                   # it says nothing about the home now (agent.STATE_PROMPT)
+        if text.startswith("A user said this to their home assistant"):
+            return "now: it"                              # no later step: no plan shown (agent._make_plan)
+        return checks.pop(0) if checks else "DONE"
+    return complete

@@ -197,7 +197,7 @@ async def hover_somewhere(p: Page) -> None:
     await p.shot("04-hover.png")
 
 
-TABS = ("model", "sleep", "voice", "connections", "tools")
+TABS = ("model", "sleep", "voice", "connections", "tools", "schedule", "mind", "workspace")
 
 
 async def visit_tabs(p: Page) -> None:

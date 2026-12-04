@@ -155,15 +155,15 @@ def main() -> int:
 
     from somni_studio.settings import load_settings, settings_path
     from somni_studio.somni.runtime import ensure_sleepai
-    ensure_sleepai(load_settings(settings_path()).somni.repo_path)
+    ensure_sleepai(load_settings(settings_path()).somni.framework_path)
     import torch
     from sleepai.models import hf
 
-    from somni_studio.engine.precision import resolve_dtype, somni_load_dtype
+    from somni_studio.engine.precision import resolve_dtype
     dtype = resolve_dtype("auto")
     t = time.perf_counter()
-    with somni_load_dtype(dtype):
-        model, tok = hf._load(args.model, None)          # exactly how the studio loads it
+    hf.set_load_dtype(dtype)
+    model, tok = hf._load(args.model, None)              # exactly how the studio loads it
     report = {"model": args.model, "dtype": str(dtype).replace("torch.", ""), "class": type(model).__name__,
               "load_s": round(time.perf_counter() - t, 1),
               "weights_gb": round(sum(p.numel() * p.element_size() for p in model.parameters()) / 2**30, 2)}

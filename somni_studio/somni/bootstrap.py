@@ -16,14 +16,19 @@ from pathlib import Path
 
 from .home import DEFAULT_BASE_MODEL, HomePaths, base_model, find_experts, read_json
 
-# Somni settings for a home the studio creates: the real system with stacked experts, routed per
-# question, subject tags after memory formation (they shape the memory graph), and wake in-process.
+# Somni settings for a home the studio creates: the real system with stacked plain experts (no router, so
+# llama.cpp can run them), subject tags after memory formation (they shape the memory graph).
 NEW_HOME_CONFIG = {
     "backend": "llamacpp",          # Somni's switch for "the real system" (not the toy brain)
     "trainer": "experts",
-    "expert_route": True,
+    "expert_route": False,         # plain adapters (llama.cpp runs them); routed lost at scale (docs/experiments.md)
     "wake": "hf",
-    "sleep": {"tags": True},
+    # Epochs for a real model: Somni's defaults (12 a night, 30 a rebuild) are tuned on its toy self-test; its own
+    # real-model recipes learned facts in 4 (Milestone 0, the forgetting lab). At 30, a rebuild here took 7 hours
+    # (2026-11-23); at 12, a plain night took nearly 3.
+    # A weekly rebuild folds the week's nightly experts into one (Somni's default is every 10 sleeps): the expert
+    # count stays at 1-8 instead of growing by one a night (scripts/consolidation_week.py: same recall, one expert).
+    "sleep": {"tags": True, "epochs": 4, "rebuild_epochs": 4, "rebuild_every": 7},
 }
 
 

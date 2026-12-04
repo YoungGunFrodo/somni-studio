@@ -26,6 +26,12 @@ from pathlib import Path
 from ..settings import VoiceSettings
 from .text import SentenceSplitter, speakable
 
+# Said when an answer has to use a tool before it can speak, and only then: a greeting or a plain question
+# is answered directly, so a filler would not fit (the user, 2026-11-23). Made once, kept, played at once.
+ACK_LOOKS = "One moment."
+ACK_ACTS = "Right away."
+ACKS = (ACK_LOOKS, ACK_ACTS)
+
 log = logging.getLogger(__name__)
 
 MODEL_FILE = "kokoro-v1.0.onnx"
@@ -148,8 +154,18 @@ class SpeechSession:
         self._service, self.request_id = service, request_id
         self._splitter = SentenceSplitter()
         self._seq = 0
+        self._spoke = False                     # anything of the answer itself said yet
+
+    def acknowledge(self, acts: bool) -> bool:
+        """A tool is about to run and nothing has been said: a short acknowledgement first. Once per answer."""
+        if self._seq or self._spoke or not self._service.acknowledging:
+            return False
+        self._say(ACK_ACTS if acts else ACK_LOOKS)
+        return True
 
     def feed(self, piece: str, replace: bool = False) -> None:
+        if piece.strip():
+            self._spoke = True
         for sentence in self._splitter.feed(piece, replace):
             self._say(sentence)
 
@@ -171,6 +187,11 @@ class SpeechService:
         self._settings = settings
         self._voice = KokoroVoice(settings.model_path, settings.threads)
         self._warned = False
+        self._acks: dict[tuple, bytes] = {}       # (phrase, style) -> audio, made once
+
+    @property
+    def acknowledging(self) -> bool:
+        return bool(getattr(self._settings, "acknowledge", True))
 
     # ------------------------------------------------------------ configuration
     def configure(self, settings: VoiceSettings) -> None:
@@ -201,7 +222,10 @@ class SpeechService:
     def _warm(self) -> None:
         if self._settings.enabled and self._voice.missing() is None:
             try:
-                self._voice.synth("Ready.", VoiceStyle.of(self._settings))
+                style = VoiceStyle.of(self._settings)
+                self._voice.synth("Ready.", style)
+                for phrase in ACKS:
+                    self._acks[(phrase, style)] = self._voice.synth(phrase, style)
             except Exception:
                 log.exception("warming up the voice failed")
 
@@ -232,12 +256,18 @@ class SpeechService:
         if not self._settings.enabled:            # muted while this was waiting
             return
         try:
-            clip = self._store(self._voice.synth(sentence, style))
+            audio = self._acks.get((sentence, style)) if sentence in ACKS else None
+            if audio is None:
+                audio = self._voice.synth(sentence, style)
+                if sentence in ACKS:
+                    self._acks[(sentence, style)] = audio
+            clip = self._store(audio)
         except Exception as exc:
             log.exception("speech synthesis failed")
             self._publish({"request_id": request_id, "seq": seq, "error": f"{type(exc).__name__}: {exc}"})
             return
         self._publish({"request_id": request_id, "seq": seq, "clip": clip, "text": sentence})
+        log.info("spoke %s #%d (%d chars): %s", request_id, seq, len(sentence), sentence[:60])
 
     def preview(self, text: str, voice: str | None = None, speed: float | None = None, **style) -> str:
         """Blocking: synthesize `text` now (call from a thread). Returns the clip id. Unset style

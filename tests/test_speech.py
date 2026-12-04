@@ -45,6 +45,18 @@ class SplitterTest(unittest.TestCase):
         self.assertEqual(s.feed("First sentence here. Second one.", replace=True), [])
         self.assertEqual(s.finish("First sentence here. Second one."), ["Second one."])
 
+    def test_the_first_clause_is_spoken_first(self):
+        s = SentenceSplitter()
+        said = s.finish("The office lights are now on, and I've set a reminder for the oven at six. Anything else?")
+        self.assertEqual(said, ["The office lights are now on,", "and I've set a reminder for the oven at six.",
+                                "Anything else?"])
+        self.assertEqual(SentenceSplitter().finish("Good evening, sir. The house is quiet."),
+                         ["Good evening, sir.", "The house is quiet."], "a short tail stays with its sentence")
+        said = stream(SentenceSplitter(), "The office lights are on, and the desk lamp is off now. More")
+        self.assertEqual(said, ["The office lights are on,", "and the desk lamp is off now."])
+        said = stream(SentenceSplitter(), "Of course, I'll turn the kitchen lights off now. More")
+        self.assertEqual(said, ["Of course, I'll turn the kitchen lights off now."], "too short to say alone")
+
     def test_unstreamed_answer(self):
         s = SentenceSplitter()
         self.assertEqual(s.finish("A whole answer at once. Two sentences."),

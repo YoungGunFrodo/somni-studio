@@ -5,7 +5,8 @@ from unittest import mock
 from somni_studio.integrations import ha_features as f
 from somni_studio.integrations.base import CheckFailed
 from somni_studio.tools import catalog
-from somni_studio.tools.catalog import ToolContext, run_tool
+from somni_studio.tools.catalog import BY_NAME, ToolContext, run_tool
+from tests.fakes import check_answers
 
 CONFIG = {"url": "http://ha.test:8123", "token": "t"}
 
@@ -33,10 +34,9 @@ class RoutineTest(unittest.TestCase):
                 f.routine_config("x", "y", **bad)
 
     def test_only_when_asked(self):
+        self.assertTrue(BY_NAME["home_routine"].needs_asking({"action": "create"}))
+        self.assertTrue(BY_NAME["home_routine"].needs_asking({"action": "delete"}))
         with mock.patch.object(f, "save_routine", return_value={"created": "x", "id": "1"}) as save:
-            refused = run_tool("home_routine", {"action": "create", "do": "turn off the lights", "at": "22:00"},
-                               context("turn off the lights"))
-            self.assertFalse(refused.ok)
             done = run_tool("home_routine", {"action": "create", "name": "Night", "do": "turn off the lights",
                                              "at": "22:00"}, context("turn off the lights every night at 10"))
         self.assertTrue(done.ok, done.error)
@@ -67,14 +67,15 @@ class AssistTest(unittest.TestCase):
         self.assertFalse(record.ok)
         self.assertIn("did NOT change: Office light, Office light 2", record.error)
 
-    def test_a_question_never_becomes_a_change(self):
+    def test_plain_words_are_not_refused_but_locks_are(self):
+        """No word rule decides whether the user asked for a change (2026-11-26); the safety limit stays."""
         with mock.patch.object(f, "_call", return_value=self.REPLY) as call:
-            out = run_tool("home_assist", {"request": "turn off the kitchen lights"},
-                           context("are the kitchen lights on?"))
-            self.assertFalse(out.ok)
+            out = run_tool("home_assist", {"request": "turn the kitchen lights green"}, context("kitchen lights green"))
+            self.assertTrue(out.ok, out.error)
+            call.reset_mock()
+            locked = run_tool("home_assist", {"request": "unlock the front door"}, context("unlock the front door"))
+            self.assertFalse(locked.ok)
             self.assertFalse(call.called)
-            asked = run_tool("home_assist", {"request": "are the kitchen lights on"}, context("are they on?"))
-        self.assertTrue(asked.ok)
 
 
 class RoomsTest(unittest.TestCase):
@@ -150,9 +151,7 @@ class OrganizeTest(unittest.TestCase):
         self.assertIn({"type": "config/device_registry/update", "device_id": "dev1", "area_id": "office",
                        "name_by_user": "Office light"}, sent)
         self.assertEqual(out.summary(), "Office light in office")
-        with mock.patch.object(f, "_ws", ws):
-            self.assertFalse(run_tool("home_organize", {"device": "light.wiz_1", "name": "x"},
-                                      context("is the lamp on?")).ok)
+        self.assertTrue(BY_NAME["home_organize"].needs_asking({}), "renaming waits to be asked")
 
     def test_a_new_bulb_is_added_first(self):
         """Measured: asked to name 'the one not in Home Assistant', a 4B model passed 'WiZ bulb 0002'
@@ -245,7 +244,7 @@ class DevicesFindTest(unittest.TestCase):
 
 
 class NotDoneTest(unittest.TestCase):
-    def run_agent(self, question, steps, results):
+    def run_agent(self, question, steps, results, checks=None):
         from somni_studio.engine.agent import ToolAgent
         from somni_studio.tools.catalog import BY_NAME
         steps = iter(steps)
@@ -257,7 +256,10 @@ class NotDoneTest(unittest.TestCase):
         ctx = context(question)
         with mock.patch("somni_studio.engine.agent.run_tool",
                         side_effect=lambda name, args, c: catalog.CallRecord(name, args, True, results[name])):
-            result = ToolAgent(mock.Mock(step=mock.Mock(side_effect=step)), ctx, mock.Mock()).run(
+            checks = list(checks or ["DONE"])
+            verdict = mock.Mock(side_effect=check_answers(checks))
+            backend = mock.Mock(step=mock.Mock(side_effect=step), complete=verdict)
+            result = ToolAgent(backend, ctx, mock.Mock()).run(
                 question, [], [BY_NAME[n] for n in ("home_states", "home_assist")])
         return result, seen
 
@@ -270,9 +272,10 @@ class NotDoneTest(unittest.TestCase):
             Step(text="Done, sir: both office lights are off.")],
             {"home_states": {"devices": [], "count": 2},
              "home_assist": {"asked": "turn off the office lights", "home_assistant_said": "Turned off 2 lights",
-                             "result": "action_done"}})
+                             "result": "action_done"}},
+            checks=["UNTRUE: says both lights were turned off; it only looked", "DONE"])
         self.assertEqual([r.name for r in result.calls], ["home_states", "home_assist"])
-        self.assertIn("nothing has been done yet", seen[2])
+        self.assertIn("no tool result shows it", seen[2])
         self.assertEqual(result.text, "Done, sir: both office lights are off.")
 
     def test_a_question_is_answered_from_looking(self):

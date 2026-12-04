@@ -6,10 +6,24 @@ import { busy, button, card, para, row, statusLine } from "./widgets.js";
 
 const STAGES = [
   ["formation", "Memories"],
+  ["tagging", "Topics"],
   ["training", "Training"],
   ["dreaming", "Dreaming"],
   ["evaluation", "Testing"],
 ];
+
+const STAGE_OF = { lessons: "formation", checking: "formation" };   // part of forming memories
+const STAGE_TEXT = { formation: "Forming memories", lessons: "Writing lessons from your corrections",
+  checking: "Checking the new memories",
+  tagging: "Sorting memories by topic", training: "Training", dreaming: "Dreaming", evaluation: "Testing itself" };
+
+function duration(secs) {
+  if (secs < 60) return "less than a minute";
+  const m = Math.round(secs / 60);
+  if (m < 60) return `about ${m} min`;
+  const h = Math.floor(m / 60), rest = m % 60;
+  return `about ${h} h${rest ? ` ${rest} min` : ""}`;
+}
 
 const STATE_TEXT = {
   idle: "Awake",                                   // also after you stop a sleep
@@ -37,6 +51,9 @@ export class SleepTab {
   #clock = null;
   #startedAt = 0;
   #timer = null;
+  #overall = null;          // the whole sleep's bar
+  #overallText = null;
+  #estimate = null;         // {fraction, left_s, stage, step, total} and when it arrived
 
   #tick() {
     clearTimeout(this.#timer);
@@ -44,6 +61,7 @@ export class SleepTab {
     const secs = Math.max(0, Math.round((Date.now() - this.#startedAt) / 1000));
     const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60;
     this.#clock.textContent = `asleep ${h ? `${h}h ` : ""}${m}m ${String(s).padStart(2, "0")}s`;
+    this.#showEstimate();
     this.#timer = setTimeout(() => this.#tick(), 1000);
   }
 
@@ -56,6 +74,7 @@ export class SleepTab {
     this.hide();
     const s = await api.sleep();
     const asleep = s.state === "sleeping" || s.state === "waking";
+    this.#estimate = null;
 
     const now = card("Now");
     now.body.appendChild(statusLine(s.state, STATE_TEXT[s.state] ?? s.state));
@@ -91,7 +110,9 @@ export class SleepTab {
         await api.stopSleep();
         await this.refresh();
       }));
-      now.body.append(this.#progress(s.phase ?? {}), para("Wake up stops at the next safe point. Stop now ends "
+      now.body.append(this.#progress(s.phase ?? {}));
+      this.#setEstimate(s.progress);
+      now.body.append(para("Wake up stops at the next safe point. Stop now ends "
         + "it immediately; nothing half-trained is ever used."), row(wake, stop));
     }
     body.appendChild(now.root);
@@ -106,8 +127,32 @@ export class SleepTab {
     this.#log.scrollTop = this.#log.scrollHeight;
   }
 
+  #setEstimate(progress) {
+    if (!progress) return;
+    this.#estimate = { ...progress, at: Date.now() };
+    this.#showEstimate();
+  }
+
+  /** The whole sleep: how far along, what it is doing, and roughly how long is left (counting down
+   *  between updates from the server). */
+  #showEstimate() {
+    const e = this.#estimate;
+    if (!e || !this.#overall) return;
+    const left = Math.max(0, e.left_s - (Date.now() - e.at) / 1000);
+    const pct = Math.round(100 * e.fraction);
+    this.#overall.style.width = `${pct}%`;
+    const what = STAGE_TEXT[e.stage] ?? "Sleeping";
+    const steps = e.total ? ` (${e.step} of ${e.total})` : "";
+    this.#overallText.textContent = `${pct}% · ${what}${steps} · ${duration(left)} left`;
+  }
+
   #progress(phase) {
     const box = el("div", { className: "card-body" });
+    const whole = el("div", { className: "meter-bar meter-overall" });
+    this.#overall = el("span");
+    whole.appendChild(this.#overall);
+    this.#overallText = el("p", { className: "sleep-eta", text: "Working out how long this will take…" });
+    box.append(this.#overallText, whole);
     const line = el("div", { className: "phase-line" });
     this.#stages = new Map();
     this.#seen = new Set();
@@ -121,12 +166,13 @@ export class SleepTab {
     bar.appendChild(this.#bar);
     this.#dreamLine = el("p", { text: "" });
     box.append(line, bar, this.#dreamLine);
-    if (phase.phase) this.#markStage(phase.phase);
+    if (phase.phase) this.#markStage(STAGE_OF[phase.phase] ?? phase.phase);
     if (phase.total) this.#bar.style.width = `${Math.round((100 * phase.step) / phase.total)}%`;
     return box;
   }
 
   #markStage(name) {
+    name = STAGE_OF[name] ?? name;
     if (!this.#stages?.has(name)) return;
     this.#seen.add(name);
     for (const [stage, element] of this.#stages) {
@@ -193,6 +239,7 @@ export class SleepTab {
     } else if (type === "sleep.status") {
       this.refresh();
     } else if (type === "sleep.phase" && this.#stages) {
+      this.#setEstimate(event.progress);
       if (event.state === "start" || event.state === "asking") {
         this.#markStage(event.phase);
         if (event.phase !== "dreaming" || event.state === "start") this.#bar.style.width = "0%";
@@ -216,6 +263,8 @@ export class SleepTab {
   hide() {
     this.#log = null;
     this.#stages = null;
+    this.#overall = null;
+    this.#overallText = null;
     this.#clock = null;
     clearTimeout(this.#timer);
   }

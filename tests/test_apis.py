@@ -71,10 +71,11 @@ class AbilitiesTest(unittest.TestCase):
         bare = ToolContext(integration_config=lambda i: {}, integration_ready=lambda i: False,
                            allowed_domains=frozenset())
         text = abilities(bare)
-        self.assertIn("Not connected: web search, smart devices (none connected yet), email, calendar", text)
-        tavily = ToolContext(integration_config=lambda i: {"provider": "tavily"},
-                             integration_ready=lambda i: i == "web", allowed_domains=frozenset())
-        self.assertIn("search the whole web (with tavily)", abilities(tavily))
+        self.assertIn("date and time", text.split("Not connected")[0])
+        self.assertIn("search the web", text.split("Not connected")[1])
+        web = ToolContext(integration_config=lambda i: {}, integration_ready=lambda i: i == "web",
+                          allowed_domains=frozenset())
+        self.assertIn("search the web", abilities(web).split("Not connected")[0], "from the tool, not a line for it")
 
 
 class Scripted:

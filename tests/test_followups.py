@@ -1,10 +1,11 @@
-"""Doing what was asked: no claims without a tool, follow-ups carry on, scenes, exact names."""
+"""Doing what was asked: no claims without a tool, scenes, exact names."""
 import unittest
 from unittest import mock
 
-from somni_studio.engine.agent import Step, ToolAgent, _wants_action
+from somni_studio.engine.agent import Step, ToolAgent
 from somni_studio.tools import catalog
-from somni_studio.tools.catalog import BY_NAME, ToolContext, continued_request, run_tool
+from somni_studio.tools.catalog import BY_NAME, ToolContext, run_tool
+from tests.fakes import check_answers
 
 CONFIG = {"url": "http://ha.test", "token": "t"}
 
@@ -14,25 +15,12 @@ def context(question):
                        allowed_domains=frozenset({"light"}), question=question)
 
 
-class FollowUpTest(unittest.TestCase):
-    def test_a_complaint_carries_on_the_request(self):
-        history = [{"role": "user", "content": "make them purple"}, {"role": "assistant", "content": "Done."}]
-        self.assertIn("make them purple", continued_request("they are still blue", history))
-        self.assertEqual(continued_request("are they on?", history), "are they on?", "a question stays a question")
-        self.assertEqual(continued_request("turn them off", history), "turn them off")
-        self.assertEqual(continued_request("thanks", [{"role": "user", "content": "what time is it"}]), "thanks")
-
-    def test_only_house_requests_must_use_a_tool(self):
-        self.assertTrue(_wants_action("put the lights on the cozy setting"))
-        self.assertTrue(_wants_action("make them purple"))
-        self.assertFalse(_wants_action("write a poem on love"))
-        self.assertTrue(_wants_action("switch off the desk lamp", ["Desk lamp (light.desk)"]))
-
-
 class NoClaimWithoutAToolTest(unittest.TestCase):
-    def agent(self, question, steps):
-        steps = iter(steps)
-        backend = mock.Mock(step=mock.Mock(side_effect=lambda *a, **k: next(steps)))
+    def agent(self, question, steps, checks=("DONE",)):
+        """`checks`: the model's answers to the goal check, which every reply goes through."""
+        steps, checks = iter(steps), list(checks)
+        backend = mock.Mock(step=mock.Mock(side_effect=lambda *a, **k: next(steps)),
+                            complete=mock.Mock(side_effect=check_answers(checks)))
         ctx = context(question)
         ctx.device_names = lambda: ["Office light (light.office_1)"]
         tools = [BY_NAME[n] for n in ("home_states", "home_control", "memory_remember")]
@@ -43,16 +31,33 @@ class NoClaimWithoutAToolTest(unittest.TestCase):
             None,                                                              # decided: no tool
             Step(calls=[{"name": "home_control", "arguments": {"entity_id": "light.office_1", "action": "set",
                                                                "scene": "Cozy"}}]),
-            Step(text="The office light is on Cozy, sir.")])
+            Step(text="The office light is on Cozy, sir.")],
+            checks=["NEXT: put the office light on the Cozy scene", "DONE"])
         with mock.patch("somni_studio.engine.agent.run_tool", side_effect=lambda n, a, c: catalog.CallRecord(
                 n, a, True, {"done": "turn_on light.office_1", "now": {"name": "Office light", "state": "on"}})):
             result = agent.run("put the lights on the cozy setting", [], tools)
         self.assertEqual([r.name for r in result.calls], ["home_control"])
 
+    def test_a_server_reply_without_a_tool_is_sent_back_too(self):
+        """A server answers in the same call: no tool comes back as text, not None (2026-11-25 on llama.cpp:
+        "I'll turn off the office lights. Let me set that up." and nothing done)."""
+        agent, tools = self.agent("turn the office lights off", [
+            Step(text="I'll turn off the office lights. Let me set that up."),
+            Step(calls=[{"name": "home_control", "arguments": {"entity_id": "light.office_1", "action": "turn_off"}}]),
+            Step(text="The office light is off.")],
+            checks=["UNTRUE: says it will turn them off, but nothing was done", "DONE"])
+        with mock.patch("somni_studio.engine.agent.run_tool", side_effect=lambda n, a, c: catalog.CallRecord(
+                n, a, True, {"done": "turn_off light.office_1", "now": {"name": "Office light", "state": "off"}})):
+            result = agent.run("turn the office lights off", [], tools)
+        self.assertEqual([r.name for r in result.calls], ["home_control"])
+        self.assertEqual(result.text, "The office light is off.")
+
     def test_still_no_tool_means_saying_so(self):
-        agent, tools = self.agent("make them purple", [None, Step(text="They are purple now.")])
+        agent, tools = self.agent("make them purple", [None, Step(text="They are purple now."),
+                                                       Step(text="I couldn't change them, sir.")],
+                                  checks=["NEXT: make the lights purple", "STUCK: no tool changed them"])
         result = agent.run("make them purple", [], tools)
-        self.assertIn("nothing was changed", result.text)
+        self.assertIn("couldn't", result.text)
 
     def test_other_requests_are_left_alone(self):
         agent, tools = self.agent("write a poem on love", [None])
@@ -79,6 +84,40 @@ class ScenesAndNamesTest(unittest.TestCase):
         self.assertEqual(call.call_args.args[3], {"effect": "Cozy"})
         out, _ = self.control({"entity_id": "light.office_2", "action": "set", "scene": "disco"})
         self.assertIn("its scenes are: Ocean, Cozy", out.error)
+
+    def test_the_office_lights_means_both(self):
+        """Measured three times: 'the office lights' turned on one of the two."""
+        rooms = {"light.office_1": "Office", "light.office_2": "Office", "light.hall": "Hall",
+                 "sensor.office_power": "Office"}
+        with mock.patch.object(catalog.HOME, "rooms", return_value=rooms), \
+                mock.patch.object(catalog.HOME, "call", side_effect=lambda c, e, s, d, expect=None:
+                                  {"entity_id": e, "name": e, "state": expect}) as call:
+            out = run_tool("home_control", {"entity_id": "light.office_1", "action": "turn_on"},
+                           context("turn the office lights on"))
+            self.assertTrue(out.ok, out.error)
+            self.assertEqual([c.args[1] for c in call.call_args_list], ["light.office_1", "light.office_2"])
+            self.assertEqual(call.call_args.kwargs["expect"], "on")
+            self.assertIn("light.office_2 is on", out.summary())
+            call.reset_mock()
+            run_tool("home_control", {"entity_id": "light.office_1", "action": "turn_on"},
+                     context("turn on office light 1"))
+            self.assertEqual([c.args[1] for c in call.call_args_list], ["light.office_1"], "one light: one light")
+
+    def test_a_light_that_did_not_change_is_said_plainly(self):
+        """'done: turn_on light.x' read as success while 'now' showed it off (2026-11-29)."""
+        for state, extra in (("off", ""), ("unavailable", "off at the wall")):
+            with mock.patch.object(catalog.HOME, "call", return_value={"entity_id": "light.office_1",
+                                                                       "name": "Office light", "state": state}):
+                out = run_tool("home_control", {"entity_id": "light.office_1", "action": "turn_on"},
+                               context("turn on office light 1"))
+            self.assertTrue(out.ok, "sent; it may only be slow")
+            self.assertEqual(out.result["not_changed"], {"Office light": state})
+            self.assertIn("did NOT turn on", out.for_model())
+            self.assertIn(extra, out.result["note"])
+        with mock.patch.object(catalog.HOME, "call", return_value={"entity_id": "light.office_1", "state": "on"}):
+            out = run_tool("home_control", {"entity_id": "light.office_1", "action": "turn_on"},
+                           context("turn on office light 1"))
+        self.assertNotIn("not_changed", out.result)
 
     def test_lights_report_their_color_and_scene(self):
         from somni_studio.integrations.home_assistant import _friendly

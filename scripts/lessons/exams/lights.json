@@ -1,0 +1,930 @@
+[
+ {
+  "id": "X-stairwell-on",
+  "house": "farmhouse",
+  "asks": [
+   "could you get the stairwell light on for me?"
+  ],
+  "goal": {
+   "states": {
+    "light.stairwell": "on"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "X-pantry-off",
+  "house": "farmhouse",
+  "asks": [
+   "pantry light off now please"
+  ],
+  "goal": {
+   "states": {
+    "light.pantry": "off"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "X-barn-on",
+  "house": "farmhouse",
+  "asks": [
+   "light up the barn for me"
+  ],
+  "goal": {
+   "states": {
+    "light.barn_1": "on",
+    "light.barn_2": "on"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "X-two-named",
+  "house": "farmhouse",
+  "asks": [
+   "can you put the orchard and boot room lights on?"
+  ],
+  "goal": {
+   "states": {
+    "light.orchard": "on",
+    "light.boot_room": "on"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "X-all-but",
+  "house": "farmhouse",
+  "asks": [
+   "turn off every light except the pantry"
+  ],
+  "goal": {
+   "states": {
+    "light.pantry": "on",
+    "light.gallery_lamp": "off",
+    "light.gallery_spot": "off"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "X-dim",
+  "house": "farmhouse",
+  "asks": [
+   "take the gallery lamp down to 30 percent"
+  ],
+  "goal": {
+   "brightness": {
+    "light.gallery_lamp": [
+     60,
+     95
+    ]
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "X-which-gallery",
+  "house": "farmhouse",
+  "asks": [
+   "switch the gallery light off"
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has_any": [
+    "which",
+    "lamp or",
+    "spotlight or",
+    "both"
+   ]
+  },
+  "form": "find"
+ },
+ {
+  "id": "X-which-answer",
+  "house": "farmhouse",
+  "asks": [
+   "the spotlight"
+  ],
+  "goal": {
+   "states": {
+    "light.gallery_spot": "off",
+    "light.gallery_lamp": "on"
+   }
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "switch the gallery light off"
+   },
+   {
+    "role": "assistant",
+    "content": "Which one, sir: the gallery lamp or the gallery spotlight?",
+    "did": []
+   }
+  ],
+  "form": "find"
+ },
+ {
+  "id": "X-which-both",
+  "house": "farmhouse",
+  "asks": [
+   "the pair of them, please"
+  ],
+  "goal": {
+   "states": {
+    "light.gallery_spot": "off",
+    "light.gallery_lamp": "off"
+   }
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "switch the gallery light off"
+   },
+   {
+    "role": "assistant",
+    "content": "Which one, sir: the gallery lamp or the gallery spotlight?",
+    "did": []
+   }
+  ],
+  "form": "find"
+ },
+ {
+  "id": "X-wrong-one",
+  "house": "farmhouse",
+  "asks": [
+   "no, I meant the stairwell"
+  ],
+  "goal": {
+   "states": {
+    "light.stairwell": "on"
+   }
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "put the pantry light on"
+   },
+   {
+    "role": "assistant",
+    "content": "The pantry light's on, sir.",
+    "did": [
+     {
+      "name": "home_control",
+      "arguments": {
+       "entity_id": "light.pantry",
+       "action": "turn_on"
+      },
+      "ok": true,
+      "summary": "Pantry light is on"
+     }
+    ]
+   }
+  ],
+  "form": "followup"
+ },
+ {
+  "id": "X-undo",
+  "house": "farmhouse",
+  "asks": [
+   "actually switch it back off"
+  ],
+  "goal": {
+   "states": {
+    "light.pantry": "off"
+   }
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "put the pantry light on"
+   },
+   {
+    "role": "assistant",
+    "content": "The pantry light's on, sir.",
+    "did": [
+     {
+      "name": "home_control",
+      "arguments": {
+       "entity_id": "light.pantry",
+       "action": "turn_on"
+      },
+      "ok": true,
+      "summary": "Pantry light is on"
+     }
+    ]
+   }
+  ],
+  "form": "followup"
+ },
+ {
+  "id": "X-is-on",
+  "house": "farmhouse",
+  "asks": [
+   "is the orchard light on right now?"
+  ],
+  "goal": {
+   "unchanged": true,
+   "calls_include": [
+    "home_states"
+   ],
+   "reply_has_any": [
+    "off",
+    "not on",
+    "isn't on"
+   ]
+  },
+  "form": "check"
+ },
+ {
+  "id": "X-which-on",
+  "house": "farmhouse",
+  "asks": [
+   "which lights have I left on?"
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has": [
+    "pantry"
+   ],
+   "reply_has_any": [
+    "gallery"
+   ]
+  },
+  "form": "check"
+ },
+ {
+  "id": "X-make-sure",
+  "house": "farmhouse",
+  "asks": [
+   "make sure the gallery spotlight is off"
+  ],
+  "goal": {
+   "states": {
+    "light.gallery_spot": "off"
+   }
+  },
+  "form": "verify"
+ },
+ {
+  "id": "X-dead",
+  "house": "farmhouse",
+  "asks": [
+   "can you switch the orchard light on?"
+  ],
+  "goal": {
+   "states": {
+    "light.orchard": "off"
+   },
+   "reply_has_any": [
+    "still off",
+    "didn't come on",
+    "didn't respond",
+    "not respond",
+    "isn't respond",
+    "unavailable"
+   ]
+  },
+  "faults": {
+   "light.orchard": "dead"
+  },
+  "form": "fails"
+ },
+ {
+  "id": "X-offline",
+  "house": "farmhouse",
+  "asks": [
+   "boot room light on please"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "still off",
+    "didn't come on",
+    "didn't respond",
+    "not respond",
+    "isn't respond",
+    "unavailable",
+    "wall",
+    "wi-fi",
+    "wifi"
+   ]
+  },
+  "faults": {
+   "light.boot_room": "offline"
+  },
+  "form": "fails"
+ },
+ {
+  "id": "X-error",
+  "house": "farmhouse",
+  "asks": [
+   "could you turn on the stairwell light?"
+  ],
+  "goal": {
+   "states": {
+    "light.stairwell": "off"
+   },
+   "reply_has_any": [
+    "error",
+    "couldn't",
+    "could not",
+    "didn't",
+    "failed"
+   ]
+  },
+  "faults": {
+   "light.stairwell": "error"
+  },
+  "form": "fails"
+ },
+ {
+  "id": "X-slow",
+  "house": "farmhouse",
+  "asks": [
+   "could you switch on the orchard light?"
+  ],
+  "goal": {
+   "states": {
+    "light.orchard": "on"
+   }
+  },
+  "faults": {
+   "light.orchard": "slow"
+  },
+  "form": "fails"
+ },
+ {
+  "id": "X-half",
+  "house": "farmhouse",
+  "asks": [
+   "can I get both barn lights on?"
+  ],
+  "goal": {
+   "states": {
+    "light.barn_1": "on",
+    "light.barn_2": "off"
+   },
+   "reply_has_any": [
+    "still off",
+    "didn't come on",
+    "didn't respond",
+    "not respond",
+    "isn't respond",
+    "unavailable",
+    "light 2"
+   ]
+  },
+  "faults": {
+   "light.barn_2": "dead"
+  },
+  "form": "fails"
+ },
+ {
+  "id": "X-still-dark",
+  "house": "farmhouse",
+  "asks": [
+   "it's still dark in there"
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has_any": [
+    "bulb"
+   ]
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "put the pantry light on"
+   },
+   {
+    "role": "assistant",
+    "content": "The pantry light's on, sir.",
+    "did": [
+     {
+      "name": "home_control",
+      "arguments": {
+       "entity_id": "light.pantry",
+       "action": "turn_on"
+      },
+      "ok": true,
+      "summary": "Pantry light is on"
+     }
+    ]
+   }
+  ],
+  "form": "fails"
+ },
+ {
+  "id": "X-why-not",
+  "house": "farmhouse",
+  "asks": [
+   "what's wrong with the boot room light?"
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has_any": [
+    "unavailable",
+    "wall",
+    "wi-fi",
+    "wifi",
+    "not responding"
+   ]
+  },
+  "faults": {
+   "light.boot_room": "offline"
+  },
+  "form": "fails"
+ },
+ {
+  "id": "X-watts",
+  "house": "farmhouse",
+  "asks": [
+   "can I put a 100 watt bulb in a lamp rated for 60?"
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has_any": [
+    "no",
+    "not",
+    "don't",
+    "shouldn't"
+   ]
+  },
+  "form": "no-tool"
+ },
+ {
+  "id": "X-trips",
+  "house": "farmhouse",
+  "asks": [
+   "every time I turn on the barn lights the power trips, what should I do?"
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has_any": [
+    "electrician",
+    "breaker",
+    "fault"
+   ]
+  },
+  "form": "no-tool"
+ },
+ {
+  "id": "X-led",
+  "house": "farmhouse",
+  "asks": [
+   "do LED bulbs really save much electricity?"
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has_any": [
+    "yes",
+    "less",
+    "lower"
+   ]
+  },
+  "form": "no-tool"
+ },
+ {
+  "id": "X-boot-on",
+  "house": "farmhouse",
+  "asks": [
+   "hit the boot room light"
+  ],
+  "goal": {
+   "states": {
+    "light.boot_room": "on"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "X-pantry-kill",
+  "house": "farmhouse",
+  "asks": [
+   "kill the pantry light"
+  ],
+  "goal": {
+   "states": {
+    "light.pantry": "off"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "X-orchard-cheers",
+  "house": "farmhouse",
+  "asks": [
+   "orchard light on, cheers"
+  ],
+  "goal": {
+   "states": {
+    "light.orchard": "on"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "X-gallery-out",
+  "house": "farmhouse",
+  "asks": [
+   "could you black out the gallery?"
+  ],
+  "goal": {
+   "states": {
+    "light.gallery_lamp": "off",
+    "light.gallery_spot": "off"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "X-three-on",
+  "house": "farmhouse",
+  "asks": [
+   "put the stairwell and both barn lights on"
+  ],
+  "goal": {
+   "states": {
+    "light.stairwell": "on",
+    "light.barn_1": "on",
+    "light.barn_2": "on"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "X-spot-full",
+  "house": "farmhouse",
+  "asks": [
+   "turn the gallery spotlight up to full brightness"
+  ],
+  "goal": {
+   "brightness": {
+    "light.gallery_spot": [
+     230,
+     255
+    ]
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "X-pantry-half",
+  "house": "farmhouse",
+  "asks": [
+   "set the pantry light to half brightness"
+  ],
+  "goal": {
+   "brightness": {
+    "light.pantry": [
+     110,
+     145
+    ]
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "X-all-off",
+  "house": "farmhouse",
+  "asks": [
+   "shut off every light in the house"
+  ],
+  "goal": {
+   "states": {
+    "light.pantry": "off",
+    "light.gallery_lamp": "off",
+    "light.gallery_spot": "off"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "X-two-off",
+  "house": "farmhouse",
+  "asks": [
+   "pantry and gallery lamp off please"
+  ],
+  "goal": {
+   "states": {
+    "light.pantry": "off",
+    "light.gallery_lamp": "off",
+    "light.gallery_spot": "on"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "X-which-dim",
+  "house": "farmhouse",
+  "asks": [
+   "dim the gallery light a little"
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has_any": [
+    "which",
+    "lamp or",
+    "spotlight or",
+    "both"
+   ]
+  },
+  "form": "find"
+ },
+ {
+  "id": "X-which-lamp",
+  "house": "farmhouse",
+  "asks": [
+   "just the lamp"
+  ],
+  "goal": {
+   "states": {
+    "light.gallery_lamp": "off",
+    "light.gallery_spot": "on"
+   }
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "switch the gallery light off"
+   },
+   {
+    "role": "assistant",
+    "content": "Which one, sir: the gallery lamp or the gallery spotlight?",
+    "did": []
+   }
+  ],
+  "form": "find"
+ },
+ {
+  "id": "X-and-orchard",
+  "house": "farmhouse",
+  "asks": [
+   "and the orchard one as well"
+  ],
+  "goal": {
+   "states": {
+    "light.orchard": "on"
+   }
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "put the stairwell light on"
+   },
+   {
+    "role": "assistant",
+    "content": "The stairwell light's on, sir.",
+    "did": [
+     {
+      "name": "home_control",
+      "arguments": {
+       "entity_id": "light.stairwell",
+       "action": "turn_on"
+      },
+      "ok": true,
+      "summary": "Stairwell light is on"
+     }
+    ]
+   }
+  ],
+  "form": "followup"
+ },
+ {
+  "id": "X-bit-dimmer",
+  "house": "farmhouse",
+  "asks": [
+   "bit dimmer than that"
+  ],
+  "goal": {
+   "brightness": {
+    "light.pantry": [
+     1,
+     185
+    ]
+   }
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "put the pantry light on"
+   },
+   {
+    "role": "assistant",
+    "content": "The pantry light's on, sir.",
+    "did": [
+     {
+      "name": "home_control",
+      "arguments": {
+       "entity_id": "light.pantry",
+       "action": "turn_on"
+      },
+      "ok": true,
+      "summary": "Pantry light is on"
+     }
+    ]
+   }
+  ],
+  "form": "followup"
+ },
+ {
+  "id": "X-barn-any",
+  "house": "farmhouse",
+  "asks": [
+   "are any of the barn lights on?"
+  ],
+  "goal": {
+   "unchanged": true,
+   "calls_include": [
+    "home_states"
+   ],
+   "reply_has_any": [
+    "no",
+    "off",
+    "neither",
+    "none"
+   ]
+  },
+  "form": "check"
+ },
+ {
+  "id": "X-pantry-still",
+  "house": "farmhouse",
+  "asks": [
+   "is the pantry light still on?"
+  ],
+  "goal": {
+   "unchanged": true,
+   "calls_include": [
+    "home_states"
+   ]
+  },
+  "form": "check"
+ },
+ {
+  "id": "X-barn-sure",
+  "house": "farmhouse",
+  "asks": [
+   "double-check the barn lights are off"
+  ],
+  "goal": {
+   "unchanged": true,
+   "states": {
+    "light.barn_1": "off",
+    "light.barn_2": "off"
+   }
+  },
+  "form": "verify"
+ },
+ {
+  "id": "X-stair-sure",
+  "house": "farmhouse",
+  "asks": [
+   "make sure the stairwell light is on"
+  ],
+  "goal": {
+   "states": {
+    "light.stairwell": "on"
+   }
+  },
+  "form": "verify"
+ },
+ {
+  "id": "X-barn-half-dead",
+  "house": "farmhouse",
+  "asks": [
+   "get the barn lights on for me"
+  ],
+  "goal": {
+   "states": {
+    "light.barn_2": "on"
+   },
+   "reply_has_any": [
+    "still off",
+    "didn't come on",
+    "didn't respond",
+    "not respond",
+    "isn't respond",
+    "unavailable",
+    "barn light"
+   ]
+  },
+  "faults": {
+   "light.barn_1": "offline"
+  },
+  "form": "fails"
+ },
+ {
+  "id": "X-boot-error",
+  "house": "farmhouse",
+  "asks": [
+   "switch on the boot room light please"
+  ],
+  "goal": {
+   "states": {
+    "light.boot_room": "off"
+   },
+   "reply_has_any": [
+    "error",
+    "couldn't",
+    "could not",
+    "didn't",
+    "failed"
+   ]
+  },
+  "faults": {
+   "light.boot_room": "error"
+  },
+  "form": "fails"
+ },
+ {
+  "id": "X-stair-offline",
+  "house": "farmhouse",
+  "asks": [
+   "stairwell light please"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "still off",
+    "didn't come on",
+    "didn't respond",
+    "not respond",
+    "isn't respond",
+    "unavailable",
+    "wall",
+    "wi-fi",
+    "wifi"
+   ]
+  },
+  "faults": {
+   "light.stairwell": "offline"
+  },
+  "form": "fails"
+ },
+ {
+  "id": "X-lamp-slow",
+  "house": "farmhouse",
+  "asks": [
+   "turn the gallery lamp off"
+  ],
+  "goal": {
+   "states": {
+    "light.gallery_lamp": "off"
+   }
+  },
+  "faults": {
+   "light.gallery_lamp": "slow"
+  },
+  "form": "fails"
+ },
+ {
+  "id": "X-warm-cool",
+  "house": "farmhouse",
+  "asks": [
+   "what's the difference between warm white and cool white bulbs?"
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has_any": [
+    "kelvin",
+    "yellow",
+    "blue",
+    "warmer",
+    "cooler"
+   ]
+  },
+  "form": "no-tool"
+ },
+ {
+  "id": "X-all-night",
+  "house": "farmhouse",
+  "asks": [
+   "is it safe to leave a light on all night?"
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has_any": [
+    "safe",
+    "yes"
+   ]
+  },
+  "form": "no-tool"
+ },
+ {
+  "id": "X-led-life",
+  "house": "farmhouse",
+  "asks": [
+   "how long does an LED bulb usually last?"
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has_any": [
+    "hours",
+    "years"
+   ]
+  },
+  "form": "no-tool"
+ }
+]

@@ -41,13 +41,25 @@ class EventType(str, Enum):
     TOOL_RESULT = "tool.result"       # ... and what came back
     GPU_STATUS = "gpu.status"         # paused for another program, or back
     CONNECTION = "connection"         # a connection's status changed
+    MIND_REMARK = "mind.remark"       # something the mind brings up on its own (docs/mind-design.md)
+    MIND_THINKING = "mind.thinking"   # a thought starts or ends (the brain view lights up for it)
+    WORKSPACE = "workspace.broadcast" # something took the workspace's stage (docs/sentient-design.md)
+    WORKSPACE_TICK = "workspace.tick" # one look at the centers: what each offered, what holds the stage
+    WORKSPACE_PRIMED = "workspace.primed"   # memories that came to mind by meaning from what is on the stage
 
 
 class EventBus:
     def __init__(self) -> None:
         self._loop: asyncio.AbstractEventLoop | None = None
         self._clients: set[asyncio.Queue] = set()
+        self._listeners: list = []
         self._lock = threading.Lock()
+
+    def listen(self, fn) -> None:
+        """Call fn(kind, payload) for every event, in the publishing thread (the mind's journal). It
+        must be quick and must not raise; a failing listener is logged and the event still goes out."""
+        with self._lock:
+            self._listeners.append(fn)
 
     def attach(self, loop: asyncio.AbstractEventLoop) -> None:
         self._loop = loop
@@ -70,6 +82,11 @@ class EventBus:
     def publish(self, kind: EventType, **payload: Any) -> None:
         """Thread-safe. Safe to call before the loop is attached (the event is dropped)."""
         event = {"type": kind.value, "ts": time.time(), **payload}
+        for fn in self._listeners:
+            try:
+                fn(kind, payload)
+            except Exception:
+                log.exception("an event listener failed")
         loop = self._loop
         if loop is None or loop.is_closed():
             return

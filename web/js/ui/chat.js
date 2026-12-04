@@ -1,7 +1,7 @@
 // The conversation panel. Events for an answer can arrive before POST /api/chat returns its
 // request id (a fast server), so events for unknown ids are buffered and replayed.
 
-import { $, cloneTemplate, fill, fmt, slot } from "../core/dom.js";
+import { $, cloneTemplate, el, fill, fmt, slot } from "../core/dom.js";
 import { api } from "../net/api.js";
 
 const MAX_TEXTAREA_PX = 140;
@@ -15,8 +15,9 @@ export class Chat {
   #messages = new Map();          // request id -> {root, body, chips, meta, text, chipFor}
   #early = new Map();             // request id -> [events] that arrived first
 
-  constructor({ socket, hud, onChipHover, onChipClick, toolLabel = (name) => name }) {
+  constructor({ socket, hud, onChipHover, onChipClick, toolLabel = (name) => name, speak = null }) {
     this.hud = hud;
+    this.speak = speak;
     this.toolLabel = toolLabel;
     this.onChipHover = onChipHover;
     this.onChipClick = onChipClick;
@@ -35,7 +36,44 @@ export class Chat {
     for (const type of ["chat.start", "recall", "token", "chat.done", "chat.error", "tool.call", "tool.result"]) {
       socket.on(type, (event) => this.#route(event));
     }
+    socket.on("mind.remark", (event) => this.remark(event));
     this.#loadHistory();
+  }
+
+  /** Something Somni brings up on its own (docs/mind-design.md, 13), with a way to answer it. */
+  remark(event, { time = undefined, answered = null } = {}) {
+    $("#chat-empty").hidden = true;
+    const msg = this.#append("assistant", event.text, time);
+    msg.root.classList.add("remark");
+    msg.root.title = "Somni brought this up on its own";
+    // Buttons only where the user must decide something (an action, or undoing one). Whether a remark or a
+    // question was worth it, Somni reads from the reply (the user, 2026-11-23: no useful / not interesting).
+    const choices = event.remark_kind === "propose" ? [["accept", "Yes, do it"], ["decline", "No thanks"]]
+      : event.done ? [["revert", "That was wrong"]]
+        : [];
+    const row = el("span", { className: "remark-actions" });
+    if (!choices.length && !answered) return;     // spoken by the server; nothing to press
+    if (answered) {                                // from the history: show what became of it
+      row.appendChild(el("span", { className: "tool-sub", text: answered }));
+      msg.meta.appendChild(row);
+      return;
+    }
+    for (const [response, label] of choices) {
+      const b = el("button", { className: "btn btn-small", text: label, attrs: { type: "button" } });
+      b.addEventListener("click", async () => {
+        for (const x of row.querySelectorAll("button")) x.disabled = true;
+        try {
+          await api.answerMind(event.id, response);
+          row.replaceChildren(el("span", { className: "tool-sub", text: label }));
+        } catch (err) {
+          this.hud.toast(err.message, "error");
+          for (const x of row.querySelectorAll("button")) x.disabled = false;
+        }
+      });
+      row.appendChild(b);
+    }
+    msg.meta.appendChild(row);
+    // Spoken by the server, as "speech" events for request "remark-<id>" (main.js lets them through).
   }
 
   /** Earlier exchanges from the episode log, so a reload does not wipe the conversation. */
@@ -48,8 +86,15 @@ export class Chat {
     }
     if (!messages.length || this.#messages.size) return;
     $("#chat-empty").hidden = true;
+    const outcome = { liked: "Useful", disliked: "Not interesting", accepted: "That's right", declined: "Not right",
+                      answered: "You answered", snoozed: "Snoozed", reverted: "That was wrong", ignored: "No answer",
+                      expired: "No answer" };
     for (const m of messages) {
       const time = fmt.time(new Date(m.at * 1000));
+      if (m.remark) {
+        this.remark(m, { time, answered: m.status === "said" || m.status === "waiting" ? null : outcome[m.status] });
+        continue;
+      }
       const asked = this.#append("user", m.question, time);
       asked.root.classList.add("history");
       const answered = this.#append("assistant", m.answer, time);
@@ -94,7 +139,10 @@ export class Chat {
   }
 
   #route(event) {
-    const msg = this.#messages.get(event.request_id);
+    let msg = this.#messages.get(event.request_id);
+    if (!msg && event.type === "chat.start" && event.scheduled) {
+      msg = this.#scheduled(event);                // a job the user asked for earlier, running now
+    }
     if (msg) {
       this.#apply(msg, event);
       return;
@@ -103,6 +151,21 @@ export class Chat {
     entry.events.push(event);
     this.#early.set(event.request_id, entry);
     for (const [id, e] of this.#early) if (Date.now() - e.at > BUFFER_TTL_MS) this.#early.delete(id);
+  }
+
+  /** A scheduled job's answer: shown like a message, marked as scheduled (nobody typed it now). */
+  #scheduled(event) {
+    $("#chat-empty").hidden = true;
+    const asked = this.#append("user", event.question);
+    asked.root.classList.add("scheduled");
+    fill(asked.root, { role: "scheduled" });
+    asked.root.title = `Scheduled: ${event.scheduled}`;
+    const msg = this.#append("assistant", "");
+    msg.body.classList.add("streaming");
+    this.#messages.set(event.request_id, msg);
+    for (const e of this.#early.get(event.request_id)?.events ?? []) this.#apply(msg, e);
+    this.#early.delete(event.request_id);
+    return msg;
   }
 
   #apply(msg, event) {

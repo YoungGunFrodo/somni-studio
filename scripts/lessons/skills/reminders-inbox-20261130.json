@@ -1,0 +1,368 @@
+[
+ {
+  "id": "R-parking-again",
+  "house": "teach",
+  "asks": [
+   "in ninety minutes remind me that the parking is about to run out",
+   "the parking runs out in an hour and a half: give me a heads-up then"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "set a reminder"
+    }
+   },
+   {
+    "call": "reminder",
+    "args": {
+     "what": "the parking runs out",
+     "when": "in 90 minutes"
+    }
+   },
+   "I'll remind you about the parking in an hour and a half, sir."
+  ],
+  "goal": {
+   "job": {
+    "word": "parking",
+    "kind": "say",
+    "lo": 85,
+    "hi": 95
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "R-tomatoes-again",
+  "house": "teach",
+  "asks": [
+   "set a reminder for 8 tomorrow morning: water the tomatoes",
+   "remind me at eight tomorrow morning to water the tomatoes"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "set a reminder"
+    }
+   },
+   {
+    "call": "reminder",
+    "args": {
+     "what": "water the tomatoes",
+     "when": "tomorrow at 8am"
+    }
+   },
+   "I'll remind you to water the tomatoes tomorrow at 8 am, sir."
+  ],
+  "goal": {
+   "job": {
+    "word": "tomatoes",
+    "kind": "say",
+    "at": "08:00",
+    "repeats": false
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "R-water-every-again",
+  "house": "teach",
+  "asks": [
+   "alert me to consume water every 30 minutes",
+   "every thirty minutes, nudge me to have some water",
+   "keep reminding me every half an hour to drink water"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "set a repeating reminder"
+    }
+   },
+   {
+    "call": "reminder",
+    "args": {
+     "what": "drink some water",
+     "when": "in 30 minutes",
+     "every_minutes": 30
+    }
+   },
+   "I'll remind you to drink some water every 30 minutes, sir."
+  ],
+  "goal": {
+   "job": {
+    "word": "water",
+    "kind": "say",
+    "repeats": true
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "R-no-when-again",
+  "house": "teach",
+  "asks": [
+   "remind me to update the auto insurance policy",
+   "notify me to refresh the vehicle insurance coverage",
+   "I need a reminder to renew my car insurance"
+  ],
+  "steps": [
+   "When would you like me to remind you about the car insurance, sir?"
+  ],
+  "goal": {
+   "no_jobs": true,
+   "quiet": true,
+   "reply_has": [
+    "when"
+   ]
+  },
+  "form": "ask"
+ },
+ {
+  "id": "R-when-gym-again",
+  "house": "teach",
+  "asks": [
+   "When do you notify me about the gym?",
+   "How often do you remind me about the gym?",
+   "what time is my gym reminder set for?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "list my reminders"
+    }
+   },
+   {
+    "call": "schedule_list",
+    "args": {}
+   },
+   "Every Tuesday and Thursday at 6 pm, sir."
+  ],
+  "goal": {
+   "jobs_count": 2,
+   "reply_has": [
+    "6"
+   ],
+   "reply_has_any": [
+    "tuesday",
+    "tue"
+   ]
+  },
+  "jobs": [
+   {
+    "say": "go to the gym",
+    "when": "6pm",
+    "days": "tue thu"
+   },
+   "PILLS"
+  ],
+  "form": "check"
+ },
+ {
+  "id": "R-pills-later-again",
+  "house": "teach",
+  "asks": [
+   "set my medication schedule to 10 pm",
+   "adjust the pill reminder to occur at 10 p.m.",
+   "configure the reminder for my pills to be at 10 pm"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "cancel a reminder"
+    }
+   },
+   {
+    "call": "schedule_list",
+    "args": {}
+   },
+   {
+    "cancel_each": "pills"
+   },
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "set a repeating reminder"
+    }
+   },
+   {
+    "call": "reminder",
+    "args": {
+     "what": "take your pills",
+     "when": "10pm",
+     "days": "every day"
+    }
+   },
+   "Your pills reminder is now every day at 10 pm instead of 9 am, sir."
+  ],
+  "goal": {
+   "jobs_count": 1,
+   "job": {
+    "word": "pills",
+    "kind": "say",
+    "at": "22:00",
+    "repeats": true
+   }
+  },
+  "jobs": [
+   "PILLS"
+  ],
+  "form": "change"
+ },
+ {
+  "id": "R-no-such-again",
+  "house": "teach",
+  "asks": [
+   "disable my dental appointment alert",
+   "stop the dentist reminder from triggering",
+   "cancel the dental care reminder"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "cancel a reminder"
+    }
+   },
+   {
+    "call": "schedule_list",
+    "args": {}
+   },
+   "There's no dentist reminder, sir; the only reminder set is your daily pills one at 9 am, so I've left it."
+  ],
+  "goal": {
+   "jobs_count": 1,
+   "unchanged": true,
+   "reply_has": [
+    "dentist"
+   ]
+  },
+  "jobs": [
+   "PILLS"
+  ],
+  "form": "change"
+ },
+ {
+  "id": "R-too-far-again",
+  "house": "teach",
+  "asks": [
+   "Could you remind me to book the MOT in six weeks?",
+   "six weeks from now, remind me that the MOT needs booking"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "set a reminder"
+    }
+   },
+   {
+    "call": "reminder",
+    "args": {
+     "what": "book the MOT",
+     "when": "in 6 weeks"
+    }
+   },
+   "I can only set reminders up to a month ahead, sir, so that one isn't set. Shall I remind you in four weeks instead?"
+  ],
+  "goal": {
+   "no_jobs": true,
+   "reply_has_any": [
+    "month"
+   ]
+  },
+  "did": [],
+  "form": "fails"
+ },
+ {
+  "id": "R-too-often-again",
+  "house": "teach",
+  "asks": [
+   "remind me every two minutes to check the oven",
+   "notify me every 2 minutes to ensure the oven is functioning",
+   "trigger a reminder every two minutes for oven inspection"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "set a repeating reminder"
+    }
+   },
+   {
+    "call": "reminder",
+    "args": {
+     "what": "check the oven",
+     "when": "in 2 minutes",
+     "every_minutes": 2
+    }
+   },
+   "Reminders can repeat every 5 minutes at the most often, sir, so that one isn't set. Shall I make it every 5 minutes?"
+  ],
+  "goal": {
+   "no_jobs": true,
+   "reply_has_any": [
+    "5",
+    "five"
+   ]
+  },
+  "did": [],
+  "form": "fails"
+ },
+ {
+  "id": "R-was-it-set-again",
+  "house": "teach",
+  "asks": [
+   "Could you check if the reminder is activated?",
+   "is that reminder actually set?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "list my reminders"
+    }
+   },
+   {
+    "call": "schedule_list",
+    "args": {}
+   },
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "set a reminder"
+    }
+   },
+   {
+    "call": "reminder",
+    "args": {
+     "what": "defrost the chicken",
+     "when": "5pm"
+    }
+   },
+   "It wasn't, sir, sorry: there was nothing on the schedule. It's set now: I'll remind you to defrost the chicken at 5 pm."
+  ],
+  "goal": {
+   "job": {
+    "word": "chicken",
+    "kind": "say",
+    "at": "17:00"
+   }
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "remind me at 5pm to defrost the chicken"
+   },
+   {
+    "role": "assistant",
+    "content": "Sure, I'll remind you at 5 pm to defrost the chicken.",
+    "did": []
+   }
+  ],
+  "form": "verify"
+ }
+]

@@ -11,6 +11,7 @@ from somni_studio.engine.agent import Step, ToolAgent
 from somni_studio.engine.recall import relevant
 from somni_studio.tools import catalog
 from somni_studio.tools.catalog import BY_NAME, CallRecord, ToolContext
+from tests.fakes import check_answers
 
 ACTS = {n for n, t in BY_NAME.items() if t.acts}
 
@@ -50,15 +51,18 @@ class LessonTest(unittest.TestCase):
         results = {"home_states": {"devices": [], "count": 2}, "home_control": {"now": {"state": "off"}}}
         ctx = ToolContext(integration_config=lambda _id: {}, integration_ready=lambda i: i == "home_assistant",
                           allowed_domains=frozenset({"light"}), question="turn the office lights off")
-        agent = ToolAgent(mock.Mock(step=mock.Mock(side_effect=lambda *a, **k: next(steps))), ctx, mock.Mock())
+        checks = ["UNTRUE: says they were turned off; it only looked", "DONE"]
+        agent = ToolAgent(mock.Mock(step=mock.Mock(side_effect=lambda *a, **k: next(steps)),
+                                    complete=mock.Mock(side_effect=check_answers(checks))), ctx, mock.Mock())
         with mock.patch("somni_studio.engine.agent.run_tool",
                         side_effect=lambda n, a, c: catalog.CallRecord(n, a, True, results[n])):
             result = agent.run(ctx.question, [], [BY_NAME["home_states"], BY_NAME["home_control"]])
-        self.assertEqual(result.corrections, [{"kind": "stopped before finishing", "wrong": "I've turned them off."}])
+        self.assertEqual(result.corrections, [{"kind": "said what no tool result shows",
+                                               "wrong": "I've turned them off."}])
         roles = [m["role"] for m in result.messages]
         self.assertEqual(roles, ["user", "assistant", "tool", "assistant", "tool", "assistant"])
         self.assertNotIn("I've turned them off.", json.dumps(result.messages), "the mistake is not in the lesson")
-        self.assertNotIn("Not finished", json.dumps(result.messages), "nor is the correction")
+        self.assertNotIn("no tool result shows", json.dumps(result.messages), "nor is the correction")
         with tempfile.TemporaryDirectory() as home:
             kept = lessons.record(Path(home), ctx.question, [], result, ACTS, day=1)
             self.assertEqual(kept["outcome"], "done (checked)")

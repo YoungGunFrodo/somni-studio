@@ -22,6 +22,10 @@ import { Search } from "./ui/search.js";
 import { SettingsDialog } from "./ui/settings.js";
 import { ConnectionsTab } from "./ui/tabs/connectionsTab.js";
 import { ModelTab } from "./ui/tabs/modelTab.js";
+import { ScheduleTab } from "./ui/tabs/scheduleTab.js";
+import { MindTab } from "./ui/tabs/mindTab.js";
+import { WorkspaceTab } from "./ui/tabs/workspaceTab.js";
+import { Regions } from "./scene/regions.js";
 import { SleepTab } from "./ui/tabs/sleepTab.js";
 import { ToolsTab } from "./ui/tabs/toolsTab.js";
 import { VoiceTab } from "./ui/tabs/voiceTab.js";
@@ -124,14 +128,19 @@ drawer.register("sleep", new SleepTab({ hud, refresh: refreshDrawer }));
 drawer.register("voice", new VoiceTab({ hud, saveSettings, speaker,
   onListenChanged: (status) => voiceInput.configure(status) }));
 drawer.register("connections", new ConnectionsTab({ hud, refresh: refreshDrawer }));
-drawer.register("tools", new ToolsTab({ refresh: refreshDrawer }));
+drawer.register("tools", new ToolsTab({ hud, refresh: refreshDrawer }));
+drawer.register("schedule", new ScheduleTab({ hud, refresh: refreshDrawer }));
+drawer.register("mind", new MindTab({ hud, refresh: refreshDrawer }));
+const workspaceTab = new WorkspaceTab({ hud, refresh: refreshDrawer });
+drawer.register("workspace", workspaceTab);
 
 // Back from "Sign in with Home Assistant": say how it went and show the card.
 const signedIn = new URLSearchParams(window.location.search).get("signin");
 if (signedIn) {
   history.replaceState(null, "", window.location.pathname);
   const words = { connected: ["Home Assistant connected", "good"], failed: ["Home Assistant sign-in failed", "error"],
-    expired: ["That sign-in expired; try again", "error"] }[signedIn] ?? ["Home Assistant sign-in finished", "good"];
+    expired: ["That sign-in expired; try again", "error"],
+    unreachable: ["Home Assistant did not answer at its address or anywhere on this network; is it running?", "error"] }[signedIn] ?? ["Home Assistant sign-in finished", "good"];
   hud.toast(...words);
   // Open it once the page has settled: opened mid-start-up it could come up empty.
   window.addEventListener("load", () => setTimeout(() => drawer.open("connections"), 300), { once: true });
@@ -140,6 +149,12 @@ const inspector = new Inspector({ store, hud, onSelect: select, onFocus: fly, on
 const chat = new Chat({
   socket,
   hud,
+  // Somni says what it brings up on its own aloud, in the chosen voice, when speaking is on.
+  speak: async (text) => {
+    if (!speaker.enabled) return;
+    const { clip } = await api.previewSpeech(text, {});
+    speaker.playNow(api.clipUrl(clip));
+  },
   toolLabel: (name) => store.get(`tool:${name}`)?.label ?? name.replace("_", " "),
   onChipHover: (id, on) => {
     if (on) view.pulse(id, 1.2);
@@ -235,14 +250,36 @@ socket.on("engine.status", (status) => hud.setEngine(status));
 const gpuBanner = new GpuBanner({ hud });
 socket.on("gpu.status", (status) => gpuBanner.show(status));
 socket.on("chat.start", (e) => speaker.begin(e.request_id));
-socket.on("speech", (e) => speaker.handle(e, api.clipUrl));
+socket.on("speech", (e) => {
+  // Somni's own remarks are spoken like answers; one interrupts whatever finished playing before it.
+  if (String(e.request_id || "").startsWith("remark-") && e.seq === 0) speaker.begin(e.request_id);
+  speaker.handle(e, api.clipUrl);
+});
 socket.on("sleep.status", (e) => {
   hud.setSleep(e.state);
   if (e.state === "finished") hud.toast("Sleep finished: open Sleep to review what it learned", "good");
   if (e.state === "failed") hud.toast(e.summary || "the sleep did not finish", "error");
   drawer.dispatch("sleep.status", e);
 });
-for (const type of ["sleep.log", "sleep.phase", "connection"]) socket.on(type, (e) => drawer.dispatch(type, e));
+for (const type of ["sleep.log", "sleep.phase", "connection", "chat.done"]) socket.on(type, (e) => drawer.dispatch(type, e));
+
+// The workspace's centers inside the brain (docs/sentient-design.md, 7). Every animation is an event the server sent
+// as it happened; the clouds show only while the workspace is on (ticks arriving).
+const regions = new Regions(stage, effects, view);
+store.on("changed", () => regions.setFrame());
+regions.setFrame();
+regions.onPick = (id) => {
+  workspaceTab.showCenter(id);
+  drawer.open("workspace");
+};
+socket.on("workspace.tick", (e) => regions.tick(e));
+socket.on("workspace.primed", (e) => regions.primed(e));
+socket.on("workspace.broadcast", (e) => {
+  regions.broadcast(e);
+  drawer.dispatch("workspace.broadcast", e);
+});
+socket.on("chat.start", () => regions.intoModel("chat"));
+socket.on("mind.thinking", (e) => e.state === "start" && regions.intoModel("thought"));
 socket.connect();
 api.engine().then((s) => hud.setEngine(s)).catch(() => {});
 
@@ -281,6 +318,14 @@ host.addEventListener("pointerup", (e) => {
   if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > CLICK_SLOP_PX || e.button !== 0) return;
   pointer.x = e.clientX;
   pointer.y = e.clientY;
+  const box = host.getBoundingClientRect();
+  ndc.set(((e.clientX - box.left) / box.width) * 2 - 1, -((e.clientY - box.top) / box.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, stage.camera);
+  const center = regions.pick(raycaster);
+  if (center) {
+    regions.onPick(center);
+    return;
+  }
   pickAtPointer();
   if (selection.hovered) select(selection.hovered);
   else if (selection.id) deselect();

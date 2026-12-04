@@ -51,6 +51,22 @@ class BuildGraphTest(HomeTestCase):
                                                      if link.kind is LinkKind.BRIDGE})
         self.assertIn((EMBED_ID, HUB_ID), {(link.source, link.target) for link in g.links.values()})
 
+    def test_a_shared_tag_does_not_recolor_another_branch(self):
+        """Identity memories ("identity, somni") were drawn in the how-to color once how-to notes
+        were tagged "how-to, somni": the tree hung "somni" under how-to."""
+        from somni_studio.graph.memory_graph import build_memory_graph
+        from somni_studio.somni.store_reader import MemoryRecord, StoreSnapshot
+
+        def rec(i, tags):
+            return MemoryRecord(f"m{i}", f"k/{i}", "fact", "s", "v", "verified", "active", tuple(tags), 0, 0, 0, "",
+                                False)
+        mems = [rec(i, ("how-to", "somni")) for i in range(7)] + [rec(10 + i, ("identity", "somni")) for i in range(6)]
+        g = build_memory_graph(StoreSnapshot(memories=mems))
+        identity_hue = g.nodes[tag_id("identity")].hue
+        self.assertNotEqual(identity_hue, g.nodes[tag_id("how-to")].hue)
+        for i in range(6):
+            self.assertEqual(g.nodes[memory_id(f"m{10 + i}")].hue, identity_hue)
+
     def test_untagged_memories_are_grouped_by_subject(self):
         g = build_graph(self.settings)
         node = g.nodes[tag_id(f"{UNTAGGED}/tesla-coil")]

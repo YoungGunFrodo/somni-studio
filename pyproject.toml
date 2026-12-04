@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "somni-studio"
-version = "0.5.0"
-description = "A live 3D view of a Somni model's brain and memory, and a place to talk to it."
+version = "0.7.0"
+description = "A local AI that learns from its own life while it sleeps, runs your home, and has a mind of its own."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"

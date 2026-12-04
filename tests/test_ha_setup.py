@@ -85,8 +85,9 @@ class SignInFlowTest(unittest.TestCase):
                              data_dir=Path(tmp) / "data")
             with mock.patch("somni_studio.api.app.start_home_assistant", mock.AsyncMock()), \
                     TestClient(app, base_url="http://localhost:8765", client=("127.0.0.1", 50000)) as client:
-                go = client.get("/api/connections/home_assistant/signin?url=http://ha.test:8123",
-                                follow_redirects=False)
+                with mock.patch.object(HomeAssistant, "discover", return_value=["http://ha.test:8123"]):
+                    go = client.get("/api/connections/home_assistant/signin?url=http://ha.test:8123",
+                                    follow_redirects=False)
                 self.assertEqual(go.status_code, 303)
                 target = go.headers["location"]
                 self.assertTrue(target.startswith("http://ha.test:8123/auth/authorize?"))
@@ -103,6 +104,30 @@ class SignInFlowTest(unittest.TestCase):
                 self.assertEqual(again.headers["location"], "/?signin=expired", "a sign-in link works once")
                 stored = app.state.studio.connections.config("home_assistant")
                 self.assertEqual((stored["refresh_token"], stored["url"]), ("r1", "http://ha.test:8123"))
+
+
+    def test_an_address_that_does_not_answer_is_not_where_the_browser_goes(self):
+        """2026-12-04: "homeassistant.local" stopped resolving and the button led to "this site can't be reached"
+        while Home Assistant answered at its IP. The sign-in goes to an address that answers, or says none did."""
+        from fastapi.testclient import TestClient
+
+        from somni_studio.api.app import create_app
+        from somni_studio.settings import StudioSettings
+
+        from .fakes import FakeProvider
+        with tempfile.TemporaryDirectory() as tmp:
+            settings = StudioSettings().merged({"somni": {"home": str(Path(tmp) / "home")},
+                                                "voice": {"enabled": False}, "listen": {"enabled": False}})
+            app = create_app(settings, Path(tmp) / "studio.json", provider_factory=lambda s: FakeProvider(),
+                             data_dir=Path(tmp) / "data")
+            with mock.patch("somni_studio.api.app.start_home_assistant", mock.AsyncMock()),                     TestClient(app, base_url="http://localhost:8765", client=("127.0.0.1", 50000)) as client:
+                url = "/api/connections/home_assistant/signin?url=http://homeassistant.local"
+                with mock.patch.object(HomeAssistant, "discover", return_value=["http://192.168.1.5"]):
+                    go = client.get(url, follow_redirects=False)
+                self.assertTrue(go.headers["location"].startswith("http://192.168.1.5/auth/authorize?"))
+                with mock.patch.object(HomeAssistant, "discover", return_value=[]):
+                    go = client.get(url, follow_redirects=False)
+                self.assertEqual(go.headers["location"], "/?signin=unreachable")
 
 
 if __name__ == "__main__":

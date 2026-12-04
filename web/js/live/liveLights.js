@@ -54,6 +54,8 @@ export class LiveLights {
     socket.on("token", () => this.view.pulse(HEAD, LEVELS.head));
     socket.on("chat.done", (e) => this.#done(e));
     socket.on("chat.error", () => this.#finish());
+    // The mind thinking on its own: the same lights as an answer, framed by its start and end.
+    socket.on("mind.thinking", (e) => (e.state === "start" ? this.#start() : this.#finish()));
     socket.on("tool.call", (e) => this.#toolCall(e));
     socket.on("tool.result", (e) => this.#toolResult(e));
   }

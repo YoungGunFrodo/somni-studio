@@ -32,5 +32,5 @@ async def gpu_resume(body: ResumeRequest, studio: Studio = Depends(get_studio)):
     if body.ignore_program:
         ignored = studio.settings.gpu.ignored | {program.lower()}
         await apply_settings(studio, {"gpu": {"ignore": ", ".join(sorted(ignored))}})
-    await studio.gpu.resume(f"resumed by the user ({program})")
+    await studio.gpu.resume_by_user()
     return studio.gpu.status()

@@ -53,9 +53,8 @@ class PlayMusicTest(unittest.TestCase):
         self.assertEqual(hub.played, [("Living room display", STATION["url"], "Classic FM", "audio/mpeg", True)])
         found.assert_called_once_with("classical")
 
-    def test_only_when_asked_and_failures_are_reported(self):
+    def test_failures_are_reported(self):
         with mock.patch.object(radio, "find_station", return_value=STATION):
-            self.assertFalse(run_tool("play_music", {}, ctx("what music do you like?", FakeHub())).ok)
             failed = run_tool("play_music", {}, ctx("play some music", FakeHub(fail=True)))
         self.assertIn("not answering", failed.error)
 

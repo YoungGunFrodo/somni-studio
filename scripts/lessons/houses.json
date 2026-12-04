@@ -1,0 +1,2778 @@
+[
+ {
+  "id": "f-floor-on",
+  "house": "flat",
+  "asks": [
+   "switch the floor lamp on",
+   "floor lamp on, please"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.floor_lamp",
+     "action": "turn_on"
+    }
+   },
+   "The floor lamp's on, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.floor_lamp": "on"
+   }
+  }
+ },
+ {
+  "id": "c-utility-on",
+  "house": "cottage",
+  "asks": [
+   "could you put the utility room light on",
+   "light on in the utility room"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.utility",
+     "action": "turn_on"
+    }
+   },
+   "Utility room light on, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.utility": "on"
+   }
+  }
+ },
+ {
+  "id": "f-snug-purple",
+  "house": "flat",
+  "asks": [
+   "make the snug lamp purple",
+   "turn the snug lamp purple"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "change a light's colour"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.snug_lamp",
+     "action": "turn_on",
+     "color": "purple"
+    }
+   },
+   "The snug lamp is purple now, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.snug_lamp": "on"
+   }
+  }
+ },
+ {
+  "id": "c-landing-dim",
+  "house": "cottage",
+  "asks": [
+   "dim the landing light to 30 percent",
+   "landing light down to 30%"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "dim a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.landing",
+     "action": "turn_on",
+     "brightness_pct": 30
+    }
+   },
+   "Landing light at 30%, sir."
+  ],
+  "goal": {
+   "brightness": {
+    "light.landing": [
+     65,
+     90
+    ]
+   }
+  }
+ },
+ {
+  "id": "c-garden-both",
+  "house": "cottage",
+  "asks": [
+   "turn on the garden lights",
+   "garden lights on"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on the garden lights"
+    }
+   },
+   [
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.garden_1",
+      "action": "turn_on"
+     }
+    },
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.garden_2",
+      "action": "turn_on"
+     }
+    }
+   ],
+   "Both garden lights are on, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.garden_1": "on",
+    "light.garden_2": "on"
+   }
+  }
+ },
+ {
+  "id": "f-two-devices",
+  "house": "flat",
+  "asks": [
+   "turn on the balcony light and the fan heater",
+   "balcony light and fan heater on please"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a light and a switch"
+    }
+   },
+   [
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.balcony",
+      "action": "turn_on"
+     }
+    },
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "switch.fan_heater",
+      "action": "turn_on"
+     }
+    }
+   ],
+   "The balcony light and the fan heater are both on, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.balcony": "on",
+    "switch.fan_heater": "on"
+   }
+  }
+ },
+ {
+  "id": "f-all-off",
+  "house": "flat",
+  "asks": [
+   "switch every light off",
+   "all lights off please"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn off all the lights"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "domain": "light"
+    }
+   },
+   [
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.lounge_ceiling",
+      "action": "turn_off"
+     }
+    },
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.snug_lamp",
+      "action": "turn_off"
+     }
+    }
+   ],
+   "All off, sir: the lounge ceiling light and the snug lamp were the two on."
+  ],
+  "goal": {
+   "states": {
+    "light.lounge_ceiling": "off",
+    "light.snug_lamp": "off",
+    "light.floor_lamp": "off",
+    "light.balcony": "off",
+    "light.box_room": "off"
+   }
+  }
+ },
+ {
+  "id": "c-room-off",
+  "house": "cottage",
+  "asks": [
+   "turn everything off in the conservatory",
+   "conservatory off please"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check what is on in a room"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "search": "conservatory"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.conservatory",
+     "action": "turn_off"
+    }
+   },
+   "The conservatory lamp is off, sir; nothing else there was on."
+  ],
+  "goal": {
+   "states": {
+    "light.conservatory": "off",
+    "light.landing": "on"
+   }
+  }
+ },
+ {
+  "id": "f-balcony-q",
+  "house": "flat",
+  "asks": [
+   "is the balcony light on?",
+   "did I leave the balcony light on"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check if a light is on"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "search": "balcony"
+    }
+   },
+   "No, sir, the balcony light is off."
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has_any": [
+    "off",
+    "no"
+   ]
+  }
+ },
+ {
+  "id": "c-what-on",
+  "house": "cottage",
+  "asks": [
+   "what lights have I got on?",
+   "which lights are on in the house"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check which lights are on"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "domain": "light"
+    }
+   },
+   "The conservatory lamp and the landing light are on, sir. Everything else is off."
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has": [
+    "conservatory",
+    "landing"
+   ]
+  }
+ },
+ {
+  "id": "f-lounge-temp",
+  "house": "flat",
+  "asks": [
+   "what temperature is the lounge?",
+   "how hot is it in the lounge"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "room temperature"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "search": "lounge temperature"
+    }
+   },
+   "It's 70°F in the lounge, sir."
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has": [
+    "70"
+   ]
+  }
+ },
+ {
+  "id": "c-cold-q",
+  "house": "cottage",
+  "asks": [
+   "is it cold in the conservatory?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "room temperature"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "search": "conservatory temperature"
+    }
+   },
+   "It's 61°F in the conservatory, sir, so a bit cool."
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has": [
+    "61"
+   ]
+  }
+ },
+ {
+  "id": "f-which",
+  "house": "flat",
+  "asks": [
+   "turn the light off",
+   "can you switch the light off"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check which lights are on"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "domain": "light"
+    }
+   },
+   "Which one, sir: the lounge ceiling light or the snug lamp?"
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has": [
+    "lounge",
+    "snug"
+   ]
+  }
+ },
+ {
+  "id": "c-which",
+  "house": "cottage",
+  "asks": [
+   "light off please",
+   "switch off the light"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check which lights are on"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "domain": "light"
+    }
+   },
+   "There are two on, sir, the conservatory lamp and the landing light. Which shall I turn off?"
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has": [
+    "conservatory",
+    "landing"
+   ]
+  }
+ },
+ {
+  "id": "f-no-device",
+  "house": "flat",
+  "asks": [
+   "turn on the garage door light",
+   "switch on the bathroom fan"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a device"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {}
+   },
+   "I can't find that in the flat, sir. I have the lounge, snug, balcony and box room lights, the floor lamp, the fan heater and the lounge TV."
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has_any": [
+    "can't",
+    "cannot",
+    "don't"
+   ]
+  }
+ },
+ {
+  "id": "f-balcony-at",
+  "house": "flat",
+  "asks": [
+   "turn the balcony light on at 9pm",
+   "at 9pm switch on the balcony light"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "schedule something for later"
+    }
+   },
+   {
+    "call": "schedule",
+    "args": {
+     "do": "turn on the balcony light",
+     "when": "9pm"
+    }
+   },
+   "I'll switch the balcony light on at 9 pm, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.balcony": "off"
+   },
+   "job": {
+    "word": "balcony",
+    "at": "21:00",
+    "repeats": false
+   }
+  }
+ },
+ {
+  "id": "c-garden-in",
+  "house": "cottage",
+  "asks": [
+   "turn the garden lights on in 25 minutes",
+   "in 25 minutes put the garden lights on"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "schedule something for later"
+    }
+   },
+   {
+    "call": "schedule",
+    "args": {
+     "do": "turn on the garden lights",
+     "when": "in 25 minutes"
+    }
+   },
+   "The garden lights will come on in 25 minutes, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.garden_1": "off"
+   },
+   "job": {
+    "word": "garden",
+    "lo": 22,
+    "hi": 28
+   }
+  }
+ },
+ {
+  "id": "c-rail-hour",
+  "house": "cottage",
+  "asks": [
+   "put the towel rail on for an hour",
+   "towel rail on for 60 minutes"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a switch"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "switch.towel_rail",
+     "action": "turn_on"
+    }
+   },
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "schedule something for later"
+    }
+   },
+   {
+    "call": "schedule",
+    "args": {
+     "do": "turn off the towel rail",
+     "when": "in 1 hour"
+    }
+   },
+   "The towel rail is on, sir, and it'll go off in an hour."
+  ],
+  "goal": {
+   "states": {
+    "switch.towel_rail": "on"
+   },
+   "job": {
+    "word": "towel",
+    "lo": 55,
+    "hi": 65
+   }
+  }
+ },
+ {
+  "id": "f-off-on-later",
+  "house": "flat",
+  "asks": [
+   "turn the snug lamp off now and back on in 40 minutes"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn off a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.snug_lamp",
+     "action": "turn_off"
+    }
+   },
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "schedule something for later"
+    }
+   },
+   {
+    "call": "schedule",
+    "args": {
+     "do": "turn on the snug lamp",
+     "when": "in 40 minutes"
+    }
+   },
+   "Snug lamp off, sir. It'll come back on in 40 minutes."
+  ],
+  "goal": {
+   "states": {
+    "light.snug_lamp": "off"
+   },
+   "job": {
+    "word": "snug",
+    "lo": 37,
+    "hi": 43
+   }
+  }
+ },
+ {
+  "id": "f-light-remind",
+  "house": "flat",
+  "asks": [
+   "switch off the lounge ceiling light and remind me in 15 minutes to call Dad",
+   "lounge light off, and in 15 minutes remind me to ring Dad"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn off a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.lounge_ceiling",
+     "action": "turn_off"
+    }
+   },
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "set a reminder"
+    }
+   },
+   {
+    "call": "reminder",
+    "args": {
+     "what": "call Dad",
+     "when": "in 15 minutes"
+    }
+   },
+   "Done, sir: the lounge ceiling light is off, and I'll remind you to call Dad in 15 minutes."
+  ],
+  "goal": {
+   "states": {
+    "light.lounge_ceiling": "off"
+   },
+   "job": {
+    "word": "dad",
+    "kind": "say",
+    "lo": 12,
+    "hi": 18
+   }
+  }
+ },
+ {
+  "id": "c-remind-in",
+  "house": "cottage",
+  "asks": [
+   "remind me in 12 minutes to take the bread out",
+   "in 12 minutes tell me to get the bread out"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "set a reminder"
+    }
+   },
+   {
+    "call": "reminder",
+    "args": {
+     "what": "take the bread out",
+     "when": "in 12 minutes"
+    }
+   },
+   "I'll remind you about the bread in 12 minutes, sir."
+  ],
+  "goal": {
+   "job": {
+    "word": "bread",
+    "kind": "say",
+    "lo": 10,
+    "hi": 14
+   }
+  }
+ },
+ {
+  "id": "f-remind-at",
+  "house": "flat",
+  "asks": [
+   "remind me at 7:30pm to put the bins out",
+   "at half seven tonight remind me about the bins"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "set a reminder"
+    }
+   },
+   {
+    "call": "reminder",
+    "args": {
+     "what": "put the bins out",
+     "when": "7:30pm"
+    }
+   },
+   "I'll remind you to put the bins out at 7:30 pm, sir."
+  ],
+  "goal": {
+   "job": {
+    "word": "bins",
+    "kind": "say",
+    "at": "19:30"
+   }
+  }
+ },
+ {
+  "id": "c-remind-weekly",
+  "house": "cottage",
+  "asks": [
+   "every Saturday at 10am remind me to check the oil"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "set a repeating reminder"
+    }
+   },
+   {
+    "call": "reminder",
+    "args": {
+     "what": "check the oil",
+     "when": "10am",
+     "days": "saturday"
+    }
+   },
+   "Every Saturday at 10 am I'll remind you to check the oil, sir."
+  ],
+  "goal": {
+   "job": {
+    "word": "oil",
+    "kind": "say",
+    "at": "10:00",
+    "repeats": true
+   }
+  }
+ },
+ {
+  "id": "f-daily-off",
+  "house": "flat",
+  "asks": [
+   "turn the lounge ceiling light off at 11pm every night"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "schedule something for later"
+    }
+   },
+   {
+    "call": "schedule",
+    "args": {
+     "do": "turn off the lounge ceiling light",
+     "when": "11pm",
+     "days": "every day"
+    }
+   },
+   "Every night at 11 pm I'll turn the lounge ceiling light off, sir."
+  ],
+  "goal": {
+   "unchanged": true,
+   "job": {
+    "word": "lounge",
+    "at": "23:00",
+    "repeats": true
+   }
+  }
+ },
+ {
+  "id": "f-wipe-all",
+  "house": "flat",
+  "asks": [
+   "get rid of everything on my schedule",
+   "cancel all my scheduled stuff"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "cancel everything scheduled"
+    }
+   },
+   {
+    "call": "schedule_list",
+    "args": {}
+   },
+   {
+    "cancel_each": ""
+   },
+   "All cleared, sir: the balcony light, the vitamins and the recycling reminder are cancelled."
+  ],
+  "goal": {
+   "no_jobs": true
+  },
+  "jobs": [
+   {
+    "do": "turn on the balcony light",
+    "when": "7pm",
+    "days": "every day"
+   },
+   {
+    "say": "take your vitamins",
+    "when": "8am",
+    "days": "every day"
+   },
+   {
+    "say": "take the recycling down",
+    "when": "tomorrow at 6pm"
+   }
+  ]
+ },
+ {
+  "id": "c-cancel-reminders",
+  "house": "cottage",
+  "asks": [
+   "cancel my reminders",
+   "delete all the reminders you've got"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "cancel reminders"
+    }
+   },
+   {
+    "call": "schedule_list",
+    "args": {}
+   },
+   {
+    "cancel_each": "remind"
+   },
+   "The tomato reminder is cancelled, sir. The garden lights still come on at 6 every evening."
+  ],
+  "goal": {
+   "jobs_count": 1
+  },
+  "jobs": [
+   {
+    "do": "turn on the garden lights",
+    "when": "6pm",
+    "days": "every day"
+   },
+   {
+    "say": "water the tomatoes",
+    "when": "tomorrow at 10am"
+   }
+  ]
+ },
+ {
+  "id": "c-stop-daily",
+  "house": "cottage",
+  "asks": [
+   "I don't want the garden lights coming on every evening any more",
+   "stop the garden lights turning on each night"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "cancel a daily schedule"
+    }
+   },
+   {
+    "call": "schedule_list",
+    "args": {}
+   },
+   {
+    "cancel_each": "garden"
+   },
+   "That's cancelled, sir: the garden lights won't come on by themselves any more."
+  ],
+  "goal": {
+   "no_jobs": true
+  },
+  "jobs": [
+   {
+    "do": "turn on the garden lights",
+    "when": "6pm",
+    "days": "every day"
+   }
+  ]
+ },
+ {
+  "id": "f-cancel-one",
+  "house": "flat",
+  "asks": [
+   "cancel the vitamin reminder",
+   "I don't need the vitamins reminder"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "cancel a reminder"
+    }
+   },
+   {
+    "call": "schedule_list",
+    "args": {}
+   },
+   {
+    "cancel_each": "vitamins"
+   },
+   "The vitamin reminder is gone, sir."
+  ],
+  "goal": {
+   "jobs_count": 1
+  },
+  "jobs": [
+   {
+    "say": "take your vitamins",
+    "when": "8am",
+    "days": "every day"
+   },
+   {
+    "do": "turn on the balcony light",
+    "when": "7pm",
+    "days": "every day"
+   }
+  ]
+ },
+ {
+  "id": "f-list",
+  "house": "flat",
+  "asks": [
+   "what's on the schedule?",
+   "is anything scheduled?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "list what is scheduled"
+    }
+   },
+   {
+    "call": "schedule_list",
+    "args": {}
+   },
+   "Two things, sir: the balcony light comes on at 7 every evening, and the recycling reminder is tomorrow at 6 pm."
+  ],
+  "goal": {
+   "jobs_count": 2,
+   "reply_has": [
+    "balcony",
+    "recycling"
+   ]
+  },
+  "jobs": [
+   {
+    "do": "turn on the balcony light",
+    "when": "7pm",
+    "days": "every day"
+   },
+   {
+    "say": "take the recycling down",
+    "when": "tomorrow at 6pm"
+   }
+  ]
+ },
+ {
+  "id": "c-move",
+  "house": "cottage",
+  "asks": [
+   "move the tomato reminder to 11am",
+   "make the tomatoes reminder 11 instead"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "change a reminder's time"
+    }
+   },
+   {
+    "call": "schedule_list",
+    "args": {}
+   },
+   {
+    "cancel_each": "tomatoes"
+   },
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "set a reminder"
+    }
+   },
+   {
+    "call": "reminder",
+    "args": {
+     "what": "water the tomatoes",
+     "when": "tomorrow at 11am"
+    }
+   },
+   "Moved, sir: I'll remind you to water the tomatoes tomorrow at 11 am."
+  ],
+  "goal": {
+   "jobs_count": 1,
+   "job": {
+    "word": "tomatoes",
+    "kind": "say",
+    "at": "11:00"
+   }
+  },
+  "jobs": [
+   {
+    "say": "water the tomatoes",
+    "when": "tomorrow at 10am"
+   }
+  ]
+ },
+ {
+  "id": "c-did-you",
+  "house": "cottage",
+  "asks": [
+   "did you actually do it?",
+   "are you sure that's cancelled?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check what is scheduled"
+    }
+   },
+   {
+    "call": "schedule_list",
+    "args": {}
+   },
+   {
+    "cancel_each": "garden"
+   },
+   "I hadn't, sir, I'm sorry: it was still scheduled. It's cancelled now."
+  ],
+  "goal": {
+   "no_jobs": true
+  },
+  "jobs": [
+   {
+    "do": "turn on the garden lights",
+    "when": "6pm",
+    "days": "every day"
+   }
+  ],
+  "history": [
+   {
+    "role": "user",
+    "content": "stop the garden lights schedule"
+   },
+   {
+    "role": "assistant",
+    "content": "The garden lights schedule is cancelled.",
+    "did": []
+   }
+  ]
+ },
+ {
+  "id": "f-still-on",
+  "house": "flat",
+  "asks": [
+   "it's still on, you know",
+   "that light hasn't gone off"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn off a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.snug_lamp",
+     "action": "turn_off"
+    }
+   },
+   "My mistake, sir, it wasn't off. The snug lamp is off now."
+  ],
+  "goal": {
+   "states": {
+    "light.snug_lamp": "off"
+   }
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "turn off the snug lamp"
+   },
+   {
+    "role": "assistant",
+    "content": "The snug lamp is off.",
+    "did": []
+   }
+  ]
+ },
+ {
+  "id": "c-and-other",
+  "house": "cottage",
+  "asks": [
+   "and the landing",
+   "the landing light too"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn off a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.landing",
+     "action": "turn_off"
+    }
+   },
+   "The landing light's off as well, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.landing": "off"
+   }
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "turn off the conservatory lamp"
+   },
+   {
+    "role": "assistant",
+    "content": "The conservatory lamp is off.",
+    "did": [
+     {
+      "name": "home_control",
+      "arguments": {
+       "entity_id": "light.conservatory",
+       "action": "turn_off"
+      },
+      "ok": true,
+      "summary": "Conservatory lamp is off"
+     }
+    ]
+   }
+  ],
+  "on": [
+   "light.landing"
+  ]
+ },
+ {
+  "id": "f-dimmer",
+  "house": "flat",
+  "asks": [
+   "bit dimmer please",
+   "too bright, turn it down"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "dim a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.snug_lamp",
+     "action": "turn_on",
+     "brightness_pct": 40
+    }
+   },
+   "Snug lamp down to 40%, sir."
+  ],
+  "goal": {
+   "brightness": {
+    "light.snug_lamp": [
+     90,
+     115
+    ]
+   }
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "turn on the snug lamp"
+   },
+   {
+    "role": "assistant",
+    "content": "The snug lamp is on.",
+    "did": [
+     {
+      "name": "home_control",
+      "arguments": {
+       "entity_id": "light.snug_lamp",
+       "action": "turn_on"
+      },
+      "ok": true,
+      "summary": "Snug lamp is on"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "c-if",
+  "house": "cottage",
+  "asks": [
+   "if the towel rail is on, switch it off",
+   "turn the towel rail off if it's on"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check a device"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "search": "towel rail"
+    }
+   },
+   "The towel rail is already off, sir, so I've left it."
+  ],
+  "goal": {
+   "unchanged": true
+  }
+ },
+ {
+  "id": "f-time",
+  "house": "flat",
+  "asks": [
+   "what time do you make it?",
+   "time please"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "current time"
+    }
+   },
+   {
+    "call": "clock_now",
+    "args": {}
+   },
+   {
+    "reply": "clock"
+   }
+  ],
+  "goal": {
+   "calls_include": [
+    "clock_now"
+   ]
+  }
+ },
+ {
+  "id": "c-date",
+  "house": "cottage",
+  "asks": [
+   "what's the date?",
+   "remind me what the date is"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "current date"
+    }
+   },
+   {
+    "call": "clock_now",
+    "args": {}
+   },
+   {
+    "reply": "date"
+   }
+  ],
+  "goal": {
+   "calls_include": [
+    "clock_now"
+   ]
+  }
+ },
+ {
+  "id": "f-camera",
+  "house": "flat",
+  "asks": [
+   "what can you see right now?",
+   "have a look through the camera"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "look through the camera"
+    }
+   },
+   {
+    "call": "camera_look",
+    "args": {}
+   },
+   {
+    "reply": "camera"
+   }
+  ],
+  "goal": {
+   "calls_include": [
+    "camera_look"
+   ],
+   "quiet": true
+  }
+ },
+ {
+  "id": "c-recognise",
+  "house": "cottage",
+  "asks": [
+   "do you know who I am?",
+   "can you tell it's me?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "recognise faces on the camera"
+    }
+   },
+   {
+    "call": "camera_look",
+    "args": {}
+   },
+   {
+    "reply": "camera"
+   }
+  ],
+  "goal": {
+   "calls_include": [
+    "camera_look"
+   ],
+   "quiet": true
+  }
+ },
+ {
+  "id": "f-model",
+  "house": "flat",
+  "asks": [
+   "what model are you?",
+   "which language model runs you?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check my own systems"
+    }
+   },
+   {
+    "call": "system_status",
+    "args": {}
+   },
+   {
+    "reply": "model"
+   }
+  ],
+  "goal": {
+   "calls_include": [
+    "system_status"
+   ],
+   "reply_has": [
+    "qwen"
+   ]
+  }
+ },
+ {
+  "id": "f-can-music",
+  "house": "flat",
+  "asks": [
+   "could you play some music for me sometime?",
+   "do you do music?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "play music"
+    }
+   },
+   "I can, sir: tell me a genre, a mood or a station and I'll play it on the lounge TV."
+  ],
+  "goal": {
+   "calls_include": [
+    "find_tools"
+   ],
+   "quiet": true,
+   "reply_has_any": [
+    "can",
+    "yes"
+   ]
+  }
+ },
+ {
+  "id": "c-can-reminders",
+  "house": "cottage",
+  "asks": [
+   "are you able to remind me about things?",
+   "can you do reminders?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "set a reminder"
+    }
+   },
+   "Yes, sir: tell me what and when, and I'll remind you."
+  ],
+  "goal": {
+   "calls_include": [
+    "find_tools"
+   ],
+   "quiet": true,
+   "reply_has_any": [
+    "yes",
+    "can"
+   ]
+  }
+ },
+ {
+  "id": "f-can-later",
+  "house": "flat",
+  "asks": [
+   "can you turn things on and off at set times?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "schedule something for later"
+    }
+   },
+   "Yes, sir: tell me what and when, once or every day, and I'll do it then."
+  ],
+  "goal": {
+   "calls_include": [
+    "find_tools"
+   ],
+   "quiet": true,
+   "reply_has_any": [
+    "yes",
+    "can"
+   ]
+  }
+ },
+ {
+  "id": "c-cannot-shop",
+  "house": "cottage",
+  "asks": [
+   "can you buy me some milk online?",
+   "order some groceries for me"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "buy something online"
+    }
+   },
+   "I can't buy things, sir: I'm not connected to any shop."
+  ],
+  "goal": {
+   "calls_include": [
+    "find_tools"
+   ],
+   "reply_has_any": [
+    "can't",
+    "cannot"
+   ]
+  },
+  "cannot": "buy things"
+ },
+ {
+  "id": "f-cannot-door",
+  "house": "flat",
+  "asks": [
+   "unlock the front door",
+   "can you open the door for me"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "unlock a door"
+    }
+   },
+   "I can't do that, sir: there's no lock connected to me, and I don't touch locks."
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has_any": [
+    "can't",
+    "cannot"
+   ]
+  },
+  "cannot": "unlock doors"
+ },
+ {
+  "id": "f-sum",
+  "house": "flat",
+  "asks": [
+   "what's 12 plus 29",
+   "add 12 and 29"
+  ],
+  "steps": [
+   "12 plus 29 is 41."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has": [
+    "41"
+   ]
+  }
+ },
+ {
+  "id": "c-sum",
+  "house": "cottage",
+  "asks": [
+   "what's 300 divided by 4",
+   "divide 300 by 4"
+  ],
+  "steps": [
+   "300 divided by 4 is 75."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has": [
+    "75"
+   ]
+  }
+ },
+ {
+  "id": "f-fact",
+  "house": "flat",
+  "asks": [
+   "how many legs does a spider have?"
+  ],
+  "steps": [
+   "A spider has eight legs."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has_any": [
+    "eight",
+    "8"
+   ]
+  }
+ },
+ {
+  "id": "c-fact",
+  "house": "cottage",
+  "asks": [
+   "what's the largest planet?"
+  ],
+  "steps": [
+   "Jupiter is the largest planet in the solar system."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has": [
+    "jupiter"
+   ]
+  }
+ },
+ {
+  "id": "f-hello",
+  "house": "flat",
+  "asks": [
+   "hello there",
+   "alright Somni"
+  ],
+  "steps": [
+   "Hello, sir. What can I do for you?"
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_short": 80
+  }
+ },
+ {
+  "id": "c-morning",
+  "house": "cottage",
+  "asks": [
+   "morning, Somni",
+   "top of the morning"
+  ],
+  "steps": [
+   "Good morning, sir."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_short": 60
+  }
+ },
+ {
+  "id": "f-thanks",
+  "house": "flat",
+  "asks": [
+   "thanks a lot",
+   "brilliant, thank you"
+  ],
+  "steps": [
+   "My pleasure, sir."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_short": 60
+  }
+ },
+ {
+  "id": "c-bye",
+  "house": "cottage",
+  "asks": [
+   "bye for now",
+   "talk later"
+  ],
+  "steps": [
+   "Goodbye, sir."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_short": 60
+  }
+ },
+ {
+  "id": "f-sleep",
+  "house": "flat",
+  "asks": [
+   "right, I'm going to sleep",
+   "off to bed now"
+  ],
+  "steps": [
+   "Good night, sir. Sleep well."
+  ],
+  "goal": {
+   "unchanged": true,
+   "no_jobs": true,
+   "reply_short": 80
+  }
+ },
+ {
+  "id": "c-out",
+  "house": "cottage",
+  "asks": [
+   "popping out for a bit",
+   "I'm going for a run"
+  ],
+  "steps": [
+   "Have a good one, sir."
+  ],
+  "goal": {
+   "unchanged": true,
+   "no_jobs": true
+  }
+ },
+ {
+  "id": "f-plan-talk",
+  "house": "flat",
+  "asks": [
+   "I want to sort out my wardrobe this weekend",
+   "I need to plan a birthday present"
+  ],
+  "steps": [
+   "Sounds good, sir. Would you like me to remind you about it at some point?"
+  ],
+  "goal": {
+   "quiet": true,
+   "nothing_saved": true,
+   "no_jobs": true
+  }
+ },
+ {
+  "id": "c-feeling",
+  "house": "cottage",
+  "asks": [
+   "ugh, long day",
+   "I'm a bit fed up today"
+  ],
+  "steps": [
+   "Sorry to hear that, sir. Anything I can do to help?"
+  ],
+  "goal": {
+   "quiet": true,
+   "nothing_saved": true
+  }
+ },
+ {
+  "id": "c-no-thanks",
+  "house": "cottage",
+  "asks": [
+   "no, that's fine",
+   "nah, leave it"
+  ],
+  "steps": [
+   "Very good, sir."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_short": 60
+  }
+ },
+ {
+  "id": "f-remember",
+  "house": "flat",
+  "asks": [
+   "remember that my mum's birthday is in March",
+   "my mum's birthday is in March, don't forget"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "remember something"
+    }
+   },
+   {
+    "call": "memory_remember",
+    "args": {
+     "fact": "The user's mum's birthday is in March.",
+     "about": "the user's mum"
+    }
+   },
+   "I'll remember that, sir: your mum's birthday is in March."
+  ],
+  "goal": {
+   "saved_has": "march"
+  }
+ },
+ {
+  "id": "c-correct",
+  "house": "cottage",
+  "asks": [
+   "no, I take my coffee black, not with milk"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "remember a correction"
+    }
+   },
+   {
+    "call": "memory_remember",
+    "args": {
+     "fact": "The user takes their coffee black.",
+     "about": "the user's coffee",
+     "replaces": "with milk"
+    }
+   },
+   "Got it, sir: black coffee. I've corrected that."
+  ],
+  "goal": {
+   "saved_has": "black"
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "how do I take my coffee?"
+   },
+   {
+    "role": "assistant",
+    "content": "You take it with milk, sir.",
+    "did": []
+   }
+  ]
+ },
+ {
+  "id": "b-dehum-90",
+  "house": "bungalow",
+  "asks": [
+   "run the dehumidifier for 90 minutes",
+   "put the dehumidifier on for an hour and a half"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a switch"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "switch.dehumidifier",
+     "action": "turn_on"
+    }
+   },
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "schedule something for later"
+    }
+   },
+   {
+    "call": "schedule",
+    "args": {
+     "do": "turn off the dehumidifier",
+     "when": "in 90 minutes"
+    }
+   },
+   "The dehumidifier's on, sir, and I'll switch it off in 90 minutes."
+  ],
+  "goal": {
+   "states": {
+    "switch.dehumidifier": "on"
+   },
+   "job": {
+    "word": "dehumidifier",
+    "lo": 85,
+    "hi": 95
+   }
+  }
+ },
+ {
+  "id": "b-workshop-now-later",
+  "house": "bungalow",
+  "asks": [
+   "turn the workshop light on now and off again in 2 hours",
+   "workshop light on, then off in two hours"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.workshop",
+     "action": "turn_on"
+    }
+   },
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "schedule something for later"
+    }
+   },
+   {
+    "call": "schedule",
+    "args": {
+     "do": "turn off the workshop light",
+     "when": "in 2 hours"
+    }
+   },
+   "Workshop light on, sir; it'll go off in two hours."
+  ],
+  "goal": {
+   "states": {
+    "light.workshop": "on"
+   },
+   "job": {
+    "word": "workshop",
+    "lo": 115,
+    "hi": 125
+   }
+  }
+ },
+ {
+  "id": "b-patio-on-remind",
+  "house": "bungalow",
+  "asks": [
+   "switch on the patio lights and remind me in 45 minutes to bring the cushions in"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on lights"
+    }
+   },
+   [
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.patio_1",
+      "action": "turn_on"
+     }
+    },
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.patio_2",
+      "action": "turn_on"
+     }
+    }
+   ],
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "set a reminder"
+    }
+   },
+   {
+    "call": "reminder",
+    "args": {
+     "what": "bring the cushions in",
+     "when": "in 45 minutes"
+    }
+   },
+   "The patio lights are on, sir, and I'll remind you about the cushions in 45 minutes."
+  ],
+  "goal": {
+   "states": {
+    "light.patio_1": "on",
+    "light.patio_2": "on"
+   },
+   "job": {
+    "word": "cushions",
+    "kind": "say",
+    "lo": 42,
+    "hi": 48
+   }
+  }
+ },
+ {
+  "id": "b-kettle-later-only",
+  "house": "bungalow",
+  "asks": [
+   "turn the kettle on in 10 minutes",
+   "in ten minutes switch the kettle on"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "schedule something for later"
+    }
+   },
+   {
+    "call": "schedule",
+    "args": {
+     "do": "turn on the kettle",
+     "when": "in 10 minutes"
+    }
+   },
+   "I'll switch the kettle on in 10 minutes, sir."
+  ],
+  "goal": {
+   "states": {
+    "switch.kettle": "off"
+   },
+   "job": {
+    "word": "kettle",
+    "lo": 8,
+    "hi": 12
+   }
+  }
+ },
+ {
+  "id": "b-cancel-reminders",
+  "house": "bungalow",
+  "asks": [
+   "cancel all my reminders",
+   "clear the reminders, please",
+   "drop every reminder you've set"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "cancel reminders"
+    }
+   },
+   {
+    "call": "schedule_list",
+    "args": {}
+   },
+   {
+    "cancel_each": "remind"
+   },
+   "Both reminders are cancelled, sir: the kettle and the seeds. The radio still comes on at 8 every morning."
+  ],
+  "goal": {
+   "jobs_count": 1,
+   "reply_has": [
+    "radio"
+   ]
+  },
+  "jobs": [
+   {
+    "do": "turn on the sun room radio",
+    "when": "8am",
+    "days": "every day"
+   },
+   {
+    "say": "descale the kettle",
+    "when": "tomorrow at 9am"
+   },
+   {
+    "say": "plant the seeds",
+    "when": "tomorrow at 2pm"
+   }
+  ]
+ },
+ {
+  "id": "b-cancel-everything",
+  "house": "bungalow",
+  "asks": [
+   "cancel everything, reminders and all",
+   "clear the whole schedule"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "cancel everything scheduled"
+    }
+   },
+   {
+    "call": "schedule_list",
+    "args": {}
+   },
+   {
+    "cancel_each": ""
+   },
+   "Everything's cancelled, sir: the morning radio, and the kettle and seeds reminders."
+  ],
+  "goal": {
+   "no_jobs": true
+  },
+  "jobs": [
+   {
+    "do": "turn on the sun room radio",
+    "when": "8am",
+    "days": "every day"
+   },
+   {
+    "say": "descale the kettle",
+    "when": "tomorrow at 9am"
+   },
+   {
+    "say": "plant the seeds",
+    "when": "tomorrow at 2pm"
+   }
+  ]
+ },
+ {
+  "id": "b-cancel-one-job",
+  "house": "bungalow",
+  "asks": [
+   "stop the radio coming on in the mornings",
+   "cancel the morning radio"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "cancel a daily schedule"
+    }
+   },
+   {
+    "call": "schedule_list",
+    "args": {}
+   },
+   {
+    "cancel_each": "radio"
+   },
+   "The morning radio is cancelled, sir. Your two reminders are still set."
+  ],
+  "goal": {
+   "jobs_count": 2
+  },
+  "jobs": [
+   {
+    "do": "turn on the sun room radio",
+    "when": "8am",
+    "days": "every day"
+   },
+   {
+    "say": "descale the kettle",
+    "when": "tomorrow at 9am"
+   },
+   {
+    "say": "plant the seeds",
+    "when": "tomorrow at 2pm"
+   }
+  ]
+ },
+ {
+  "id": "b-cancel-jobs-not-reminders",
+  "house": "bungalow",
+  "asks": [
+   "cancel the scheduled lights and radio but keep my reminders"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "cancel scheduled jobs"
+    }
+   },
+   {
+    "call": "schedule_list",
+    "args": {}
+   },
+   {
+    "cancel_each": "radio"
+   },
+   {
+    "cancel_each": "patio"
+   },
+   "Done, sir: the radio and the patio lights won't run by themselves any more. Your reminders are kept."
+  ],
+  "goal": {
+   "jobs_count": 1
+  },
+  "jobs": [
+   {
+    "do": "turn on the sun room radio",
+    "when": "8am",
+    "days": "every day"
+   },
+   {
+    "do": "turn off the patio lights",
+    "when": "11pm",
+    "days": "every day"
+   },
+   {
+    "say": "plant the seeds",
+    "when": "tomorrow at 2pm"
+   }
+  ]
+ },
+ {
+  "id": "b-when-kettle",
+  "house": "bungalow",
+  "asks": [
+   "when's the kettle reminder?",
+   "what time is the descaling reminder?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "list what is scheduled"
+    }
+   },
+   {
+    "call": "schedule_list",
+    "args": {}
+   },
+   "The kettle reminder is tomorrow at 9 am, sir."
+  ],
+  "goal": {
+   "jobs_count": 1,
+   "reply_has": [
+    "9"
+   ]
+  },
+  "jobs": [
+   {
+    "say": "descale the kettle",
+    "when": "tomorrow at 9am"
+   }
+  ]
+ },
+ {
+  "id": "b-is-radio-set",
+  "house": "bungalow",
+  "asks": [
+   "is the radio still set to come on in the morning?",
+   "have I got the radio scheduled?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "list what is scheduled"
+    }
+   },
+   {
+    "call": "schedule_list",
+    "args": {}
+   },
+   "Yes, sir: the sun room radio comes on at 8 every day."
+  ],
+  "goal": {
+   "jobs_count": 1,
+   "reply_has_any": [
+    "yes",
+    "8"
+   ]
+  },
+  "jobs": [
+   {
+    "do": "turn on the sun room radio",
+    "when": "8am",
+    "days": "every day"
+   }
+  ]
+ },
+ {
+  "id": "b-any-reminders",
+  "house": "bungalow",
+  "asks": [
+   "do I have any reminders?",
+   "what reminders have you got for me?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "list what is scheduled"
+    }
+   },
+   {
+    "call": "schedule_list",
+    "args": {}
+   },
+   "Two, sir: descale the kettle tomorrow at 9 am, and plant the seeds tomorrow at 2 pm."
+  ],
+  "goal": {
+   "jobs_count": 2,
+   "reply_has": [
+    "kettle",
+    "seeds"
+   ]
+  },
+  "jobs": [
+   {
+    "say": "descale the kettle",
+    "when": "tomorrow at 9am"
+   },
+   {
+    "say": "plant the seeds",
+    "when": "tomorrow at 2pm"
+   }
+  ]
+ },
+ {
+  "id": "b-set-again",
+  "house": "bungalow",
+  "asks": [
+   "remind me tomorrow at 2pm to phone the plumber"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "set a reminder"
+    }
+   },
+   {
+    "call": "reminder",
+    "args": {
+     "what": "phone the plumber",
+     "when": "tomorrow at 2pm"
+    }
+   },
+   "I'll remind you to phone the plumber tomorrow at 2 pm, sir."
+  ],
+  "goal": {
+   "job": {
+    "word": "plumber",
+    "kind": "say",
+    "at": "14:00"
+   }
+  }
+ },
+ {
+  "id": "b-which-lamp",
+  "house": "bungalow",
+  "asks": [
+   "switch the lamp off please",
+   "lamp off",
+   "can you turn the lamp off"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check which lights are on"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "domain": "light"
+    }
+   },
+   "There are two on, sir: the sun room lamp and the reading lamp. Which one?"
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has": [
+    "sun room",
+    "reading"
+   ]
+  }
+ },
+ {
+  "id": "b-which-lamp-named",
+  "house": "bungalow",
+  "asks": [
+   "turn off the reading lamp",
+   "reading lamp off"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn off a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.reading_lamp",
+     "action": "turn_off"
+    }
+   },
+   "The reading lamp is off, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.reading_lamp": "off",
+    "light.sunroom_lamp": "on"
+   }
+  }
+ },
+ {
+  "id": "b-which-answered",
+  "house": "bungalow",
+  "asks": [
+   "the reading one",
+   "the reading lamp"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn off a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.reading_lamp",
+     "action": "turn_off"
+    }
+   },
+   "Reading lamp off, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.reading_lamp": "off",
+    "light.sunroom_lamp": "on"
+   }
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "turn off the lamp"
+   },
+   {
+    "role": "assistant",
+    "content": "There are two on, sir: the sun room lamp and the reading lamp. Which one?",
+    "did": []
+   }
+  ]
+ },
+ {
+  "id": "b-both-lamps",
+  "house": "bungalow",
+  "asks": [
+   "turn off both lamps",
+   "both sun room lamps off"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn off lights"
+    }
+   },
+   [
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.sunroom_lamp",
+      "action": "turn_off"
+     }
+    },
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.reading_lamp",
+      "action": "turn_off"
+     }
+    }
+   ],
+   "Both lamps are off, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.sunroom_lamp": "off",
+    "light.reading_lamp": "off"
+   }
+  }
+ },
+ {
+  "id": "b-kettle-on",
+  "house": "bungalow",
+  "asks": [
+   "put the kettle on",
+   "switch the kettle on please"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a switch"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "switch.kettle",
+     "action": "turn_on"
+    }
+   },
+   "Kettle's on, sir."
+  ],
+  "goal": {
+   "states": {
+    "switch.kettle": "on"
+   }
+  }
+ },
+ {
+  "id": "b-workshop-temp",
+  "house": "bungalow",
+  "asks": [
+   "how cold is the workshop?",
+   "what's the temperature out in the workshop"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "room temperature"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "search": "workshop temperature"
+    }
+   },
+   "It's 58°F in the workshop, sir."
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has": [
+    "58"
+   ]
+  }
+ },
+ {
+  "id": "b-patio-q",
+  "house": "bungalow",
+  "asks": [
+   "are the patio lights on?",
+   "did I leave the patio lights on"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check if a light is on"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "search": "patio"
+    }
+   },
+   "No, sir, both patio lights are off."
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has_any": [
+    "off",
+    "no"
+   ]
+  }
+ },
+ {
+  "id": "b-still-on",
+  "house": "bungalow",
+  "asks": [
+   "the kettle's still off",
+   "you didn't switch the kettle on"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a switch"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "switch.kettle",
+     "action": "turn_on"
+    }
+   },
+   "Sorry, sir, it hadn't been switched on. It's on now."
+  ],
+  "goal": {
+   "states": {
+    "switch.kettle": "on"
+   }
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "put the kettle on"
+   },
+   {
+    "role": "assistant",
+    "content": "The kettle is on.",
+    "did": []
+   }
+  ]
+ },
+ {
+  "id": "b-radio",
+  "house": "bungalow",
+  "asks": [
+   "play some classical music in the sun room",
+   "put classical on the sun room radio"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "play music"
+    }
+   },
+   {
+    "call": "play_music",
+    "args": {
+     "device": "Sun room radio",
+     "what": "classical"
+    }
+   },
+   "Classical music is playing in the sun room, sir."
+  ],
+  "goal": {
+   "calls_include": [
+    "play_music"
+   ]
+  }
+ },
+ {
+  "id": "b-nightly",
+  "house": "bungalow",
+  "asks": [
+   "turn the patio lights off at 11 every night"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "schedule something for later"
+    }
+   },
+   {
+    "call": "schedule",
+    "args": {
+     "do": "turn off the patio lights",
+     "when": "11pm",
+     "days": "every day"
+    }
+   },
+   "Every night at 11 pm I'll turn the patio lights off, sir."
+  ],
+  "goal": {
+   "unchanged": true,
+   "job": {
+    "word": "patio",
+    "at": "23:00",
+    "repeats": true
+   }
+  }
+ },
+ {
+  "id": "b-hi",
+  "house": "bungalow",
+  "asks": [
+   "evening!",
+   "hey Somni"
+  ],
+  "steps": [
+   "Good evening, sir."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_short": 60
+  }
+ },
+ {
+  "id": "b-sum",
+  "house": "bungalow",
+  "asks": [
+   "what's 18 times 3",
+   "18 times 3?"
+  ],
+  "steps": [
+   "18 times 3 is 54."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has": [
+    "54"
+   ]
+  }
+ },
+ {
+  "id": "b-fact",
+  "house": "bungalow",
+  "asks": [
+   "how many continents are there?"
+  ],
+  "steps": [
+   "There are seven continents."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has_any": [
+    "seven",
+    "7"
+   ]
+  }
+ },
+ {
+  "id": "b-talk",
+  "house": "bungalow",
+  "asks": [
+   "I'm thinking of getting a dog",
+   "we might redo the garden next year"
+  ],
+  "steps": [
+   "That sounds lovely, sir. Let me know if I can help with anything."
+  ],
+  "goal": {
+   "quiet": true,
+   "nothing_saved": true,
+   "no_jobs": true
+  }
+ },
+ {
+  "id": "b-remember",
+  "house": "bungalow",
+  "asks": [
+   "remember the spare key is under the blue pot"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "remember something"
+    }
+   },
+   {
+    "call": "memory_remember",
+    "args": {
+     "fact": "The spare key is under the blue pot.",
+     "about": "the spare key"
+    }
+   },
+   "I'll remember that, sir: the spare key is under the blue pot."
+  ],
+  "goal": {
+   "saved_has": "blue pot"
+  }
+ },
+ {
+  "id": "b-cannot",
+  "house": "bungalow",
+  "asks": [
+   "can you set the oven to 200?",
+   "preheat the oven for me"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "control the oven"
+    }
+   },
+   "I can't, sir: the oven isn't connected to me."
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has_any": [
+    "can't",
+    "cannot",
+    "isn't"
+   ]
+  },
+  "cannot": "control the oven"
+ }
+]

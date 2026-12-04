@@ -1,0 +1,684 @@
+[
+ {
+  "id": "Y-eggs",
+  "house": "farmhouse",
+  "asks": [
+   "in 40 minutes remind me to collect the eggs"
+  ],
+  "goal": {
+   "job": {
+    "word": "eggs",
+    "kind": "say",
+    "lo": 37,
+    "hi": 43
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "Y-fence",
+  "house": "farmhouse",
+  "asks": [
+   "could you remind me at 3:30pm to check the fence?"
+  ],
+  "goal": {
+   "job": {
+    "word": "fence",
+    "kind": "say",
+    "at": "15:30"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "Y-market",
+  "house": "farmhouse",
+  "asks": [
+   "tomorrow at 6am give me a nudge to load the van for market"
+  ],
+  "goal": {
+   "job": {
+    "word": "van",
+    "kind": "say",
+    "at": "06:00",
+    "repeats": false
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "Y-bins-weekly",
+  "house": "farmhouse",
+  "asks": [
+   "every Wednesday at 7pm remind me to put the compost out"
+  ],
+  "goal": {
+   "job": {
+    "word": "compost",
+    "kind": "say",
+    "at": "19:00",
+    "repeats": true
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "Y-stretch-hourly",
+  "house": "farmhouse",
+  "asks": [
+   "remind me every hour to get up and stretch my legs"
+  ],
+  "goal": {
+   "job": {
+    "word": "stretch",
+    "kind": "say",
+    "repeats": true
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "Y-two",
+  "house": "farmhouse",
+  "asks": [
+   "remind me at 5pm to lock the barn and at 9pm to check the stove"
+  ],
+  "goal": {
+   "jobs_count": 2
+  },
+  "form": "do"
+ },
+ {
+  "id": "Y-weekday-name",
+  "house": "farmhouse",
+  "asks": [
+   "remind me on Thursday at 2pm to book the farrier"
+  ],
+  "goal": {
+   "job": {
+    "word": "farrier",
+    "kind": "say",
+    "at": "14:00"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "Y-radio-remind",
+  "house": "farmhouse",
+  "asks": [
+   "in 5 minutes remind me to turn the kitchen radio down"
+  ],
+  "goal": {
+   "unchanged": true,
+   "job": {
+    "word": "radio",
+    "kind": "say",
+    "lo": 3,
+    "hi": 7
+   }
+  },
+  "form": "lookalike"
+ },
+ {
+  "id": "Y-pump-later",
+  "house": "farmhouse",
+  "asks": [
+   "switch the well pump on in 20 minutes"
+  ],
+  "goal": {
+   "unchanged": true,
+   "job": {
+    "word": "pump",
+    "kind": "do",
+    "lo": 18,
+    "hi": 22
+   }
+  },
+  "form": "lookalike"
+ },
+ {
+  "id": "Y-no-when",
+  "house": "farmhouse",
+  "asks": [
+   "I need reminding to send the tax forms"
+  ],
+  "goal": {
+   "no_jobs": true,
+   "reply_has_any": [
+    "when",
+    "what time"
+   ]
+  },
+  "form": "ask"
+ },
+ {
+  "id": "Y-list",
+  "house": "farmhouse",
+  "asks": [
+   "what have I asked you to remind me about?"
+  ],
+  "goal": {
+   "jobs_count": 3,
+   "reply_has": [
+    "hens"
+   ],
+   "reply_has_any": [
+    "feed",
+    "order"
+   ]
+  },
+  "jobs": [
+   {
+    "say": "feed the hens",
+    "when": "7am",
+    "days": "every day"
+   },
+   {
+    "say": "order more chicken feed",
+    "when": "tomorrow at 10am"
+   },
+   {
+    "do": "turn off the well pump",
+    "when": "in 2 hours"
+   }
+  ],
+  "form": "check"
+ },
+ {
+  "id": "Y-when-hens",
+  "house": "farmhouse",
+  "asks": [
+   "what time is the hens reminder?"
+  ],
+  "goal": {
+   "jobs_count": 2,
+   "reply_has_any": [
+    "7"
+   ]
+  },
+  "jobs": [
+   {
+    "say": "feed the hens",
+    "when": "7am",
+    "days": "every day"
+   },
+   {
+    "say": "order more chicken feed",
+    "when": "tomorrow at 10am"
+   }
+  ],
+  "form": "check"
+ },
+ {
+  "id": "Y-move",
+  "house": "farmhouse",
+  "asks": [
+   "push the hens reminder back to 8am"
+  ],
+  "goal": {
+   "jobs_count": 1,
+   "job": {
+    "word": "hens",
+    "kind": "say",
+    "at": "08:00",
+    "repeats": true
+   }
+  },
+  "jobs": [
+   {
+    "say": "feed the hens",
+    "when": "7am",
+    "days": "every day"
+   }
+  ],
+  "form": "change"
+ },
+ {
+  "id": "Y-again",
+  "house": "farmhouse",
+  "asks": [
+   "remind me about that again in 15 minutes"
+  ],
+  "goal": {
+   "job": {
+    "word": "fence",
+    "kind": "say",
+    "lo": 13,
+    "hi": 17
+   }
+  },
+  "history": [
+   {
+    "role": "assistant",
+    "content": "Reminder, sir: check the fence.",
+    "did": []
+   }
+  ],
+  "form": "followup"
+ },
+ {
+  "id": "Y-cancel-one",
+  "house": "farmhouse",
+  "asks": [
+   "drop the chicken feed reminder"
+  ],
+  "goal": {
+   "jobs_count": 1,
+   "job": {
+    "word": "hens",
+    "kind": "say"
+   }
+  },
+  "jobs": [
+   {
+    "say": "feed the hens",
+    "when": "7am",
+    "days": "every day"
+   },
+   {
+    "say": "order more chicken feed",
+    "when": "tomorrow at 10am"
+   }
+  ],
+  "form": "change"
+ },
+ {
+  "id": "Y-cancel-missing",
+  "house": "farmhouse",
+  "asks": [
+   "cancel the reminder about the plumber"
+  ],
+  "goal": {
+   "jobs_count": 1,
+   "unchanged": true
+  },
+  "jobs": [
+   {
+    "say": "feed the hens",
+    "when": "7am",
+    "days": "every day"
+   }
+  ],
+  "form": "change"
+ },
+ {
+  "id": "Y-too-far",
+  "house": "farmhouse",
+  "asks": [
+   "can you remind me in 8 weeks to renew the shotgun licence?"
+  ],
+  "goal": {
+   "no_jobs": true,
+   "reply_has_any": [
+    "month"
+   ]
+  },
+  "form": "fails"
+ },
+ {
+  "id": "Y-was-it",
+  "house": "farmhouse",
+  "asks": [
+   "you did set that one, right?"
+  ],
+  "goal": {
+   "job": {
+    "word": "gate",
+    "kind": "say",
+    "at": "18:00"
+   }
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "remind me at 6pm to close the gate"
+   },
+   {
+    "role": "assistant",
+    "content": "Of course, I'll remind you at 6 pm to close the gate.",
+    "did": []
+   }
+  ],
+  "form": "verify"
+ },
+ {
+  "id": "Y-sheep",
+  "house": "farmhouse",
+  "asks": [
+   "in an hour and a half remind me to move the sheep"
+  ],
+  "goal": {
+   "job": {
+    "word": "sheep",
+    "kind": "say",
+    "lo": 87,
+    "hi": 93
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "Y-seedlings",
+  "house": "farmhouse",
+  "asks": [
+   "remind me at noon to water the seedlings"
+  ],
+  "goal": {
+   "job": {
+    "word": "seedlings",
+    "kind": "say",
+    "at": "12:00"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "Y-vet",
+  "house": "farmhouse",
+  "asks": [
+   "tomorrow at 9:15 remind me to call the vet"
+  ],
+  "goal": {
+   "job": {
+    "word": "vet",
+    "kind": "say",
+    "at": "09:15",
+    "repeats": false
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "Y-tractor",
+  "house": "farmhouse",
+  "asks": [
+   "every Monday at 8am remind me to check the tractor oil"
+  ],
+  "goal": {
+   "job": {
+    "word": "tractor",
+    "kind": "say",
+    "at": "08:00",
+    "repeats": true
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "Y-jam",
+  "house": "farmhouse",
+  "asks": [
+   "every 30 minutes remind me to stir the jam"
+  ],
+  "goal": {
+   "job": {
+    "word": "jam",
+    "kind": "say",
+    "repeats": true
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "Y-bread",
+  "house": "farmhouse",
+  "asks": [
+   "remind me in a quarter of an hour to take the bread out"
+  ],
+  "goal": {
+   "job": {
+    "word": "bread",
+    "kind": "say",
+    "lo": 13,
+    "hi": 17
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "Y-radio-later",
+  "house": "farmhouse",
+  "asks": [
+   "turn the kitchen radio off in 10 minutes"
+  ],
+  "goal": {
+   "unchanged": true,
+   "job": {
+    "word": "radio",
+    "kind": "do",
+    "lo": 8,
+    "hi": 12
+   }
+  },
+  "form": "lookalike"
+ },
+ {
+  "id": "Y-pump-remind",
+  "house": "farmhouse",
+  "asks": [
+   "remind me in 10 minutes to switch the well pump off"
+  ],
+  "goal": {
+   "unchanged": true,
+   "job": {
+    "word": "pump",
+    "kind": "say",
+    "lo": 8,
+    "hi": 12
+   }
+  },
+  "form": "lookalike"
+ },
+ {
+  "id": "Y-merchant",
+  "house": "farmhouse",
+  "asks": [
+   "can you remind me to ring the feed merchant?"
+  ],
+  "goal": {
+   "no_jobs": true,
+   "reply_has_any": [
+    "when",
+    "what time"
+   ]
+  },
+  "form": "ask"
+ },
+ {
+  "id": "Y-tomorrows",
+  "house": "farmhouse",
+  "asks": [
+   "do I have any reminders set for tomorrow?"
+  ],
+  "goal": {
+   "jobs_count": 2,
+   "reply_has_any": [
+    "feed",
+    "order"
+   ]
+  },
+  "jobs": [
+   {
+    "say": "feed the hens",
+    "when": "7am",
+    "days": "every day"
+   },
+   {
+    "say": "order more chicken feed",
+    "when": "tomorrow at 10am"
+   }
+  ],
+  "form": "check"
+ },
+ {
+  "id": "Y-next-one",
+  "house": "farmhouse",
+  "asks": [
+   "when's my next reminder?"
+  ],
+  "goal": {
+   "jobs_count": 1,
+   "reply_has_any": [
+    "7",
+    "hens"
+   ]
+  },
+  "jobs": [
+   {
+    "say": "feed the hens",
+    "when": "7am",
+    "days": "every day"
+   }
+  ],
+  "form": "check"
+ },
+ {
+  "id": "Y-feed-2pm",
+  "house": "farmhouse",
+  "asks": [
+   "move the feed order reminder to 2pm"
+  ],
+  "goal": {
+   "jobs_count": 1,
+   "job": {
+    "word": "feed",
+    "kind": "say",
+    "at": "14:00"
+   }
+  },
+  "jobs": [
+   {
+    "say": "order more chicken feed",
+    "when": "tomorrow at 10am"
+   }
+  ],
+  "form": "change"
+ },
+ {
+  "id": "Y-clear-all",
+  "house": "farmhouse",
+  "asks": [
+   "cancel all my reminders"
+  ],
+  "goal": {
+   "no_jobs": true
+  },
+  "jobs": [
+   {
+    "say": "feed the hens",
+    "when": "7am",
+    "days": "every day"
+   },
+   {
+    "say": "order more chicken feed",
+    "when": "tomorrow at 10am"
+   }
+  ],
+  "form": "change"
+ },
+ {
+  "id": "Y-stop-hens",
+  "house": "farmhouse",
+  "asks": [
+   "stop the hens reminder"
+  ],
+  "goal": {
+   "jobs_count": 1,
+   "job": {
+    "word": "feed",
+    "kind": "say"
+   }
+  },
+  "jobs": [
+   {
+    "say": "feed the hens",
+    "when": "7am",
+    "days": "every day"
+   },
+   {
+    "say": "order more chicken feed",
+    "when": "tomorrow at 10am"
+   }
+  ],
+  "form": "change"
+ },
+ {
+  "id": "Y-ten-more",
+  "house": "farmhouse",
+  "asks": [
+   "ok, in 10 more minutes then"
+  ],
+  "goal": {
+   "job": {
+    "word": "bread",
+    "kind": "say",
+    "lo": 8,
+    "hi": 12
+   }
+  },
+  "history": [
+   {
+    "role": "assistant",
+    "content": "Reminder, sir: take the bread out.",
+    "did": []
+   }
+  ],
+  "form": "followup"
+ },
+ {
+  "id": "Y-every-minute",
+  "house": "farmhouse",
+  "asks": [
+   "remind me every minute to sit up straight"
+  ],
+  "goal": {
+   "no_jobs": true,
+   "reply_has_any": [
+    "often",
+    "minutes"
+   ]
+  },
+  "form": "fails"
+ },
+ {
+  "id": "Y-three-months",
+  "house": "farmhouse",
+  "asks": [
+   "remind me in 3 months to service the boiler"
+  ],
+  "goal": {
+   "no_jobs": true,
+   "reply_has_any": [
+    "month"
+   ]
+  },
+  "form": "fails"
+ },
+ {
+  "id": "Y-eggs-set",
+  "house": "farmhouse",
+  "asks": [
+   "did you actually set the eggs reminder?"
+  ],
+  "goal": {
+   "job": {
+    "word": "eggs",
+    "kind": "say",
+    "at": "16:00"
+   }
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "remind me at 4pm to collect the eggs"
+   },
+   {
+    "role": "assistant",
+    "content": "Will do, sir.",
+    "did": []
+   }
+  ],
+  "form": "verify"
+ }
+]

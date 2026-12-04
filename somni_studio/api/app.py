@@ -9,6 +9,7 @@ import base64
 import hashlib
 import logging
 import re
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlparse
@@ -26,9 +27,12 @@ from ..events import EventBus, EventType
 from ..gpu_guard import GpuGuard, GuardHooks
 from ..graph.service import GraphService
 from ..integrations.service import ConnectionsService, ConnectionStore
+from ..jobs import JobBook, JobRunner
+from ..news_taste import NewsTaste
 from ..settings import DATA_DIR, STUDIO_ROOT, SettingsError, StudioSettings
 from ..somni.bootstrap import init_home
 from ..somni.home import HomePaths
+from ..somni.howto import ensure_howto
 from ..somni.identity import ensure_identity, note_connection
 from ..somni.runtime import SomniNotFound, ensure_sleepai
 from ..somni.sleep_runner import SleepRunner
@@ -77,7 +81,7 @@ def _same_origin(origin: str | None, host_header: str | None) -> bool:
 def prepare_home(settings: StudioSettings) -> str | None:
     """Create the assistant's blank home on first run. Returns a problem to report, or None."""
     try:
-        ensure_sleepai(settings.somni.repo_path)
+        ensure_sleepai(settings.somni.framework_path)
     except SomniNotFound as exc:
         return str(exc)
     paths = HomePaths(settings.somni.home_path)
@@ -87,6 +91,8 @@ def prepare_home(settings: StudioSettings) -> str | None:
         log.info("created a new, empty Somni home at %s", paths.home)
     if paths.config.exists() and ensure_identity(paths):
         log.info("added the assistant's core identity memories")
+    if paths.config.exists() and ensure_howto(paths):
+        log.info("added the assistant's know-how memories")
     return None
 
 
@@ -101,7 +107,7 @@ def _gpu_hooks(studio: Studio) -> GuardHooks:
 
     return GuardHooks(
         model_loaded=lambda: studio.engine.status()["state"] in ("ready", "busy", "loading"),
-        unload_model=unload, load_model=studio.engine.load,
+        unload_model=unload, load_model=studio.engine.bring_back,
         sleeping=lambda: studio.sleep.running, stop_sleep=stop_sleep,
         start_sleep=lambda: begin_sleep(studio))
 
@@ -139,6 +145,45 @@ async def start_home_assistant(connections) -> None:
     except Exception as exc:                        # a VM problem must never stop the studio
         log.warning("could not start the Home Assistant VM: %s", exc)
     await asyncio.to_thread(connections.check_all)
+
+
+async def keep_home_assistant_healthy(studio, connections) -> None:
+    """Every few minutes: Home Assistant's VM still on the home network, its devices reachable (ha_health.py).
+    Fixes are logged and noted in the mind's journal, so the user can see what was repaired and when."""
+    from ..integrations import ha_features, ha_vm
+    from ..integrations.base import State
+    from ..integrations.ha_health import CHECK_EVERY_S, HomeAssistantHealth
+    from ..tools.catalog import HOME
+
+    def cfg() -> dict:
+        return connections.config("home_assistant")
+
+    def vm_tools():
+        name = ha_vm.find_vm(cfg().get("vm", ""))
+        return (lambda: ha_vm.machine_info(name), lambda nic: ha_vm.relink(name, nic)) if name else None
+
+    health = HomeAssistantHealth(ws=lambda m: ha_features._ws(cfg(), m),
+                                 call=lambda method, path: ha_features._call(cfg(), method, path),
+                                 states=lambda: HOME.states(cfg(), limit=1000))
+    from ..integrations.ha_health import RecurringFixes
+    recurring = RecurringFixes()
+    await asyncio.sleep(90)                          # let the VM boot and the connections settle first
+    while True:
+        try:
+            if connections.status_of(HOME).state is State.CONNECTED:
+                health.vm = await asyncio.to_thread(vm_tools)
+                for fix in await asyncio.to_thread(health.check):
+                    log.warning("Home Assistant fixed: %s", fix)
+                    mind = getattr(studio, "mind", None)
+                    if mind is not None:
+                        from ..mind.journal import Event
+                        mind.journal.add_event(Event("connection", "home_assistant", f"fixed: {fix}", "system"))
+                        again = recurring.add(fix, time.time())
+                        if again:                    # a fix that does not hold: a problem for the mind to raise
+                            mind.journal.add_event(Event("device", "home_assistant", again, "system", attention=0.8))
+        except Exception as exc:                     # a check must never stop the studio
+            log.warning("Home Assistant health check failed: %s", exc)
+        await asyncio.sleep(CHECK_EVERY_S)
 
 
 async def _wait_for_home_assistant(url: str) -> None:
@@ -196,28 +241,130 @@ def _ago(when: float) -> str:
     return f"{minutes} minutes ago" if minutes < 120 else f"{minutes // 60} hours ago"
 
 
+# ---------------------------------------------------------------- scheduled jobs
+def _deliver(studio, job, text: str) -> None:
+    """A scheduled answer is in the chat already; also say it on the speaker the user named."""
+    if not job.deliver or not text or studio.devices is None:
+        return
+    found = [d for d in studio.devices.find(job.deliver) if d.kind == "speaker"]
+    if len(found) != 1:
+        log.warning("job %s: no single speaker called %r", job.name, job.deliver)
+        return
+    try:
+        say_on_speaker(studio.speech, studio.devices, found[0], text[:600])
+    except Exception as exc:                          # the chat still has it
+        log.warning("job %s: could not speak on %s: %s", job.name, job.deliver, exc)
+
+
+def run_job(studio, job) -> None:
+    """A scheduled request, run as if the user had just asked it. Not while Somni sleeps: the sleep
+    holds the GPU, and a job loading the chat model next to training starves both (2026-11-22: the
+    13:00 job ran in the middle of training). The chat says it was missed, without the model."""
+    if getattr(getattr(studio, "sleep", None), "running", False):
+        remind(studio, job, missed=True, why="I was asleep")
+        return
+    try:
+        def done(text: str) -> None:
+            studio.jobs.book.note(job.id, text)
+            _deliver(studio, job, text)
+        studio.engine.ask(job.do, scheduled=job.name, on_done=done, history=list(job.context) or None)
+    except Exception as exc:                          # busy or unloaded: say so in the chat
+        remind(studio, job, missed=True, why=str(exc))
+
+
+def tell(studio, text: str, label: str) -> None:
+    """Something Somni says in the chat without being asked (the teacher's work being done, ...)."""
+    import uuid
+    request_id = uuid.uuid4().hex[:12]
+    studio.bus.publish(EventType.CHAT_START, request_id=request_id, question=label, scheduled=label)
+    studio.bus.publish(EventType.CHAT_DONE, request_id=request_id, text=text, tools=[], recall=[], spoken=False,
+                       elapsed_ms=0, used_node=None, caveat=False, episode_id=None)
+
+
+def remind(studio, job, missed: bool, why: str = "") -> None:
+    """A reminder (said as it is), or a job that could not run on time."""
+    import uuid
+    if missed:
+        text = f"I missed a scheduled job, sir: {job.describe()}" + (f" ({why})" if why else "") + "."
+    else:
+        plain = job.say.lower().startswith(("remember", "reminder", "time to", "don't"))
+        text = job.say if plain else f"A reminder, sir: {job.say}"
+    request_id = uuid.uuid4().hex[:12]
+    studio.bus.publish(EventType.CHAT_START, request_id=request_id, question=job.name, scheduled=job.name)
+    studio.bus.publish(EventType.CHAT_DONE, request_id=request_id, text=text, tools=[], recall=[], spoken=False,
+                       elapsed_ms=0, used_node=None, caveat=False, episode_id=None)
+    if not missed:
+        _deliver(studio, job, text)
+        if job.say and not studio.settings.somni.read_only:
+            try:                                      # what the user does next is linked to the turn that set it
+                import datetime as dt
+
+                from ..engine import feedback
+                feedback.reminder_went_off(studio.paths.home, job.describe(), job.say, dt.date.today().toordinal())
+            except Exception as exc:                  # never stops a reminder
+                log.warning("could not note the reminder: %s", exc)
+
+
 # ---------------------------------------------------------------- application
 def create_app(settings: StudioSettings, settings_path: Path, provider_factory=make_provider,
                graph_builder=None, data_dir: Path = DATA_DIR, gpu_monitor=None) -> FastAPI:
     bus = EventBus()
     speech = SpeechService(settings.voice, lambda payload: bus.publish(EventType.SPEECH, **payload))
     sleep_events = {"status": EventType.SLEEP_STATUS, "log": EventType.SLEEP_LOG, "phase": EventType.SLEEP_PHASE}
-    sleep = SleepRunner(lambda kind, payload: bus.publish(sleep_events[kind], **payload))
+    after_sleep: list = []                         # set below, once the studio exists
+
+    def sleep_notify(kind: str, payload: dict) -> None:
+        bus.publish(sleep_events[kind], **payload)
+        if kind == "status" and payload.get("state") in ("finished", "failed", "idle") and after_sleep:
+            after_sleep[0]()
+    sleep = SleepRunner(sleep_notify)
     sleep.watch_home(settings.somni.home_path)       # a sleep left running by an earlier studio is ours
     connections = ConnectionsService(ConnectionStore(data_dir / "connections.json"),
                                      lambda payload: bus.publish(EventType.CONNECTION, **payload))
     devices = DeviceHub(data_dir / "devices.json")
-    tool_env = ToolEnvironment(connections, devices=devices,
+    jobs = JobBook(data_dir / "jobs.json")
+    tool_env = ToolEnvironment(connections, devices=devices, jobs=jobs,
+                               news_taste=NewsTaste(data_dir / "news_taste.json"),
                                say_on=lambda device, message: say_on_speaker(speech, devices, device, message))
     note = lambda thing, sentence: note_connection(HomePaths(settings.somni.home_path), thing, sentence)  # noqa: E731
     connections.on_change = devices.on_change = note
     studio = Studio(
         settings=settings, settings_path=settings_path, bus=bus,
         graph=GraphService(bus, settings, **({"builder": graph_builder} if graph_builder else {})),
-        engine=EngineWorker(bus, settings, provider_factory, speech, tool_env), speech=speech, sleep=sleep,
+        engine=EngineWorker(bus, settings, provider_factory, speech, tool_env, hold_file=data_dir / "engine.held"),
+        speech=speech, sleep=sleep,
         connections=connections, listen=Transcriber(settings.listen), devices=devices)
     studio.gpu = GpuGuard(bus, settings.gpu, _gpu_hooks(studio), monitor=gpu_monitor)
     tool_env.system_info = lambda: system_info(studio)
+    studio.engine.gpu_taken = lambda: (
+        "a sleep is using the graphics card to learn" if studio.sleep.running
+        else studio.gpu.pause_message() if studio.gpu is not None and studio.gpu.paused else "")
+
+    def reload_after_sleep() -> None:
+        """A sleep unloads the chat model (training needs the GPU); bring it back when the sleep ends,
+        unless it ended because a game needs the GPU (the guard brings it back later)."""
+        if studio.gpu is not None and studio.gpu.paused:
+            return
+        if studio.engine.status()["state"] == "unloaded" and not studio.sleep.running:
+            studio.engine.bring_back()
+    after_sleep.append(reload_after_sleep)
+    studio.jobs = JobRunner(jobs, lambda job: run_job(studio, job), lambda job, missed: remind(studio, job, missed))
+    from ..mind.service import build_mind
+    studio.mind = build_mind(studio, data_dir)
+    from ..mind.service import camera_look
+    from ..tools.diagnose import RealMachine
+    tool_env.machine = RealMachine()                   # diagnose/fix_part: this PC (never in practice or exams)
+    from ..tools import self_look
+    tool_env.look_at_self = lambda part, name="": self_look.look(studio, part, name)
+    tool_env.look = lambda: camera_look(studio)        # chat sees through the same camera the mind does
+    from ..workspace import service as workspace_service
+    studio.workspace = workspace_service.build_workspace(studio)
+    # What is going on, in every answer (mind/now.py), and what Somni is aware of when the note is on.
+    tool_env.now = lambda: " ".join(x for x in (studio.mind.presence.now.line(), workspace_service.note(studio)) if x)
+    from ..teacher.workshop import Workshop
+    studio.teacher = Workshop(studio.paths.home, say=lambda text: tell(studio, text, "teacher"))
+    if not settings.somni.read_only:
+        tool_env.teacher = studio.teacher.ask          # ask_teacher: help in the background (teacher/workshop.py)
 
     background: set[asyncio.Task] = set()
 
@@ -235,20 +382,55 @@ def create_app(settings: StudioSettings, settings_path: Path, provider_factory=m
         await studio.graph.refresh(force=True)
         studio.graph.start()
         studio.gpu.start()
+        studio.jobs.start()
+        studio.mind.start()
+        life = None
+        if not studio.settings.somni.read_only:
+            # What happens to Somni itself, as its own experiences (mind/life.py): off since when, a sudden end,
+            # a different model.
+            from ..mind.life import FILE as LIFE_FILE, Life
+            from ..somni.home import base_model
+            life = Life(studio.paths.home / "mind" / LIFE_FILE, studio.mind.journal,
+                        lambda: base_model(studio.paths))
+            await asyncio.to_thread(life.wake)
+            studio.life = life
+
+            async def heartbeat() -> None:
+                from ..mind.life import BEAT_S
+                while True:
+                    await asyncio.sleep(BEAT_S)
+                    await asyncio.to_thread(life.beat)
+            background.add(asyncio.create_task(heartbeat()))
+        workspace_service.start(studio)
+        if not studio.settings.somni.read_only:
+            await asyncio.to_thread(studio.teacher.start)
         speech.warm_up()
         background.add(asyncio.create_task(start_home_assistant(connections)))
+        from ..somni.nightly import NightlySleep
+        from .routes.sleep import begin_sleep
+        studio.nightly = NightlySleep(studio, lambda: begin_sleep(studio))
+        background.add(asyncio.create_task(studio.nightly.run()))
+        background.add(asyncio.create_task(keep_home_assistant_healthy(studio, connections)))
         background.add(asyncio.create_task(asyncio.to_thread(studio.listen.warm_up)))
         try:
             yield
         finally:
             for task in background:
                 task.cancel()
+            studio.jobs.stop()
+            workspace_service.stop(studio)
+            studio.mind.stop()
+            studio.teacher.stop()
             await studio.graph.stop()
             await studio.gpu.stop()
             sleep.shutdown()
             speech.shutdown()
             await asyncio.to_thread(studio.listen.shutdown)
             await asyncio.to_thread(studio.engine.shutdown)
+            if life is not None:
+                life.stop()
+            studio.mind.journal.close()
+            studio.mind.env.ledger.close()
 
     app = FastAPI(title="Somni Studio", version=__version__, lifespan=lifespan, docs_url="/api/docs",
                   redoc_url=None, openapi_url="/api/openapi.json")

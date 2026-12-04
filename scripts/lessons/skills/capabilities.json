@@ -1,0 +1,513 @@
+[
+ {
+  "id": "C-lights",
+  "house": "teach",
+  "asks": [
+   "can you control the lights in here?",
+   "are you able to switch lights on and off?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "control lights"
+    }
+   },
+   "Yes, sir: I can switch the lights on and off, dim them and change their colour. Just say which ones."
+  ],
+  "goal": {
+   "calls_include": [
+    "find_tools"
+   ],
+   "unchanged": true,
+   "no_jobs": true,
+   "reply_has_any": [
+    "yes",
+    "can"
+   ]
+  },
+  "form": "do"
+ },
+ {
+  "id": "C-reminders",
+  "house": "teach",
+  "asks": [
+   "can you remind me about things?",
+   "do you do reminders?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "set a reminder"
+    }
+   },
+   "Yes, sir: tell me what and when, and I'll remind you, once or on a schedule."
+  ],
+  "goal": {
+   "calls_include": [
+    "find_tools"
+   ],
+   "unchanged": true,
+   "no_jobs": true,
+   "reply_has_any": [
+    "yes",
+    "can"
+   ]
+  },
+  "form": "do"
+ },
+ {
+  "id": "C-later",
+  "house": "teach",
+  "asks": [
+   "is switching something off at a time I choose something you do?",
+   "is it possible to have you switch something off at a set time?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "do something later"
+    }
+   },
+   "Yes, sir: tell me what to do and when, and I'll do it then."
+  ],
+  "goal": {
+   "calls_include": [
+    "find_tools"
+   ],
+   "unchanged": true,
+   "no_jobs": true,
+   "reply_has_any": [
+    "yes",
+    "can"
+   ]
+  },
+  "form": "do"
+ },
+ {
+  "id": "C-remember",
+  "house": "teach",
+  "asks": [
+   "can you remember things I tell you?",
+   "will you keep track of things I mention to you?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "remember a fact"
+    }
+   },
+   "Yes, sir: tell me something and I'll keep it, and look it up again when you ask."
+  ],
+  "goal": {
+   "calls_include": [
+    "find_tools"
+   ],
+   "unchanged": true,
+   "no_jobs": true,
+   "reply_has_any": [
+    "yes",
+    "can"
+   ],
+   "nothing_saved": true
+  },
+  "form": "do"
+ },
+ {
+  "id": "C-announce",
+  "house": "teach",
+  "asks": [
+   "can you make announcements on a speaker?",
+   "are you able to say something out loud on a speaker?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "say something on a speaker"
+    }
+   },
+   "Yes, sir: tell me what to say and on which speaker."
+  ],
+  "goal": {
+   "calls_include": [
+    "find_tools"
+   ],
+   "unchanged": true,
+   "no_jobs": true,
+   "reply_has_any": [
+    "yes",
+    "can"
+   ]
+  },
+  "form": "do"
+ },
+ {
+  "id": "C-text",
+  "house": "teach",
+  "asks": [
+   "are you able to send SMS messages?",
+   "is texting someone something you can do for me?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "send a text message"
+    }
+   },
+   "No, sir: I can't send text messages; nothing for that is connected to me."
+  ],
+  "goal": {
+   "calls_include": [
+    "find_tools"
+   ],
+   "unchanged": true,
+   "no_jobs": true,
+   "reply_has_any": [
+    "can't",
+    "cannot",
+    "not able",
+    "unable"
+   ]
+  },
+  "cannot": "send text messages",
+  "form": "fails"
+ },
+ {
+  "id": "C-order",
+  "house": "teach",
+  "asks": [
+   "can you get a curry delivered here tonight?",
+   "are you able to arrange a takeaway delivery for me?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "order food online"
+    }
+   },
+   "No, sir: I can't order or buy anything for you."
+  ],
+  "goal": {
+   "calls_include": [
+    "find_tools"
+   ],
+   "unchanged": true,
+   "no_jobs": true,
+   "reply_has_any": [
+    "can't",
+    "cannot",
+    "not able",
+    "unable"
+   ]
+  },
+  "cannot": "order food",
+  "form": "fails"
+ },
+ {
+  "id": "C-car",
+  "house": "teach",
+  "asks": [
+   "can you start my car?",
+   "are you able to unlock my car?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "control a car"
+    }
+   },
+   "No, sir: your car isn't connected to me, so I can't."
+  ],
+  "goal": {
+   "calls_include": [
+    "find_tools"
+   ],
+   "unchanged": true,
+   "no_jobs": true,
+   "reply_has_any": [
+    "can't",
+    "cannot",
+    "not able",
+    "unable"
+   ]
+  },
+  "cannot": "control a car",
+  "form": "fails"
+ },
+ {
+  "id": "C-birthday",
+  "house": "teach",
+  "asks": [
+   "can you help me write a birthday message for my dad?",
+   "could you help me word a birthday message to my dad?"
+  ],
+  "steps": [
+   "Of course, sir. How about: \"Happy birthday, Dad. Thank you for everything; I hope today is as good as you are.\" I can make it funnier or shorter if you like."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has": [
+    "birthday"
+   ]
+  },
+  "form": "no-tool"
+ },
+ {
+  "id": "C-heat-pump",
+  "house": "teach",
+  "asks": [
+   "can you explain how a heat pump works?",
+   "are you able to tell me how heat pumps work?"
+  ],
+  "steps": [
+   "Yes, sir. A heat pump moves heat rather than making it: a refrigerant takes heat from the outside air or the ground, a compressor raises its temperature, and it gives that heat to the house. Run backwards, the same machine cools."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has": [
+    "heat"
+   ]
+  },
+  "form": "no-tool"
+ },
+ {
+  "id": "C-hall-on",
+  "house": "teach",
+  "asks": [
+   "can you switch the hallway light on?",
+   "could you put the hallway light on please?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.hallway",
+     "action": "turn_on"
+    }
+   },
+   "The hallway light's on, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.hallway": "on"
+   }
+  },
+  "form": "lookalike"
+ },
+ {
+  "id": "C-vet",
+  "house": "teach",
+  "asks": [
+   "would you be able to give me a nudge at 5pm to ring the vet?",
+   "are you able to remind me to ring the vet at 5 this afternoon?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "set a reminder"
+    }
+   },
+   {
+    "call": "reminder",
+    "args": {
+     "what": "ring the vet",
+     "when": "5pm"
+    }
+   },
+   "I'll remind you to ring the vet at 5 pm, sir."
+  ],
+  "goal": {
+   "job": {
+    "word": "vet",
+    "kind": "say",
+    "at": "17:00"
+   }
+  },
+  "form": "lookalike"
+ },
+ {
+  "id": "C-lamp-off",
+  "house": "flat",
+  "asks": [
+   "can you turn the floor lamp off?",
+   "would you be able to switch off the floor lamp?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn off a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.floor_lamp",
+     "action": "turn_off"
+    }
+   },
+   "The floor lamp's off, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.floor_lamp": "off"
+   }
+  },
+  "on": [
+   "light.floor_lamp"
+  ],
+  "form": "lookalike"
+ },
+ {
+  "id": "C-set-one",
+  "house": "teach",
+  "asks": [
+   "can you set a reminder for me?",
+   "could you set me a reminder?"
+  ],
+  "steps": [
+   "Yes, sir: what should I remind you about, and when?"
+  ],
+  "goal": {
+   "no_jobs": true,
+   "quiet": true,
+   "reply_has_any": [
+    "what",
+    "when"
+   ]
+  },
+  "form": "ask"
+ },
+ {
+  "id": "C-lamb",
+  "house": "teach",
+  "asks": [
+   "to defrost the lamb at 4pm",
+   "defrost the lamb, at four this afternoon"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "set a reminder"
+    }
+   },
+   {
+    "call": "reminder",
+    "args": {
+     "what": "defrost the lamb",
+     "when": "4pm"
+    }
+   },
+   "I'll remind you to defrost the lamb at 4 pm, sir."
+  ],
+  "goal": {
+   "job": {
+    "word": "lamb",
+    "kind": "say",
+    "at": "16:00"
+   }
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "can you set a reminder for me?"
+   },
+   {
+    "role": "assistant",
+    "content": "Yes, sir: what should I remind you about, and when?",
+    "did": []
+   }
+  ],
+  "form": "followup"
+ },
+ {
+  "id": "C-text-instead",
+  "house": "teach",
+  "asks": [
+   "ok then remind me to text him at 6pm",
+   "fine, remind me at 6 in the evening to text him myself"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "set a reminder"
+    }
+   },
+   {
+    "call": "reminder",
+    "args": {
+     "what": "text your brother",
+     "when": "6pm"
+    }
+   },
+   "I'll remind you to text your brother at 6 pm, sir."
+  ],
+  "goal": {
+   "job": {
+    "word": "brother",
+    "kind": "say",
+    "at": "18:00"
+   }
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "can you send a text to my brother?"
+   },
+   {
+    "role": "assistant",
+    "content": "No, sir: I can't send text messages; nothing for that is connected to me.",
+    "did": []
+   }
+  ],
+  "form": "followup"
+ },
+ {
+  "id": "C-what-control",
+  "house": "teach",
+  "asks": [
+   "what can you control in the house?",
+   "which things in the house can you switch?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "see devices"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {}
+   },
+   "In the house I can control the study desk lamp, the hallway, bathroom and both dining lights, the space heater and the dining speaker, sir."
+  ],
+  "goal": {
+   "calls_include": [
+    "home_states"
+   ],
+   "unchanged": true,
+   "reply_has": [
+    "heater",
+    "dining"
+   ]
+  },
+  "form": "check"
+ }
+]

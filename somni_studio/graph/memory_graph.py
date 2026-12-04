@@ -91,7 +91,17 @@ def build_memory_graph(snap: StoreSnapshot, tier_of: TierFn | None = None,
         if parent is not None:
             g.add_link(Link(tag_id(parent), tag_id(tag), LinkKind.TAG_TREE, 1.0 / (1 + depth)))
 
-    anchor_of = {mid: next((t for t in reversed(tags) if t in tag_pos), None) for mid, tags in tags_of.items()}
+    # A memory belongs to the branch of its FIRST tag (its field: identity, how-to, technology...), and
+    # sits at the deepest of its tags inside that branch. A tag has one parent in the tree, so a tag
+    # shared by two branches ("somni" in identity and in how-to memories) hangs under one of them;
+    # anchoring at a memory's last tag alone drew every identity memory in the how-to branch's color.
+    def anchor(tags):
+        tags = [t for t in tags if t in tag_pos]
+        if not tags:
+            return None
+        branch = tree.root_of(tags[0])
+        return next((t for t in reversed(tags) if tree.root_of(t) == branch), tags[0])
+    anchor_of = {mid: anchor(tags) for mid, tags in tags_of.items()}
     crowd = Counter(anchor_of.values())
     mem_pos: dict[str, Vec] = {}
     for m in snap.memories:

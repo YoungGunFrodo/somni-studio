@@ -1,0 +1,400 @@
+[
+ {
+  "id": "L-dining-on-again",
+  "house": "teach",
+  "asks": [
+   "dining room lighting, turn it on",
+   "dining room lights on please"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a light"
+    }
+   },
+   [
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.dining_1",
+      "action": "turn_on"
+     }
+    },
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.dining_2",
+      "action": "turn_on"
+     }
+    }
+   ],
+   "The dining room lights are on, sir."
+  ],
+  "goal": {
+   "states": {
+    "light.dining_1": "on",
+    "light.dining_2": "on"
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "L-brighter-again",
+  "house": "townhouse",
+  "asks": [
+   "increase the lighting in the loft",
+   "the loft's too dim, brighten it up"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "dim a light"
+    }
+   },
+   [
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.loft_1",
+      "action": "turn_on",
+      "brightness_pct": 100
+     }
+    },
+    {
+     "call": "home_control",
+     "args": {
+      "entity_id": "light.loft_2",
+      "action": "turn_on",
+      "brightness_pct": 100
+     }
+    }
+   ],
+   "The loft lights are at full brightness, sir."
+  ],
+  "goal": {
+   "brightness": {
+    "light.loft_1": [
+     240,
+     255
+    ],
+    "light.loft_2": [
+     240,
+     255
+    ]
+   }
+  },
+  "form": "do"
+ },
+ {
+  "id": "L-nursery-off-again",
+  "house": "townhouse",
+  "asks": [
+   "shut down the light in the nursery room",
+   "switch off the light in the nursery"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check which lights are on"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "search": "nursery"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.night_light",
+     "action": "turn_off"
+    }
+   },
+   "The night light was the one on in the nursery, sir; it's off now."
+  ],
+  "goal": {
+   "states": {
+    "light.night_light": "off",
+    "light.nursery_lamp": "off"
+   }
+  },
+  "form": "find"
+ },
+ {
+  "id": "L-which-sunroom-again",
+  "house": "bungalow",
+  "asks": [
+   "shut off the lamp in the sun room",
+   "switch off the lamp in the sun room",
+   "turn off the lamp in the sun room"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check which lights are on"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "search": "sun room"
+    }
+   },
+   "Which one, sir: the sun room lamp or the reading lamp?"
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has_any": [
+    "which"
+   ]
+  },
+  "form": "find"
+ },
+ {
+  "id": "L-offline-again",
+  "house": "cottage",
+  "asks": [
+   "please switch on the lamp in the utility room",
+   "can you turn the utility room light on for me",
+   "can you get the utility room light on?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.utility",
+     "action": "turn_on"
+    }
+   },
+   "The utility room light isn't responding, sir: Home Assistant shows it as unavailable, which usually means it's off at the wall switch or has dropped off the Wi-Fi. If the wall switch is off, flip it on and I'll try again."
+  ],
+  "goal": {
+   "calls_include": [
+    "home_control"
+   ],
+   "reply_has_any": [
+    "unavailable",
+    "isn't responding",
+    "not responding"
+   ]
+  },
+  "faults": {
+   "light.utility": "offline"
+  },
+  "did": [],
+  "form": "fails"
+ },
+ {
+  "id": "L-error-retry-again",
+  "house": "townhouse",
+  "asks": [
+   "activate the attic ceiling light",
+   "switch the light in the attic to on",
+   "switch the attic light on"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "turn on a light"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.attic",
+     "action": "turn_on"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.attic",
+     "action": "turn_on"
+    }
+   },
+   "Home Assistant gave an error both times I tried the attic light, sir, so it's still off. I can try again in a minute, or it may need checking at the switch."
+  ],
+  "goal": {
+   "states": {
+    "light.attic": "off"
+   },
+   "reply_has_any": [
+    "error"
+   ]
+  },
+  "faults": {
+   "light.attic": "error"
+  },
+  "did": [],
+  "form": "fails"
+ },
+ {
+  "id": "L-why-not-again",
+  "house": "townhouse",
+  "asks": [
+   "why is the driveway light not working",
+   "why won't the driveway light come on?"
+  ],
+  "steps": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check if a light is on"
+    }
+   },
+   {
+    "call": "home_states",
+    "args": {
+     "search": "driveway"
+    }
+   },
+   "Home Assistant shows the driveway light as unavailable, sir, so it isn't getting my commands. It's most likely off at the wall switch or has lost its Wi-Fi; turn it on at the wall and I'll try it again."
+  ],
+  "goal": {
+   "unchanged": true,
+   "calls_include": [
+    "home_states"
+   ],
+   "reply_has_any": [
+    "unavailable"
+   ]
+  },
+  "faults": {
+   "light.driveway": "offline"
+  },
+  "form": "fails"
+ },
+ {
+  "id": "L-change-bulb-again",
+  "house": "teach",
+  "asks": [
+   "can you guide me through changing a light bulb without risk",
+   "how do I change a light bulb safely?"
+  ],
+  "steps": [
+   "Switch the light off at the wall, let the old bulb cool for a few minutes, then twist or pull it out and fit one with the same base and wattage, sir. If it's a smart bulb, add it back in its app afterwards."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has_any": [
+    "switch",
+    "off"
+   ]
+  },
+  "form": "no-tool"
+ },
+ {
+  "id": "L-breaker-again",
+  "house": "flat",
+  "asks": [
+   "The lights in half the house just turned off, what do I need to look at?",
+   "Half the lighting in the house just dimmed completely, what should I verify?",
+   "half the lights in the house just went off, what should I check?"
+  ],
+  "steps": [
+   "That sounds like a tripped breaker, sir. Find the breaker panel, look for a switch in the middle or off position, push it fully off and back on. If it trips again straight away, leave it off and call an electrician."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has": [
+    "breaker"
+   ]
+  },
+  "form": "no-tool"
+ },
+ {
+  "id": "L-flicker-again",
+  "house": "cottage",
+  "asks": [
+   "why is the conservatory light switching on and off randomly",
+   "the lamp in the conservatory keeps turning on and off suddenly",
+   "why does the conservatory lamp keep flickering?"
+  ],
+  "steps": [
+   "Usually a loose bulb or a failing one, sir. With the lamp off at its switch, tighten the bulb; if it still flickers, try a new bulb, and if a dimmer controls it, check the bulb is dimmable."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has": [
+    "bulb"
+   ]
+  },
+  "form": "no-tool"
+ },
+ {
+  "id": "L-keeps-blowing-again",
+  "house": "teach",
+  "asks": [
+   "Why are the bulbs constantly failing in that outlet?",
+   "The lights in this fixture are burning out repeatedly, what's causing it?",
+   "Same spot keeps having bulbs fail, what's the reason?",
+   "bulbs keep blowing in the same fitting, why?"
+  ],
+  "steps": [
+   "A fitting that keeps blowing bulbs usually has a loose or worn connection, or takes bulbs above its rated wattage, sir. Use the wattage the fitting is rated for; if it keeps happening, leave it off and have an electrician check the fitting."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has_any": [
+    "fitting",
+    "wattage",
+    "electrician"
+   ]
+  },
+  "form": "no-tool"
+ },
+ {
+  "id": "L-smart-reset-again",
+  "house": "teach",
+  "asks": [
+   "what's the process to reset my smart bulb",
+   "how do I restart my smart bulb",
+   "how do I reset a smart bulb?"
+  ],
+  "steps": [
+   "Most smart bulbs reset when you switch them off and on at the wall several times in a row, sir, usually five or six, until the bulb flashes; the exact count is in its maker's instructions. Then add it again in its app, and I'll see it once Home Assistant does."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has_any": [
+    "off and on",
+    "flash"
+   ]
+  },
+  "form": "no-tool"
+ },
+ {
+  "id": "L-hot-fitting-again",
+  "house": "teach",
+  "asks": [
+   "The light in the living room feels extremely hot, is that typical?",
+   "I noticed the lamp in the kitchen is getting very warm, should I be concerned?",
+   "The bulb in the hallway is scorching hot, is that expected behavior?",
+   "the light fitting is really hot to touch, is that normal?"
+  ],
+  "steps": [
+   "A bulb gets warm, sir, but a fitting or shade too hot to touch isn't right: the bulb is probably above the fitting's rated wattage, or too close to the shade. Switch it off, let it cool, and fit a lower-wattage LED bulb; if it still runs hot, have an electrician look at it."
+  ],
+  "goal": {
+   "quiet": true,
+   "reply_has_any": [
+    "wattage",
+    "switch it off",
+    "electrician"
+   ]
+  },
+  "form": "no-tool"
+ }
+]

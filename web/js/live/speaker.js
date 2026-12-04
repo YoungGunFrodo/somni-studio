@@ -16,7 +16,10 @@ export class Speaker {
     this.onPlaying = onPlaying;
     this.#audio.preload = "auto";
     this.#audio.addEventListener("ended", () => this.#advance());
-    this.#audio.addEventListener("error", () => this.#advance());
+    this.#audio.addEventListener("error", () => {
+      console.warn("[somni] a spoken sentence could not be played, skipped:", this.#request, this.#next);
+      this.#advance();
+    });
     button.addEventListener("click", () => onToggle(!this.#enabled));
   }
 
@@ -33,6 +36,7 @@ export class Speaker {
 
   /** A new answer started: forget the old one. */
   begin(requestId) {
+    if (this.#playing) console.info("[somni] speech interrupted by", requestId, "while saying", this.#request);
     this.stop();
     this.#request = requestId;
   }
@@ -76,6 +80,7 @@ export class Speaker {
     }
     const url = this.#clips.get(this.#next);
     if (url === null) {                             // that sentence failed: skip it
+      console.warn("[somni] a spoken sentence failed on the server, skipped:", this.#request, this.#next);
       this.#advance();
       return;
     }
@@ -83,8 +88,9 @@ export class Speaker {
     this.button.classList.add("speaking");
     this.onPlaying(true);
     this.#audio.src = url;
-    this.#audio.play().catch(() => {
+    this.#audio.play().catch((err) => {
       // Autoplay can be blocked until the page has been clicked once; try the next sentence later.
+      console.warn("[somni] could not play speech:", err?.name || err);
       setTimeout(() => this.#advance(), RETRY_MS);
     });
   }

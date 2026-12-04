@@ -25,25 +25,59 @@ class Conversation:
     turns: list[dict] = field(default_factory=list)      # what the episode holds
     last_at: float = 0.0
 
-    def history(self, now: float | None = None) -> list[dict]:
-        """The last exchanges as chat messages (user / assistant), for the prompt."""
+    def history(self, now: float | None = None, actions: bool = False) -> list[dict]:
+        """The last exchanges as chat messages (user / assistant), for the prompt. With `actions`, a reply that
+        used tools is preceded by those calls and what they returned, in the chat format's own tool messages:
+        the model then sees what was really done, and a reply with no tool message did nothing (2026-11-25:
+        "I've canceled the schedule" with no tool, then "did you actually?" -> "Yes")."""
         if self._stale(now):
             return []
         said = [t for t in self.turns if t.get("role") in ("user", "assistant")]
         out = []
-        for t in said[-2 * HISTORY_EXCHANGES:]:
+        for i, t in enumerate(said[-2 * HISTORY_EXCHANGES:]):
             text = str(t.get("content", ""))
             if t["role"] == "assistant" and len(text) > HISTORY_ANSWER_CHARS:
                 text = text[:HISTORY_ANSWER_CHARS] + "…"
+            if actions and t["role"] == "assistant" and t.get("did"):
+                ids = [f"h{i}_{j}" for j in range(len(t["did"]))]
+                out.append({"role": "assistant", "content": "", "tool_calls": [
+                    {"id": cid, "type": "function", "function": {"name": d.get("name", ""),
+                                                                 "arguments": d.get("arguments") or {}}}
+                    for cid, d in zip(ids, t["did"], strict=True)]})
+                out += [{"role": "tool", "tool_call_id": cid, "name": d.get("name", ""),
+                         "content": json.dumps({"ok": bool(d.get("ok")), "result": str(d.get("summary", ""))[:200]},
+                                               ensure_ascii=False)}
+                        for cid, d in zip(ids, t["did"], strict=True)]
             out.append({"role": t["role"], "content": text})
         return out
+
+    def answering_remark(self, now: float | None = None) -> bool:
+        """The last thing said was Somni's own question or remark: what the user says now answers it."""
+        return not self._stale(now) and bool(self.turns) and bool(self.turns[-1].get("remark"))
 
     def _stale(self, now: float | None) -> bool:
         return not self.turns or (now or time.time()) - self.last_at > GAP_S
 
+    pending: list[dict] = field(default_factory=list)    # Somni's own remarks since the last logged exchange
+
+    def remark(self, text: str, now: float | None = None) -> None:
+        """Something Somni brought up on its own: part of the conversation, so a reply ("the office ones") makes
+        sense to the model, and the episode sleep reads holds the question with its answer."""
+        now = now or time.time()
+        turn = {"role": "assistant", "content": str(text), "remark": True}
+        if self._stale(now):
+            self.episode, self.turns = None, []
+        self.turns = self.turns + [turn]
+        self.pending.append(turn)
+        self.last_at = now
+
     def log(self, store, turns: list[dict], day: int, outcome: str = "unknown") -> int:
-        """Add one exchange: appended to this conversation's episode, or the start of a new one."""
+        """Add one exchange: appended to this conversation's episode, or the start of a new one (with any of
+        Somni's own remarks that came before it)."""
         now = time.time()
+        if self.episode is None and self.pending:
+            turns = [dict(t) for t in self.pending] + list(turns)
+        self.pending = []
         if self.episode is not None and not self._stale(now) and len(self.turns) + len(turns) <= MAX_TURNS:
             merged = self.turns + turns
             cur = store.db.execute("UPDATE episodes SET transcript = ? WHERE id = ? AND formed = 0",

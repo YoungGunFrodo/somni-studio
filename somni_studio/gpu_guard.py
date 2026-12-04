@@ -27,7 +27,8 @@ from .settings import GpuSettings
 log = logging.getLogger(__name__)
 
 INTERVAL_S = 3.0
-BUSY_SAMPLES = 3                      # ~9 s of sustained use before pausing (no flapping on a blip)
+BUSY_SAMPLES = 10                     # ~30 s of sustained use before pausing: a game, not a burst
+                                      # (9 s unloaded the model for short spikes the user did not mind)
 
 
 @dataclass
@@ -59,6 +60,14 @@ def _own_pids() -> set[int]:
     return pids
 
 
+def _alive(pid: int) -> bool:
+    try:
+        import psutil
+        return psutil.pid_exists(pid)
+    except Exception:                      # cannot tell: keep excusing it
+        return True
+
+
 class GpuGuard:
     def __init__(self, bus: EventBus, settings: GpuSettings, hooks: GuardHooks,
                  monitor: GpuMonitor | None = None) -> None:
@@ -71,6 +80,8 @@ class GpuGuard:
         self._resume: dict = {}               # what to bring back: {"model": bool, "sleep": bool}
         self._task: asyncio.Task | None = None
         self._lock = asyncio.Lock()
+        self._excused: set[int] = set()       # programs the user resumed past, until they exit
+        self.last_others: list = []           # other programs on the GPU at the last check (the mind reads it)
 
     def _make_policy(self, settings: GpuSettings) -> GpuPolicy:
         return GpuPolicy(settings.busy_percent, BUSY_SAMPLES, settings.resume_after_s, settings.ignored,
@@ -106,7 +117,10 @@ class GpuGuard:
             return
         if users is None:
             users = await asyncio.to_thread(self._monitor.sample)
-        self._policy.own_pids = await asyncio.to_thread(_own_pids)
+        own = await asyncio.to_thread(_own_pids)
+        self._excused = {pid for pid in self._excused if _alive(pid)}
+        self._policy.own_pids = own | self._excused
+        self.last_others = self._policy.others(users)
         verdict = self._policy.update(users)
         if verdict.busy and not self.paused:
             await self._pause(verdict.by)
@@ -125,6 +139,18 @@ class GpuGuard:
                 await self._hooks.stop_sleep(f"paused while {by.name} used the GPU; the next sleep continues")
             if self._resume["model"]:
                 await self._hooks.unload_model()
+
+    async def resume_by_user(self) -> None:
+        """The user pressed Resume: come back now, and leave the program that caused the pause alone
+        until it exits (measured: "ignore it once" was paused again 3 s later by the same game, as
+        the guard still saw it busy). The model is loaded either way: the user wants Somni back."""
+        by = self._paused_by
+        if by is not None:
+            self._excused.add(by.pid)
+        self._policy.reset()
+        if self.paused:
+            self._resume["model"] = True
+        await self.resume(f"resumed by the user ({by.name if by else 'no program'})")
 
     async def resume(self, reason: str = "the GPU is free again") -> None:
         async with self._lock:

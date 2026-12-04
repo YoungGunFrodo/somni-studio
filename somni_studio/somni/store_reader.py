@@ -200,6 +200,8 @@ class StoreReader:
             asked = None
             for t in _json_list(r["transcript"]):
                 role, content = t.get("role"), t.get("content", "")
+                if t.get("remark"):
+                    continue                      # Somni's own remark: shown from the mind's queue instead
                 if role == "user":
                     asked = content
                 elif role == "assistant" and asked:
