@@ -51,6 +51,7 @@ def journal_path(studio, data_dir: Path) -> Path:
 # model above gpu.busy_percent (40%); the mind is stricter (measured 2026-11-22: a game at 28.5% did
 # not pause the guard), so it neither loads the model nor talks to the user during a game.
 MIND_GPU_PERCENT = 10.0
+DAYDREAM_GPU_PERCENT = 40.0          # pressed Daydream: a browser showing Studio (13%, measured 2026-12-05) is no game
 
 
 def gpu_taken(studio) -> str:
@@ -60,7 +61,12 @@ def gpu_taken(studio) -> str:
         return ""
     if gpu.paused:
         return "another program"
-    busy = [u for u in getattr(gpu, "last_others", None) or [] if u.percent >= MIND_GPU_PERCENT]
+    mind = getattr(studio, "mind", None)
+    # Free time (a daydream, or the user away) takes a browser showing Studio (13%) for what it is, not a game;
+    # a game is still stopped for by the GPU guard (gpu.paused) and by the higher limit.
+    free = mind is not None and getattr(mind, "free_time", lambda: False)()
+    limit = DAYDREAM_GPU_PERCENT if free else MIND_GPU_PERCENT
+    busy = [u for u in getattr(gpu, "last_others", None) or [] if u.percent >= limit]
     return busy[0].name if busy else ""
 
 
@@ -73,8 +79,13 @@ def may_think(studio) -> str:
         return "asleep"
     if studio.engine.busy:
         return "waiting: answering you"
-    if studio.engine.status().get("state") in ("loading", "error"):
-        return f"waiting: the model is {studio.engine.status().get('state')}"
+    status = studio.engine.status()
+    if status.get("state") in ("loading", "error"):
+        return f"waiting: the model is {status.get('state')}"
+    if status.get("held") and status.get("state") == "unloaded":
+        # Unloaded on purpose: a thought would come back empty at once and be tried again every tick
+        # (measured: 1,469 empty "thoughts" on one event overnight 2026-12-04).
+        return "waiting: the model is unloaded"
     return ""
 
 
@@ -142,7 +153,10 @@ def run_tool(studio, name: str, args: dict) -> tuple[bool, str]:
         devices=getattr(env, "devices", None), system_info=getattr(env, "system_info", None),
         relocate=getattr(connections, "relocate", None),
         workspace=studio.paths.home / "workspace", look_at_self=getattr(env, "look_at_self", None),
-        machine=getattr(env, "machine", None))        # diagnose reads; fix_part is not a mind tool
+        view_picture=getattr(env, "view_picture", None),   # its own pages, seen; show_user is chat only (no window
+                                                           # pops up over a game while it is on its own)
+        machine=getattr(env, "machine", None),        # diagnose reads; fix_part is not a mind tool
+        log_problem=getattr(env, "log_problem", None))  # its own problem log: something to look into later
     record = run(name, args, ctx)
     # What the model would see from the tool, not the UI's one-line label ("6 devices" told the mind nothing).
     return record.ok, record.for_model()[:1500] if record.ok else (record.error or "failed")
@@ -241,6 +255,33 @@ def remember(studio, text: str, sources: list, observed: bool = False) -> str | 
         if store.active_by_key(memory.key) is not None:
             return None
         return store.insert(memory).id
+    finally:
+        store.db.close()
+
+
+def remember_doing(studio, key: str, text: str, sources: list) -> bool:
+    """Something Somni did (mind/doings.py), as a memory of its own: a fact the journal and its folder show, so
+    "verified"; replaced when it changes (a goal finished, a file changed again)."""
+    if studio.settings.somni.read_only:
+        return False
+    from sleepai.memory.store import Memory
+
+    from ..somni.store_reader import somni_today
+    store = _store(studio, writable=True)
+    try:
+        row = store.db.execute("SELECT MAX(COALESCE((SELECT MAX(day) FROM episodes), 0), "
+                               "COALESCE((SELECT MAX(created_day) FROM memories), 0))").fetchone()
+        day = somni_today(int(row[0] or 0))
+        memory = Memory(key=key, type="fact", summary=text, value=text, strength="verified", sources=list(sources),
+                        tags=["did"], created_day=day, last_verified_day=day)
+        old = store.active_by_key(key)
+        if old is None:
+            store.insert(memory)
+        elif old.value != text:
+            store.supersede(old.id, memory)
+        else:
+            return False
+        return True
     finally:
         store.db.close()
 
@@ -662,9 +703,14 @@ def is_name(studio, name: str, words: str):
 
 
 def build_mind(studio, data_dir: Path) -> Mind:
+    from ..somni.awake_formation import form_awake
+    from .doings import digest as doings_digest
     journal = Journal(journal_path(studio, data_dir))
     presence = PresenceWatch(studio, people_dir=journal_path(studio, data_dir).parent / "people")
     env = MindEnv(
+        step=getattr(studio.engine, "step", None),
+        show_thought=lambda thought, focus: studio.bus.publish(EventType.MIND_THOUGHT,
+                                                               **{**thought.to_wire(), "situation": focus}),
         run_tool=lambda name, args: watched_tool(studio, name, args),
         ask=lambda request, label: studio.engine.ask(request, scheduled=label),
         remember=lambda text, sources, observed=False: remember(studio, text, sources, observed),
@@ -679,7 +725,11 @@ def build_mind(studio, data_dir: Path) -> Mind:
         person_looks=lambda label: person_looks(presence, label),
         correct_looks=lambda label, fixes: correct_looks(presence, label, fixes),
         doubt_sight=lambda words: presence.faces.engine.vision.doubt(words),
-        backfill=lambda: backfill(journal, studio.paths.memory_db, studio.paths.home / "tool_lessons.jsonl"))
+        backfill=lambda: backfill(journal, studio.paths.memory_db, studio.paths.home / "tool_lessons.jsonl"),
+        form_awake=lambda: form_awake(studio),
+        doings=lambda goals: doings_digest(journal, goals, studio.paths.home / "workspace",
+                                           studio.paths.home / "mind" / "doings.json",
+                                           lambda key, text, sources: remember_doing(studio, key, text, sources)))
     mind = Mind(journal, studio.engine.think, lambda: studio.settings.mind, lambda: may_think(studio),
                 recall=lambda text: recall(studio, text, show=True), env=env)
     presence.mind = mind

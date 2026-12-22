@@ -11,7 +11,7 @@
     "use_tags": true
   },
   "provider": {
-    "kind": "somni",
+    "kind": "llama",
     "url": "http://127.0.0.1:1234",
     "model": "",
     "max_new_tokens": 256,

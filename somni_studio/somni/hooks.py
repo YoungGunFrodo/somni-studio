@@ -48,12 +48,20 @@ class StudioHooks(SleepHooks):
                 mark(phase="formation", state=state, reason=f"{type(exc).__name__}: {exc}")
 
     def extra_examples(self, system, day: int) -> list:
-        if not self.train_extra or not (practice_night.practice_on() or practice_night.skills_on()):
+        if not self.train_extra:
             return []
-        examples = practice_night.practice_examples(self.home)
-        self.skills_tonight = list(practice_night.SKILLS_TONIGHT)
-        if examples:
-            mark(phase="setup", state="practice", examples=len(examples))
+        examples = []
+        if practice_night.practice_on() or practice_night.skills_on():
+            examples = practice_night.practice_examples(self.home)
+            self.skills_tonight = list(practice_night.SKILLS_TONIGHT)
+            if examples:
+                mark(phase="setup", state="practice", examples=len(examples))
+        from . import self_predict
+        if self_predict.on():
+            own = self_predict.examples(self.home)
+            if own:
+                mark(phase="setup", state="self-predictions", examples=len(own))
+            examples = examples + own
         return examples
 
     def after_sleep(self, system, data: dict) -> None:
@@ -75,7 +83,14 @@ class StudioHooks(SleepHooks):
                                        chat(messages, temperature=0.0, max_tokens=max_tokens) or "", flags=re.S)
 
     def _lessons(self, system, result, day: int) -> None:
-        """The user's corrections of tool turns become lesson memories, trained this same night."""
+        """The user's corrections of tool turns become lesson memories, trained this same night. Not with skill
+        learning on (somni.skills_from_practice, 2026-12-16): a correction is then a failure the skills loop
+        practises until it finds a way that works (scripts/nightly_practice.py failure_night), so the behaviour is
+        learned from its own wins, never kept as a rule ("when the user says X, the assistant must Y"; the user
+        retired all of those on 12-16)."""
+        from . import practice_night
+        if practice_night.own_skills_on():
+            return
         from ..engine import lessons
         ask = self._ask(system, 400)
         if ask is None:

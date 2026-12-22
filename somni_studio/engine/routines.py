@@ -48,10 +48,10 @@ def try_routine(question: str, context: list, ctx: ToolContext | None, emit: Emi
             break
     failed = [r for r in records if not r.ok]
     if failed:
-        text = f"I tried my usual way, sir, but {failed[0].name} failed: {failed[0].error[:160]}"
+        text = f"I tried my usual way, but {failed[0].name} failed: {failed[0].error[:160]}"
     else:
         done = "; ".join(r.summary() for r in records if r.summary())[:240]
-        text = f"Done, sir{': ' + done if done else ''}."
+        text = f"Done{': ' + done if done else ''}."
     emit(EventType.TOKEN, text=text, replace=True)
     messages.append({"role": "assistant", "content": text})
     log.info("routine: %r ran %d calls (%s)", question[:60], len(records), "failed" if failed else "ok")

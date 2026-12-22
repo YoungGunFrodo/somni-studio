@@ -5,6 +5,8 @@ import io
 import os
 import shutil
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 
@@ -29,8 +31,19 @@ def tiny_model(folder: Path) -> str | None:
     return str(folder)
 
 
+def ignore_pc_load(test: unittest.TestCase) -> None:
+    """The trainer pauses while the real PC is short on memory (ResourceGovernor.wait_if_pc_busy); a test must not
+    depend on what else this PC is doing (it waited forever while a sleep was training, 2026-12-22)."""
+    from unittest import mock
+    from sleepai.resources import ResourceGovernor
+    patcher = mock.patch.object(ResourceGovernor, "wait_if_pc_busy", lambda self: None)
+    patcher.start()
+    test.addCleanup(patcher.stop)
+
+
 class ResumeTest(unittest.TestCase):
     def setUp(self):
+        ignore_pc_load(self)
         self.dir = Path(tempfile.mkdtemp(prefix="sleepai-resume-"))
         self.base = tiny_model(self.dir / "base")
         if self.base is None:
@@ -74,6 +87,64 @@ class ResumeTest(unittest.TestCase):
         log, stopped = self.train(self.dir / "out2", stop_file=stop)
         self.assertIsNone(stopped)
         self.assertIn("[train] resumed at step 0/", log)
+
+    def test_finish_ends_early_with_an_adapter_and_the_rest_goes_on_later(self):
+        from sleepai.resources import ResumableStop
+        out = self.dir / "early"
+        stop = self.dir / "STOP"
+        stop.write_text("x")                                    # paused at its first check, progress saved
+        log, stopped = self.train(out, stop_file=stop, save_every_s=1e-9)
+        self.assertIsInstance(stopped, ResumableStop, log[-500:])
+        stop.unlink()
+        (self.dir / "FINISH").write_text("x")                   # finish asked for while it was paused: kept
+        log, stopped = self.train(out, stop_file=stop)
+        self.assertIsNone(stopped, log[-500:])
+        self.assertIn("asked to finish", log)
+        self.assertTrue(any(out.rglob("continue.pt")), "the place to go on from is kept")
+        self.assertFalse((self.dir / "FINISH").exists(), "FINISH is used up, so the next run trains the rest")
+        log, stopped = self.train(out, stop_file=stop)
+        self.assertIsNone(stopped, log[-500:])
+        self.assertIn("going on with a run that was finished early", log)
+        self.assertFalse(any(out.rglob("continue.pt")), "the rest is trained: nothing left to go on with")
+
+    def test_a_finish_left_from_before_is_not_for_a_new_run(self):
+        (self.dir / "FINISH").write_text("x")
+        log, stopped = self.train(self.dir / "fresh", stop_file=self.dir / "STOP")
+        self.assertIsNone(stopped, log[-500:])
+        self.assertIn("left from before this run: removed", log)
+        self.assertNotIn("asked to finish", log)
+
+    def test_the_gpu_rests_now_and_then(self):
+        log, stopped = self.train(self.dir / "rest", rest_every_s=1e-9, rest_s=0.01)
+        self.assertIsNone(stopped, log[-500:])
+        self.assertIn("resting the GPU", log)
+
+    def test_a_rest_still_sees_a_pause(self):
+        stop = self.dir / "STOP"
+        timer = threading.Timer(2.0, lambda: stop.write_text("x"))     # the pause comes during the rest
+        timer.start()
+        t0 = time.time()
+        try:
+            log, stopped = self.train(self.dir / "restpause", stop_file=stop, rest_every_s=1e-9, rest_s=60)
+        finally:
+            timer.cancel()
+            timer.join()
+        self.assertIsNotNone(stopped, log[-500:])
+        self.assertLess(time.time() - t0, 50, "the 60 s rest did not wait out the pause")
+
+    def test_the_rest_setting_is_read_safely(self):
+        try:                                                    # a Studio setting: only where Studio is
+            from somni_studio.somni.resumable import rest_setting, REST
+        except ImportError:
+            self.skipTest("somni_studio is not importable here")
+        default = tuple(float(x) for x in REST.split(":"))
+        for raw, want in (("0", (0.0, 0.0)), ("0:0", (0.0, 0.0)), ("600:30", (600.0, 30.0)),
+                          ("", default), ("1:2:3", default), ("x", default)):
+            os.environ["SOMNI_TRAIN_REST"] = raw
+            try:
+                self.assertEqual(rest_setting(), want, raw)
+            finally:
+                del os.environ["SOMNI_TRAIN_REST"]
 
     def test_the_trained_model_is_released_when_training_ends(self):
         # On the GPU a dropped model stayed allocated (reference cycles; 2026-12-03 a night ran out of VRAM at the

@@ -33,11 +33,15 @@ class WorkspaceApiTest(HomeTestCase):
                                             failure=True, attention=0.8))
         deadline = time.time() + 5
         state = {}
+        seen = []
         while time.time() < deadline:
             state = self.client.get("/api/workspace").json()
             if state.get("focus"):
-                break
+                seen.append(state["focus"]["content"])
+                if "home_assistant" in seen[-1]:
+                    break
             time.sleep(0.1)
         self.assertTrue(state["running"])
-        self.assertIn("home_assistant", state["focus"]["content"])
+        # The failure reaches the stage; a drive (rapport in a fresh home) may hold it first (it raced, 2026-12-04).
+        self.assertTrue(any("home_assistant" in s for s in seen), seen)
         self.assertEqual(set(state["centers"]), {"senses", "affect", "memory", "people", "habits", "body", "drives", "jobs"})

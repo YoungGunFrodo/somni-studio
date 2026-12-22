@@ -31,6 +31,7 @@ async def mind_status(limit: int = 50, status: str | None = None, studio: Studio
     journal = mind.journal
     thoughts = await asyncio.to_thread(journal.thoughts, max(1, min(limit, 200)), status)
     return {"enabled": studio.settings.mind.enabled, "state": reason or mind.state,
+            **_daydream_wire(mind.daydreaming()),
             "ratings": await asyncio.to_thread(journal.ratings), "rating_choices": list(RATINGS),
             "thoughts": [t.to_wire() for t in thoughts]}
 
@@ -89,6 +90,32 @@ async def think_now(studio: Studio = Depends(get_studio)):
     if thought is None:
         return {"thought": None, "state": mind.state}
     return {"thought": thought.to_wire(), "state": mind.state}
+
+
+@router.post("/mind/daydream")
+async def daydream(body: dict | None = Body(None), studio: Studio = Depends(get_studio)):
+    """Let Somni think for itself now, without waiting for you to be away, until you stop it: {} (or
+    {"minutes": 45} for a set time), {"minutes": 0} to stop. It still steps aside for games, sleep and your
+    messages."""
+    mind = _mind(studio)
+    minutes = (body or {}).get("minutes")
+    left = mind.daydream() if minutes is None else mind.daydream(max(0.0, float(minutes)) * 60)
+    reason = await asyncio.to_thread(mind.why_not)
+    return {**_daydream_wire(left), "state": reason or mind.state}
+
+
+def _daydream_wire(left: float) -> dict:
+    """daydream_on, and daydream_s: seconds left, or None when it runs until stopped."""
+    return {"daydream_on": left > 0, "daydream_s": None if left == float("inf") else round(left)}
+
+
+@router.post("/mind/look")
+async def look_now(studio: Studio = Depends(get_studio)):
+    """One look through the camera, as the camera_look tool does (who and what is in view; the frame is dropped).
+    For nightly practice on the real office: a script never opens the webcam itself, Studio holds it."""
+    from ...mind.service import camera_look
+    ok, seen = await asyncio.to_thread(camera_look, studio)
+    return {"ok": bool(ok), "seen": seen}
 
 
 @router.get("/mind/checkin")

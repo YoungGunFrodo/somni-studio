@@ -76,7 +76,7 @@ class GoalTest(unittest.TestCase):
         result = run(q, backend)
         self.assertEqual(result.calls, [], "an answer, not an action")
         self.assertEqual(result.text, "Yes, sir: I can find new devices, name them and put them in rooms.")
-        self.assertIn("does not answer me: whether it can sort out devices", backend.prompts[1])
+        self.assertIn("does not answer the user: whether it can sort out devices", backend.prompts[1])
         self.assertTrue(any(c["kind"] == "did not answer what was asked" for c in result.corrections))
 
     def test_it_carries_on_when_it_stopped_short(self):
@@ -303,7 +303,7 @@ class LookupAfterTheCheckTest(unittest.TestCase):
         def fails(name, args, _ctx):
             return CallRecord(name, args, False, error="no device called x")
         result = run("put x in the office", backend, run_tool=fails)
-        self.assertEqual(result.text, "I couldn't do that, sir: no device called x.")
+        self.assertEqual(result.text, "I couldn't do that: no device called x.")
         self.assertTrue(any("home_organize failed: no device called x" in p for p in backend.prompts),
                         "the failure is repeated where it is read last")
 

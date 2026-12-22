@@ -81,24 +81,29 @@ def build_real_system(config: Config):
     from . import evalsets
     from .models.hf import HFStudent, HFTeacher
     from .models.llm import LLMStudent, LLMTeacher
-    from .models.peft_trainer import PeftTrainer
 
+    # The training backend first: on a machine where it is llama.cpp, the model never runs in PyTorch.
+    from .models.backends import choose
+    backend, why = choose(config)
     if config.teacher_url:
         teacher = LLMTeacher(config.teacher_url, config.teacher_model)
+    elif backend.name == "llamacpp" and not config.teacher_model:
+        # The teacher is the same model: served on demand from its GGUF by the same build, stopped when the student
+        # takes the GPU (gpu.py turn-taking).
+        from .models.teacher_server import TeacherServer
+        server = TeacherServer(config.gguf_model, binary=config.llamacpp_server,
+                               log=config.home_path / "teacher-server.log")
+        teacher = LLMTeacher(server.url, "", server=server)
+        teacher.base_reads = True            # it serves the base model itself: the reading answers come from it
     else:
         teacher = HFTeacher(config.teacher_model or config.base_model)
-    if config.trainer == "experts":
-        # Stacked experts (models/experts.py): each sleep adds a new expert, older ones frozen,
-        # so a later night cannot overwrite an earlier one (multi-night lab: one retrained
-        # adapter lost night-2 facts 97% -> 80%; stacked kept 97%). Rehearsal keeps old skills.
-        # The learned gate is optional (expert_gate): it gave no gain in the lab. Wake must be
-        # in-process ("hf"): llama-server cannot run these experts.
-        from .models.experts import ExpertTrainer
-        trainer = ExpertTrainer(config.base_model, str(config.home_path / "adapters"),
-                                gated=config.expert_gate, route=config.expert_route)
-    else:
-        trainer = PeftTrainer(config.base_model, str(config.home_path / "adapters"))
-    system = System(config, teacher, trainer, lambda: HFStudent(config.base_model),
+    # The training backend (models/backends.py): named in the config, or with "auto" the one that suits this
+    # machine. Stacked experts (models/experts.py) where PyTorch trains safely: each sleep adds a new expert, older
+    # ones frozen, so a later night cannot overwrite an earlier one (multi-night lab: one retrained adapter lost
+    # night-2 facts 97% -> 80%; stacked kept 97%). llama.cpp over Vulkan where it does not (AMD on Windows).
+    trainer, student_factory = backend.build(config)
+    print(f"[sleep] training backend: {why}", flush=True)
+    system = System(config, teacher, trainer, student_factory,
                     base_probes=evalsets.general_probes(), unknown_probes=evalsets.unknown_probes())
     # Skill packs (config.skills): each enabled pack adds rehearsal and, if it has probes, a gate.
     from .skills import get
@@ -109,9 +114,11 @@ def build_real_system(config: Config):
     # Rehearsal: the base model's own answers for every enabled pack, replayed every sleep
     # (built on first use; one-time cost of a few minutes).
     from .rehearsal import build_rehearsal
-    system.base_replay = build_rehearsal(config.home_path, config.base_model, list(config.skills))
+    system.base_replay = build_rehearsal(config.home_path, config.base_model, list(config.skills),
+                                         student_factory=student_factory)
     if config.wake == "server":
         system.wake_factory = lambda: LLMStudent(config.llamacpp_url, config.student_model)
+    system.training_backend = (backend.name, why)
     if system.registry.base is None:
         cid = system.registry.new_id()
         system.registry.path(cid).mkdir(parents=True, exist_ok=True)

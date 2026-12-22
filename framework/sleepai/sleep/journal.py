@@ -13,7 +13,8 @@ that are done, as long as it would learn exactly the same thing:
 
 Inside a stage, training resumes at its last saved step (the trainer's own resume file), because
 the journal gives the night's training folders stable names. Evaluation is never skipped: the
-candidate is only ever judged by a complete evaluation run. The journal is removed when the sleep
+candidate is only ever judged by a complete evaluation run. Its answers are kept until the sleep finishes
+(models/hf.py use_answer_cache), so a run stopped part way gives those again without the model (2026-12-04). The journal is removed when the sleep
 finishes, and ignored when older than MAX_AGE_S.
 """
 from __future__ import annotations

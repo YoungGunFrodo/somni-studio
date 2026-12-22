@@ -156,6 +156,17 @@ class SecondTryTest(Case):
         self.assertIn("second try, after critic/guessing", t.reason)
         self.assertEqual(critic.stats(self.journal)["guessing corrected"], 1)
 
+    def test_an_act_without_its_request_gets_one_more_try_saying_what_it_needs(self):
+        e = self.journal.add_event(Event("request", "", "turn the office lights on at five", "user", attention=0.9))
+        g = self.mind.goals.create("Turn the office lights on at five", "care", [f"E{e.id}"], ["user"], 0.5)
+        self.reply(do="act", text="I will turn the office lights on.", cites=["G1"])
+        self.reply(do="act", text="I will turn the office lights on.", request="turn on the office lights",
+                   cites=["G1"])
+        t = self.mind._one("work", {"goal": self.mind.goals.get(g.id)})
+        self.assertEqual((t.status, t.intent), ("kept", "act"), t.reason)
+        self.assertIn("second try, after no request to run", t.reason)
+        self.assertIn('"request" written as the user would ask it', self.prompt[-1]["content"])
+
 
 class AlreadyKnownTest(unittest.TestCase):
     def test_a_question_a_memory_answers_is_held(self):
@@ -170,3 +181,99 @@ class AlreadyKnownTest(unittest.TestCase):
         self.assertEqual(already_known(mind, other), "")
         tell = Proposal("tell", "Your favourite food place opens at six.", [])
         self.assertEqual(already_known(mind, tell), "", "only questions")
+
+
+class DaydreamTest(Case):
+    def test_daydream_thinks_without_waiting_for_quiet_and_stops(self):
+        self.mind._last_user = self.clock.t                 # the user was just active
+        self.assertTrue(self.mind.why_not().startswith("waiting: you were active"))
+        self.mind.daydream(600)
+        self.assertEqual(self.mind.why_not(), "")
+        self.busy = "waiting: answering you"                # it still steps aside for the user and games
+        self.assertEqual(self.mind.why_not(), "waiting: answering you")
+        self.busy = ""
+        self.mind.daydream(0)
+        self.assertTrue(self.mind.why_not().startswith("waiting: you were active"))
+
+    def test_daydream_ends_by_itself(self):
+        self.mind._last_user = self.clock.t
+        self.mind.daydream(60)
+        self.clock.t += 61
+        self.assertEqual(self.mind.daydreaming(), 0)
+
+
+class NoEmptyThoughtsTest(Case):
+    def test_a_thought_the_model_could_not_think_is_not_journalled(self):
+        e = self.journal.add_event(Event("sense", "senses.devices", "I lost my microphone", "tool", attention=0.9))
+        self.mind._think = lambda messages, max_tokens, stop: done(None)
+        t = self.mind._one("consider", {"events": [e]})
+        self.assertEqual(t.status, "stopped")
+        self.assertEqual(self.journal.thoughts(10, "stopped"), [])
+
+
+class SameGoalTest(Case):
+    """A goal it already has in other words is held (2026-12-05: five camera goals filled the agenda)."""
+
+    def test_the_same_aim_in_other_words_is_held_and_a_new_aim_is_not(self):
+        from unittest import mock
+        have = self.mind.goals.create("I will check the system logs to see why the camera fails.", "competence",
+                                      [], ["self"], 0.5)
+        same = "I will scan the error messages to find what breaks the webcam."
+        new = "Build a small video game in my own folder."
+        vec = {have.text: [1.0, 0.0], same: [0.9, 0.436], new: [0.5, 0.866]}     # cosines 0.90 and 0.50
+        with mock.patch.object(critic, "_meaning", lambda texts: [vec[t] for t in texts]):
+            self.assertIn(have.id, critic.same_goal(self.mind, Proposal("goal", same, [], "form")))
+            self.assertEqual(critic.same_goal(self.mind, Proposal("goal", new, [], "form")), "")
+
+    def test_without_the_embedder_the_word_check_still_runs(self):
+        from unittest import mock
+        have = self.mind.goals.create("Fix the camera and the microphone.", "care", [], ["self"], 0.5)
+        with mock.patch.object(critic, "_meaning", lambda texts: None):
+            self.assertIn(have.id, critic.same_goal(self.mind, Proposal("goal", "fix the camera and microphone",
+                                                                        [], "form")))
+            self.assertEqual(critic.same_goal(self.mind, Proposal("goal", "Learn to draw", [], "form")), "")
+
+
+class FreeTimeAwayTest(Case):
+    """Away from the PC, it has free time as in a daydream (the user, 2026-12-06: keep thinking until I get back)."""
+
+    def test_away_is_free_time_and_at_the_pc_is_not(self):
+        import dataclasses
+
+        from somni_studio.mind.presence import Moment
+        moment = {"m": Moment(idle_s=30)}
+        self.mind.env = dataclasses.replace(self.mind.env, moment=lambda: moment["m"])
+        self.assertFalse(self.mind.free_time())
+        moment["m"] = Moment(idle_s=3600)
+        self.assertTrue(self.mind.free_time())
+        base = self.mind._settings()
+        self.mind._settings = lambda: dataclasses.replace(base, free_time_when_away=False)
+        self.assertFalse(self.mind.free_time())
+        self.mind.daydream(60)
+        self.assertTrue(self.mind.free_time())
+
+
+class DaydreamLookBackTest(Case):
+    def test_a_daydream_does_not_look_back_every_tick(self):
+        from somni_studio.mind.journal import Event
+        for i in range(4):
+            self.journal.add_event(Event("request", "chat", f"something happened {i}", "user"))
+        self.mind.daydream(600)
+        self.mind._last_lookback = self.clock.t                 # it just looked back
+        focus = self.mind._focus(True)
+        self.assertNotEqual(focus and focus[0], "look-back")
+        self.clock.t += 901
+        focus = self.mind._focus(True)
+        self.assertEqual(focus and focus[0] in ("look-back", "consider"), True)
+
+
+class DaydreamUntilStoppedTest(unittest.TestCase):
+    """The user, 2026-12-06: "dont make daydreaming automatically stop after 30 minutes"."""
+
+    def test_runs_until_stopped(self):
+        from somni_studio.api.routes.mind import _daydream_wire
+        from somni_studio.mind.loop import DAYDREAM_S
+        self.assertEqual(DAYDREAM_S, float("inf"))
+        self.assertEqual(_daydream_wire(float("inf")), {"daydream_on": True, "daydream_s": None})
+        self.assertEqual(_daydream_wire(0.0), {"daydream_on": False, "daydream_s": 0})
+        self.assertEqual(_daydream_wire(90.4), {"daydream_on": True, "daydream_s": 90})

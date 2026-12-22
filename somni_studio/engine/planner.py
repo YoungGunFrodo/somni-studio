@@ -29,7 +29,7 @@ import time
 
 from ..events import EventType
 from ..tools.catalog import BY_NAME, CallRecord, Tool, ToolContext, available_tools, run_tool
-from .agent import AgentResult, Step, context_message, system_message
+from .agent import AgentResult, Step, context_message, inner, system_message
 from .types import Emitter
 
 log = logging.getLogger(__name__)
@@ -248,8 +248,8 @@ class PlanAgent:
         now = context_message(context, states, self.ctx.notes())
         messages = [system_message(devices=self.ctx.device_names())] + ([now] if now else []) + history[-6:]
         messages += self._messages(question, [], records, "")[:-1]
-        messages.append({"role": "user", "content": "(Now reply to me in one or two sentences, saying only what the "
-                         "results above show" + (": " + " ".join(notes) if notes else "") + ")"})
+        messages.append(inner("now I reply to the user in one or two sentences, saying only what the results "
+                              "above show" + (": " + " ".join(notes) if notes else "")))
         try:
             step = self.backend.step(messages, [], first=False)
         except Exception as exc:  # noqa: BLE001 - a reply from the results, in plain words
@@ -258,4 +258,4 @@ class PlanAgent:
         text = (step.text if isinstance(step, Step) else "") or ""
         if text.strip():
             return text.strip()
-        return asked or (f"Sorry, sir: {cannot}." if cannot else "Done, sir.")
+        return asked or (f"Sorry: {cannot}." if cannot else "Done.")

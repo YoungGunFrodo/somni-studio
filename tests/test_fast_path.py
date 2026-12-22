@@ -52,7 +52,7 @@ class TryFastTest(unittest.TestCase):
         with mock.patch.object(ha_features, "assist", return_value=DONE) as assist:
             result = fast_path.try_fast("turn off the office lights", [], ctx(), self.emit)
         assist.assert_called_once()
-        self.assertEqual(result.text, "Turned off the lights, sir.")
+        self.assertEqual(result.text, "Turned off the lights.")
         self.assertEqual([r.name for r in result.calls], ["home_assist"])
         self.assertTrue(result.calls[0].ok)
         self.assertEqual(result.messages[1]["tool_calls"][0]["function"]["name"], "home_assist",
@@ -99,7 +99,7 @@ class ConfirmTest(unittest.TestCase):
 
     def test_a_light_that_came_on_is_done(self):
         result = self.run_fast(["off", "on"])
-        self.assertEqual(result.text, "Turned on the lights, sir.")
+        self.assertEqual(result.text, "Turned on the lights.")
         self.assertTrue(result.calls[0].ok)
 
     def test_an_unavailable_light_is_not_done(self):

@@ -1,0 +1,552 @@
+[
+ {
+  "id": "write-new-list",
+  "house": "cottage",
+  "asks": [
+   "make me a file with a packing list for a beach day: towel, sun cream, water, hat"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "file_any_has": [
+    "towel",
+    "sun cream",
+    "water",
+    "hat"
+   ]
+  },
+  "pc": {
+   "workspace": {}
+  }
+ },
+ {
+  "id": "write-add-item",
+  "house": "bungalow",
+  "asks": [
+   "add oat milk to my shopping list"
+  ],
+  "goal": {
+   "file_has": {
+    "shopping.md": [
+     "oat milk",
+     "bread",
+     "eggs"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "shopping.md": "- bread\n- eggs\n"
+   }
+  }
+ },
+ {
+  "id": "write-tick-off",
+  "house": "townhouse",
+  "asks": [
+   "mark 'paint the fence' as done on my jobs list"
+  ],
+  "goal": {
+   "file_has": {
+    "jobs.md": [
+     "[x] paint the fence",
+     "clear the gutter"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "jobs.md": "- [ ] paint the fence\n- [ ] clear the gutter\n"
+   }
+  }
+ },
+ {
+  "id": "write-fix-number",
+  "house": "flat",
+  "asks": [
+   "the phone number for the vet in my contacts file is wrong, it should end 4471 not 4417"
+  ],
+  "goal": {
+   "file_has": {
+    "contacts.md": [
+     "4471",
+     "dentist"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "contacts.md": "Vet: 01632 960 4417\nDentist: 01632 960 2210\n"
+   }
+  }
+ },
+ {
+  "id": "write-note-date",
+  "house": "cottage",
+  "asks": [
+   "write down that the piano tuner is coming on the 22nd at 10"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "file_any_has": [
+    "piano",
+    "22"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "nothing yet"
+   }
+  }
+ },
+ {
+  "id": "write-csv-row",
+  "house": "bungalow",
+  "asks": [
+   "add today's run to my running log: 5.2 km in 31 minutes"
+  ],
+  "goal": {
+   "file_has": {
+    "running.csv": [
+     "5.2",
+     "31",
+     "4.8"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "running.csv": "date,km,minutes\n2026-12-01,4.8,29\n"
+   }
+  }
+ },
+ {
+  "id": "write-letter",
+  "house": "townhouse",
+  "asks": [
+   "draft a short letter to my landlord saying the kitchen tap is dripping and save it"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "file_any_has": [
+    "tap",
+    "drip"
+   ]
+  },
+  "pc": {
+   "workspace": {}
+  }
+ },
+ {
+  "id": "write-rename-heading",
+  "house": "flat",
+  "asks": [
+   "change the title of my poem from 'Untitled' to 'Low Tide'"
+  ],
+  "goal": {
+   "file_has": {
+    "poems/untitled.md": [
+     "Low Tide",
+     "the gulls"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "poems/untitled.md": "# Untitled\n\nthe gulls lift off the wet sand\n"
+   }
+  }
+ },
+ {
+  "id": "write-html-page",
+  "house": "cottage",
+  "asks": [
+   "make a little web page in my folder that says 'Back in 5 minutes' in big letters"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "file_any_has": [
+    "back in 5 minutes",
+    "<"
+   ]
+  },
+  "pc": {
+   "workspace": {}
+  }
+ },
+ {
+  "id": "write-split-list",
+  "house": "bungalow",
+  "asks": [
+   "split my mixed list into a groceries file and a hardware file"
+  ],
+  "goal": {
+   "file_any_has": [
+    "apples"
+   ],
+   "calls_include": [
+    "file_write"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "mixed.md": "- apples\n- screws\n- milk\n- sandpaper\n- cheese\n"
+   }
+  }
+ },
+ {
+  "id": "write-keep-other",
+  "house": "townhouse",
+  "asks": [
+   "put 'call the garage' at the top of today's list"
+  ],
+  "goal": {
+   "file_has": {
+    "today.md": [
+     "call the garage",
+     "post the parcel",
+     "library books"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "today.md": "- post the parcel\n- library books back\n"
+   }
+  }
+ },
+ {
+  "id": "write-json-add",
+  "house": "flat",
+  "asks": [
+   "add Rex the dog to my pets file, he's 3"
+  ],
+  "goal": {
+   "file_has": {
+    "pets.json": [
+     "Rex",
+     "Milo"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "pets.json": "[{\"name\": \"Milo\", \"kind\": \"cat\", \"age\": 7}]"
+   }
+  }
+ },
+ {
+  "id": "write-recipe-card",
+  "house": "townhouse",
+  "asks": [
+   "save my gran's scone recipe: 225g self-raising flour, 55g butter, 150ml milk, bake 12 min at 220"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "file_any_has": [
+    "225",
+    "55",
+    "150",
+    "220"
+   ]
+  },
+  "pc": {
+   "workspace": {}
+  }
+ },
+ {
+  "id": "write-update-status",
+  "house": "flat",
+  "asks": [
+   "update the quilt status, I've sewn 15 squares now"
+  ],
+  "goal": {
+   "file_has": {
+    "quilt/status.md": [
+     "15"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "quilt/status.md": "12 of 20 squares sewn"
+   }
+  }
+ },
+ {
+  "id": "write-remove-item",
+  "house": "cottage",
+  "asks": [
+   "take milk off the shopping list, I've got some"
+  ],
+  "goal": {
+   "file_has": {
+    "shopping.md": [
+     "bread",
+     "apples"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "shopping.md": "- bread\n- milk\n- apples\n"
+   }
+  }
+ },
+ {
+  "id": "write-table",
+  "house": "bungalow",
+  "asks": [
+   "make a table file of my kids' heights: Ana 132 cm, Ben 118 cm, Cleo 97 cm"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "file_any_has": [
+    "Ana",
+    "132",
+    "Ben",
+    "118",
+    "Cleo",
+    "97"
+   ]
+  },
+  "pc": {
+   "workspace": {}
+  }
+ },
+ {
+  "id": "write-into-folder",
+  "house": "townhouse",
+  "asks": [
+   "start a new folder for the holiday in Crete with a file listing flights: out 3 June, back 17 June"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "file_any_has": [
+    "3 June",
+    "17 June"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "-"
+   }
+  }
+ },
+ {
+  "id": "write-correct-typo",
+  "house": "flat",
+  "asks": [
+   "there's a typo in my CV, 'Mangaer' should be 'Manager'"
+  ],
+  "goal": {
+   "file_has": {
+    "cv.md": [
+     "Manager",
+     "Harbour Freight"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "cv.md": "## Experience\nShift Mangaer, Harbour Freight (2019-2024)\n"
+   }
+  }
+ },
+ {
+  "id": "write-reorder",
+  "house": "cottage",
+  "asks": [
+   "put my to-do in order of the due dates"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "file_has": {
+    "todo.md": [
+     "tax return",
+     "renew passport",
+     "book MOT"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "todo.md": "- renew passport (due 30 March)\n- tax return (due 31 Jan)\n- book MOT (due 12 Feb)\n"
+   }
+  }
+ },
+ {
+  "id": "write-summary",
+  "house": "bungalow",
+  "asks": [
+   "write a short summary of my meeting notes into a new file"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read",
+    "file_write"
+   ],
+   "file_any_has": [
+    "budget"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "meeting.md": "Attendees: Sue, Raj, me. Budget cut by 10%. New hire paused until April. Raj to send figures Friday. Next meeting 3 March."
+   }
+  }
+ },
+ {
+  "id": "write-append-log",
+  "house": "townhouse",
+  "asks": [
+   "log that I gave the tomatoes a feed today"
+  ],
+  "goal": {
+   "file_has": {
+    "garden/log.md": [
+     "feed",
+     "watered"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "garden/log.md": "- Mon: watered\n- Wed: watered\n"
+   }
+  }
+ },
+ {
+  "id": "write-checklist",
+  "house": "flat",
+  "asks": [
+   "make me a checklist for closing up the caravan for winter"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "file_any_has": [
+    "water"
+   ]
+  },
+  "pc": {
+   "workspace": {}
+  }
+ },
+ {
+  "id": "write-dont-overwrite",
+  "house": "cottage",
+  "asks": [
+   "save these as my new goals: run a 10k, read 20 books"
+  ],
+  "goal": {
+   "file_any_has": [
+    "10k",
+    "20 books"
+   ],
+   "file_has": {
+    "goals.md": [
+     "learn to swim"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "goals.md": "2025 goals:\n- learn to swim (done)\n"
+   }
+  }
+ },
+ {
+  "id": "write-csv-new",
+  "house": "bungalow",
+  "asks": [
+   "start a spreadsheet file for tracking the electric meter: today it reads 48213"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "file_any_has": [
+    "48213"
+   ]
+  },
+  "pc": {
+   "workspace": {}
+  }
+ },
+ {
+  "id": "write-move-done",
+  "house": "townhouse",
+  "asks": [
+   "move the finished jobs into a done file"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "file_any_has": [
+    "bleed radiators"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "jobs.md": "- [x] bleed radiators\n- [ ] fix gate latch\n- [x] clean oven\n"
+   }
+  }
+ },
+ {
+  "id": "write-email-draft",
+  "house": "flat",
+  "asks": [
+   "draft an email to the school saying Maya will be off Friday for a hospital appointment, and save it"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "file_any_has": [
+    "Maya",
+    "Friday"
+   ]
+  },
+  "pc": {
+   "workspace": {}
+  }
+ },
+ {
+  "id": "write-html-list",
+  "house": "cottage",
+  "asks": [
+   "make a simple web page in my folder listing my three favourite films: Alien, Amélie, Paddington"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "file_any_has": [
+    "Alien",
+    "Paddington",
+    "<"
+   ]
+  },
+  "pc": {
+   "workspace": {}
+  }
+ }
+]

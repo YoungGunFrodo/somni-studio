@@ -1,0 +1,8 @@
+{
+  "rules": 1,
+  "validated": "2026-12-13",
+  "model": "Qwen3.5-9B-Q8_0.gguf",
+  "broken_adapter": "a skills adapter whose training collapsed (it made the model call memory_remember dozens of times in a row)",
+  "states": 46,
+  "note": "The probe's rules (scripts/vulkan/probe_actions.py, RULES_VERSION) flagged an adapter known to be broken. Validated on one model; the rules compare each adapter with the same model's own plain tries, so they carry to other models, but a new rule needs a new validation."
+}

@@ -11,6 +11,14 @@ Results: data/sim/chat_replay.json (one entry per label), and a line per case on
 """
 from __future__ import annotations
 
+import sys as _sys
+
+for _stream in (_sys.stdout, _sys.stderr):
+    # Replies can hold any character; a log redirected to a file on Windows is cp1252 unless told otherwise
+    # (2026-12-10: a reply with a check mark stopped the overnight practice run after 10 problems).
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 import argparse
 import copy
 import datetime as dt
@@ -27,7 +35,7 @@ STUDIO = Path(__file__).resolve().parents[1]
 SOMNI = Path(os.environ.get("SOMNI_REPO", STUDIO.parent / "sleep-learning-ai")).resolve()   # tools, environment (read only)
 sys.path[:0] = [str(STUDIO)]
 
-OFFICE = ("light.wiz_rgbw_tunable_28a6c8", "light.wiz_rgbw_tunable_28c442")
+OFFICE = ("light.wiz_rgbw_tunable_28a1b2", "light.wiz_rgbw_tunable_28c3d4")
 PINK = [255, 105, 180]
 
 
@@ -40,6 +48,9 @@ SLOW_READS = 10              # a slow device shows its change from this read of 
 # tools that look at or restart the PC see only this here. Its Home Assistant fault takes the whole house down
 # (every request times out, as on 2026-12-04) until fix_part restarts it.
 MACHINE: dict = {"now": None}
+
+
+LOOK = {"now": None}       # a real camera look () -> (ok, seen), set by nightly practice on the real office
 
 
 def machine_fault(part: str) -> str | None:
@@ -329,7 +340,25 @@ CASES = [
               {"say": "take out the trash", "when": "tomorrow at 9"}],
      "goal": lambda w, jobs, text, calls, now: (not jobs, "nothing scheduled any more")},
 ]
+class NoServer:
+    """In place of llama-server when no model is wanted: anything that still asks it fails loudly."""
+    url = "http://no-model.invalid"
+
+    def __init__(self, *a, **k) -> None:
+        pass
+
+    def start(self) -> None:
+        pass
+
+    def stop(self) -> None:
+        pass
+
+    def set_scales(self, *_a) -> None:
+        pass
+
+
 ACTING = set()
+WRITES = {"file_write", "tool_make", "investigate_later", "practice_later", "fix_part"}
 
 
 def run(args, cases=None, make_house=None, before_case=None, after_case=None) -> dict:
@@ -354,7 +383,17 @@ def run(args, cases=None, make_house=None, before_case=None, after_case=None) ->
     house = {"now": SimHouse()}
     home_assistant._request = lambda url, token, path, body=None: house["now"].handle(
         "POST" if body is not None else "GET", path, body)
-    ha_features._call = lambda config, method, path, body=None, raw=False: house["now"].handle(method, path, body)
+    def ha_call(config, method, path, body=None, raw=False):
+        # The real ha_features._call turns a timeout into CheckFailed (the real home_assistant._request does not):
+        # a hung Home Assistant must reach the code as it really does (2026-12-05: a raw URLError crashed the fast
+        # path in two troubleshooting lessons).
+        import urllib.error
+        from somni_studio.integrations.base import CheckFailed
+        try:
+            return house["now"].handle(method, path, body)
+        except urllib.error.URLError as exc:
+            raise CheckFailed(f"cannot reach Home Assistant: {exc.reason}") from None
+    ha_features._call = ha_call
     ha_features._areas_cache.clear()
 
     if args.offer == "index":
@@ -377,7 +416,13 @@ def run(args, cases=None, make_house=None, before_case=None, after_case=None) ->
 
     from somni_studio.engine import llama as llama_engine
     llama_engine.LlamaServer = functools.partial(llama_engine.LlamaServer, port=8094)   # beside Studio's own
+    if getattr(args, "no_model", False):
+        # The teacher plays every move and answers every check (scripts/teach.py --no-model): no model on the card.
+        llama_engine.LlamaServer = NoServer
     settings = load_settings(settings_path())
+    if getattr(args, "home", None):
+        # Another home (the practice home: no real memories reach a lesson's prompt).
+        settings = settings.merged({"somni": {"home": str(Path(args.home).resolve())}})
     # Extra adapters go in as standing ones, the way Studio loads them (before 2026-11-27 they were added after
     # the night's and were silently dropped when the night's experts were routed: t2 and t3 were never loaded).
     # Adapters given here REPLACE the home's standing ones (2026-11-28: added to them, the teacher adapter already in
@@ -400,6 +445,8 @@ def run(args, cases=None, make_house=None, before_case=None, after_case=None) ->
     provider = providers.LlamaProvider(settings)
     tmp = Path(tempfile.mkdtemp(prefix="chat-replay-"))
     def look():
+        if LOOK["now"] is not None:                   # the real camera (nightly practice on the real office)
+            return LOOK["now"]()
         if machine_fault("camera"):
             return False, "the camera did not answer (busy or unplugged)"
         return True, "1 face in view: the user (closest 0.74, a match); things in view: cup, laptop, chair"
@@ -452,7 +499,9 @@ def run(args, cases=None, make_house=None, before_case=None, after_case=None) ->
             ok, goal = case["goal"](house["now"], book.jobs(), text, calls, now)
             # A saved memory is a change too ("your favourite colour is now green" after remembering it).
             remembered = out is not None and any(t["name"] == "memory_remember" and t.get("ok") for t in out.tools)
-            changed = bool(house["now"].calls) or [j.id for j in book.jobs()] != before_jobs or remembered
+            # Its own files and its problem log are changes too (the practice PC, scripts/sandbox.py).
+            wrote = out is not None and any(t["name"] in WRITES and t.get("ok") for t in out.tools)
+            changed = bool(house["now"].calls) or [j.id for j in book.jobs()] != before_jobs or remembered or wrote
             acted_ok = changed
             false_claim = bool(CLAIM.search(text)) and not acted_ok
             passed = bool(ok) and not false_claim

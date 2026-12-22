@@ -71,6 +71,24 @@ def chunked_vocab_loss(lm_head, h, t, rows: int = VOCAB_ROWS):
                       for i in range(0, len(t), rows)])
 
 
+def chunked_kl(lm_head, h, h_ref, rows: int = VOCAB_ROWS):
+    """Per-token KL(reference || model) over the whole vocabulary: how far the model's next-word distribution moved
+    from the reference's (the model before tonight's expert). `rows` tokens at a time, made again in backward, as
+    chunked_vocab_loss. h_ref carries no gradient."""
+    import torch
+    from torch.utils.checkpoint import checkpoint
+
+    def part(hh, rr):
+        logp = torch.log_softmax(lm_head(hh).float(), -1)
+        with torch.no_grad():
+            logq = torch.log_softmax(lm_head(rr).float(), -1)
+        return (logq.exp() * (logq - logp)).sum(-1)
+    if len(h) <= rows or not torch.is_grad_enabled():
+        return part(h, h_ref)
+    return torch.cat([checkpoint(part, h[i:i + rows], h_ref[i:i + rows], use_reentrant=False)
+                      for i in range(0, len(h), rows)])
+
+
 DEFAULT_TARGETS = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
 
 
@@ -118,6 +136,7 @@ def _module_class():
             y = self.base(x)
             if not len(self.A) or self.ctx.get("off"):    # off: the base model alone (reads memory)
                 return y
+            n_experts = len(self.A) - 1 if self.ctx.get("skip_new") else len(self.A)   # skip_new: as before tonight
             # Compute in the model's dtype (bf16 on the GPU): an fp32 copy of every layer input
             # used several GB of extra VRAM. Only the small gate dot product runs in fp32.
             # Memory: nothing layer-sized is stored for backward beyond x itself (which the base
@@ -128,7 +147,7 @@ def _module_class():
                 inv_rms = torch.rsqrt(x.float().pow(2).mean(-1) + 1e-6)          # (batch, tokens)
             scores, route = self.ctx.get("scores"), self.ctx.get("route")
             inject, local = self.ctx.get("inject"), None    # see _Inject: gradients given per layer
-            for k in range(len(self.A)):
+            for k in range(n_experts):
                 g = torch.sigmoid((x @ self.w[k].to(dt)).float() * inv_rms + self.b[k])
                 if self.ctx.get("record") and self.A[k].requires_grad:
                     gm = g.mean(-1) if g.dim() > 1 else g                          # per example
@@ -240,6 +259,8 @@ class ExpertTrainer:
         self.base_model, self.out_root = base_model, Path(out_root)
         self.targets = targets or DEFAULT_TARGETS
         self.rank, self.lr, self.max_len, self.batch_size, self.seed = rank, lr, max_len, batch_size, seed
+        # (scheduler, warmup share) or None for a constant lr (the default, as every benchmark so far ran).
+        self.schedule: tuple[str, float] | None = None
         self.max_len_context = max(max_len, 768)     # lookup practice carries retrieved memories
         self.gate_penalty, self.gate_sparsity, self.gate_bias = gate_penalty, gate_sparsity, gate_bias
         self.vram_fraction, self.checkpointing = vram_fraction, checkpointing
@@ -249,7 +270,14 @@ class ExpertTrainer:
         # ResumableStop), and training pauses while the PC has less than min_free_gb of RAM free. Added in Somni
         # Studio's copy, 2026-12-02 (were a runtime patch there: a run stopped for a game lost up to 4.4 hours).
         self.save_every_s: float | None = None
+        # KL anchor (2026-12-04, off at 0): on stay-out (rehearsal) examples, also keep the model's whole next-word
+        # distribution close to the model as it was before tonight's expert (all older experts on, the new one off),
+        # not only its top answer. Weight per stay-out example, like gate_penalty. Set from sleep.kl_anchor.
+        self.kl_anchor: float = 0.0
         self.stop_file: Path | None = None
+        # A rest for the card (2026-12-09: the PC hung after ~3.5 h of nonstop training under the VRAM limit):
+        # every rest_every_s of training, rest_s with the GPU idle. 0: no rests.
+        self.rest_every_s, self.rest_s = 0.0, 0.0
         self.min_free_gb: float = 3.0
         # gated=False is the control: the gate is pinned open (plain LoRA, same code path).
         self.gated = gated
@@ -271,6 +299,19 @@ class ExpertTrainer:
         """Called by the pipeline at the start of each sleep: the next train() adds a new expert;
         later train() calls in the same sleep (dreaming) continue that expert."""
         self._sleep_dirs = set()
+
+    def lr_at(self, step: int, total: int) -> float:
+        """The learning rate at this optimizer step: constant, or warm up over the first share of steps then fall
+        linearly to zero (the standard PEFT/TRL LoRA schedule; Studio's always-on recipe, models/backends.py)."""
+        if not self.schedule or total <= 0:
+            return self.lr
+        kind, warm_share = self.schedule
+        warm = max(1, round(warm_share * total))
+        if step < warm:
+            return self.lr * (step + 1) / warm
+        if kind == "linear":
+            return self.lr * max(0.0, (total - step) / max(1, total - warm))
+        return self.lr
 
     def train(self, student, examples, epochs: int = 2, from_base: bool = False,
               resume_adapter: str | None = None, out_name: str | None = None) -> dict:
@@ -420,6 +461,19 @@ class ExpertTrainer:
             digest.update(repr((e.question, e.answer, e.weight, e.origin, getattr(e, "context", None))).encode())
         signature = [len(data), epochs, self.batch_size, self.rank, self.lr, digest.hexdigest()[:16]]
         losses, gate_in, gate_out, tokens, step = [], [], [], 0, 0
+        keep_continue, resumed = False, False
+        if not resume_file.exists() and (out_dir / "continue.pt").exists():
+            # A run that was finished early: the same run again trains the rest, from where it ended. Only the very
+            # same run (signature); another run here leaves it alone.
+            import shutil
+            if torch.load(out_dir / "continue.pt", map_location="cpu").get("signature") == signature:
+                shutil.copyfile(out_dir / "continue.pt", resume_file)
+                print(f"[resumable] going on with a run that was finished early ({out_dir / 'continue.pt'}); its "
+                      f"adapter will be replaced when this run ends", flush=True)
+            else:
+                print(f"[resumable] {out_dir / 'continue.pt'} is from a different run (other examples or settings): "
+                      f"not used, kept", flush=True)
+                keep_continue = True
         if resume_file.exists():
             r = torch.load(resume_file, map_location="cpu")
             if r.get("signature") == signature:
@@ -429,6 +483,7 @@ class ExpertTrainer:
                 opt.load_state_dict(r["opt"])
                 step, losses, gate_in, gate_out = r["step"], r["losses"], r["gate_in"], r["gate_out"]
                 print(f"[train] resumed at step {step}/{len(schedule)}", flush=True)
+                resumed = True
 
         def save_progress():
             out_dir.mkdir(parents=True, exist_ok=True)
@@ -445,7 +500,7 @@ class ExpertTrainer:
         # examples included). An out-of-VRAM halves the token budget; short steps still run whole.
         budget = vram_micro * self.max_len_context
 
-        route_log = []
+        route_log, kl_log = [], []
         too_long, skipped = None, 0              # examples too long for the GPU (see the OOM handler)
         ckpt_on = bool(self.checkpointing)       # switched on when one example does not fit
         context_limit, trims, untrimmable = None, 0, set()   # ... and the context trimmed to fit instead
@@ -520,6 +575,17 @@ class ExpertTrainer:
                 ids[j, :len(a)], lab[j, :len(b)], att[j, :len(a)] = a, b, 1
             ids, lab, att = ids.to(device), lab.to(device), att.to(device)
             stay = torch.tensor([c[3] for c in items], device=device, dtype=torch.bool)
+            ref_hidden = None
+            if self.kl_anchor > 0 and stay.any() and not frozen_prompt:
+                # The reference: the same stay-out examples through the model as it was before tonight's expert.
+                saved = {k: ctx.get(k) for k in ("record", "inject", "scores")}
+                ctx["record"], ctx["inject"], ctx["scores"], ctx["skip_new"] = False, None, None, True
+                try:
+                    with torch.no_grad():
+                        ref_hidden = model.model(input_ids=ids[stay], attention_mask=att[stay]).last_hidden_state[:, :-1]
+                finally:
+                    ctx["skip_new"] = False
+                    ctx.update(saved)
             ctx["inject"] = local_gradients(ids, lab, att, stay, n_stay, n_new) if ckpt_on else None
             ctx["gates"] = []
             ctx["record"] = True
@@ -559,6 +625,13 @@ class ExpertTrainer:
             loss = (per_ex * w).sum() / W
             g_ex = torch.stack(ctx["gates"]).mean(0)                     # (batch,) mean gate
             ctx["gates"] = []
+            if ref_hidden is not None:
+                sel_s = sel[stay]
+                kl_tok = chunked_kl(model.lm_head, hidden[stay][sel_s], ref_hidden[sel_s])
+                kl_ex = torch.zeros(int(stay.sum()), device=device).index_add(0, sel_s.nonzero()[:, 0], kl_tok)
+                kl_ex = kl_ex / sel_s.sum(1).clamp(min=1)
+                loss = loss + share * self.kl_anchor * kl_ex.sum() / n_stay
+                kl_log.append(kl_ex.mean().item())
             if stay.any():
                 loss = loss + share * self.gate_penalty * g_ex[stay].sum() / n_stay   # stay out of old skills
             loss = loss + share * self.gate_sparsity * g_ex.sum() / (n_stay + n_new)  # open only where needed
@@ -621,7 +694,8 @@ class ExpertTrainer:
                     print(f"[resources] {length} tokens refused by the VRAM cap while measuring", flush=True)
                     break
                 tokens = kept
-                print(f"[resources] measured {length} tokens: {planner.per_token / 2**20:.2f} MB a token (worst), "
+                print(f"[resources] measured {length} tokens: {planner.per_token / 2**20:.2f} MB a token (worst) "
+                      f"+ {planner.fixed / 2**20:.0f} MB fixed, "
                       f"pool {torch.cuda.memory_reserved() / 2**30:.1f} GB", flush=True)
                 opt.zero_grad(set_to_none=True)
                 ctx["gates"], ctx["record"], ctx["scores"] = [], False, None
@@ -700,7 +774,8 @@ class ExpertTrainer:
             if planner.per_token is None:
                 raise ResumableStop(too_big("not even 64 tokens fit the free VRAM with checkpointing; run again when "
                                             "the GPU is free"))
-            print(f"[resources] measured {planner.per_token / 2**20:.1f} MB per training token; longest that fits "
+            print(f"[resources] measured {planner.per_token / 2**20:.2f} MB per training token + "
+                  f"{planner.fixed / 2**20:.0f} MB per step; longest that fits "
                   f"alone: {fit} tokens (longest example {longest})", flush=True)
             if fit < min(SHORT_EXAMPLE, longest):
                 raise ResumableStop(too_big("not even a short example fits the free VRAM; run again when the GPU is "
@@ -721,9 +796,35 @@ class ExpertTrainer:
                       flush=True)
         ooms = 0
 
-        last_save = time.time()
+        last_save = last_rest = time.time()
+        finished_early, rested_at = False, -1
+        finish = Path(self.stop_file).with_name("FINISH") if self.stop_file is not None else None
+        if finish is not None and finish.exists() and not resumed:
+            # Left from before this run started (asked for after a run had ended): not for this one. A run going on
+            # from a save keeps it: a finish asked for while it was paused is meant for it.
+            print(f"[resumable] {finish} is left from before this run: removed", flush=True)
+            finish.unlink(missing_ok=True)
+
+        def asked() -> bool:                # a stat each step: a stop or finish is seen at once, not 20 steps later
+            return (self.stop_file is not None and Path(self.stop_file).exists()) or \
+                (finish is not None and finish.exists())
         while step < len(schedule):
-            if step % 20 == 0:
+            if step % 20 == 0 or asked():
+                # FINISH beside the stop file (2026-12-08, the user: "once i say stop we keep however many finished
+                # and train the rest next time"): end now with what is learned so far, as a finished adapter; the
+                # progress is kept as continue.pt, and the same run started again later goes on from this step.
+                if step and finish is not None and finish.exists():
+                    save_progress()
+                    import shutil
+                    shutil.copyfile(resume_file, out_dir / "continue.pt")
+                    print(f"[resumable] asked to finish ({finish}): ending at step {step}/{len(schedule)}; "
+                          f"the rest goes on from here next time", flush=True)
+                    finished_early = True
+                    try:
+                        finish.unlink()     # used up: the next run trains the rest instead of finishing again at once
+                    except OSError:
+                        pass
+                    break
                 if self.stop_file is not None and Path(self.stop_file).exists():
                     print(f"[resumable] asked to stop ({self.stop_file}): saving and stopping", flush=True)
                     save_progress()
@@ -732,6 +833,19 @@ class ExpertTrainer:
                     save_progress()
                     last_save = time.time()
                     print(f"[resumable] progress saved at step {step}", flush=True)
+                if self.rest_every_s and self.rest_s and rested_at != step and \
+                        time.time() - last_rest >= self.rest_every_s:
+                    rested_at = step
+                    if device == "cuda":
+                        torch.cuda.synchronize()
+                    print(f"[resources] resting the GPU {self.rest_s:.0f} s at step {step}", flush=True)
+                    rest_end = time.time() + self.rest_s
+                    while time.time() < rest_end:   # in slices: a pause or finish is still seen within seconds
+                        if asked():
+                            break
+                        time.sleep(min(5.0, max(0.0, rest_end - time.time())))
+                    last_rest = time.time()
+                    continue                        # back to the checks above: stop or finish before training on
                 gov.wait_if_pc_busy()
                 if planner is not None and step:
                     # Other programs may have taken VRAM (a game, Studio's model) or given it back: steps follow.
@@ -773,6 +887,15 @@ class ExpertTrainer:
             n_new = len(chunk) - n_stay
             whole = [c for c in chunk if not frozen(c)]
             mb = micro_for(whole) if whole else 1
+            if mb == 0 and frozen_ok and planner is not None:
+                # Less room than when fit_len was measured (2026-12-08: room 3.4 -> 2.0 GB and step 80 stopped the
+                # run on every retry): what no longer fits whole trains with its prompt frozen, as the longer ones do.
+                shorter = max((L for L in range(64, fit_len, 64) if planner.fits(1, L)), default=0)
+                if shorter >= SHORT_EXAMPLE and try_frozen(shorter):   # measured again for the smaller room
+                    fit_len = shorter
+                    print(f"[resources] room shrank: examples over {fit_len} tokens now train with their prompt "
+                          f"frozen", flush=True)
+                    continue
             if mb == 0:
                 # The plan says not even one of these fits the room left now (other programs took VRAM): never
                 # tried, saved and stopped, run again later.
@@ -802,8 +925,7 @@ class ExpertTrainer:
                     if ooms >= 2:
                         save_progress()
                         raise ResumableStop(f"out of VRAM twice despite the plan; progress saved at step {step}")
-                    planner.per_token = (planner.per_token or 1.0) * 1.5
-                    planner.allowed_tokens = max(64, planner.allowed_tokens // 2)
+                    planner.distrust(1.5)
                     continue
                 # Out of VRAM (another program, e.g. the teacher's server, holds some): drop this
                 # step's partial gradients, free memory, retry the SAME step with half the
@@ -856,6 +978,8 @@ class ExpertTrainer:
                 budget = max(64, budget // 2)
                 print(f"[resources] out of VRAM at step {step}: token budget -> {budget}, retrying", flush=True)
                 continue
+            for group in opt.param_groups:
+                group["lr"] = self.lr_at(step, len(schedule))
             opt.step()
             opt.zero_grad()
             losses.append(tot)
@@ -876,10 +1000,13 @@ class ExpertTrainer:
                       f"gate new {sum(gate_in[-100:]) / max(1, len(gate_in[-100:])):.3f} "
                       f"stay-out {sum(gate_out[-100:]) / max(1, len(gate_out[-100:])):.3f} "
                       f"({time.time() - t0:.0f} s) RAM {gov.rss():.1f} GB micro {micro} budget {budget}"
-                      + (_route_line(route_log[-400:]) if self.route else ""), flush=True)
+                      + (_route_line(route_log[-400:]) if self.route else "")
+                      + (f" kl {sum(kl_log[-100:]) / len(kl_log[-100:]):.4f}" if kl_log else ""), flush=True)
         self.runs += 1
         if resume_file.exists():
             resume_file.unlink()
+        if not finished_early and not keep_continue and (out_dir / "continue.pt").exists():
+            (out_dir / "continue.pt").unlink()            # the rest is trained: nothing left to go on with
         tail = lambda xs: round(sum(xs[-50:]) / max(1, len(xs[-50:])), 4)
         route_info = {}
         earlier = thresholds.pop() if same_sleep and thresholds else None

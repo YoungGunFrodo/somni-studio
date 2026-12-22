@@ -50,5 +50,25 @@ class FindExpertsTest(unittest.TestCase):
         self.assertEqual((found.source, found.checkpoint), ("active", "ckpt-0001"))
 
 
+
+
+class LlamaCppAdapterTest(unittest.TestCase):
+    """A night trained by the llama.cpp backend (framework models/llamacpp_trainer.py) is one plain adapter that wake
+    loads as it is (2026-12-12)."""
+
+    def test_an_adopted_llamacpp_lora_is_used_and_loaded_as_it_is(self):
+        from somni_studio.engine import llama
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            write(home / "checkpoints" / "registry.json", {"base": "ckpt-0000", "active": "ckpt-0001"})
+            adapter = home / "checkpoints" / "ckpt-0001" / "adapter"
+            adapter.mkdir(parents=True)
+            (adapter / "lora.gguf").write_bytes(b"GGUF")
+            found = find_experts(HomePaths(home))
+            self.assertEqual((found.source, found.checkpoint, len(found.experts)), ("active", "ckpt-0001", 1))
+            self.assertIsNone(found.experts[0].threshold)         # plain: never routed
+            self.assertEqual(llama.lora_ggufs(found.directory, home, home / "loras", home), [adapter / "lora.gguf"])
+
+
 if __name__ == "__main__":
     unittest.main()

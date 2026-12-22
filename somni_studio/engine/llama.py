@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -24,7 +25,9 @@ from pathlib import Path
 log = logging.getLogger(__name__)
 
 PORT = 8091
-CONTEXT = 16384                   # tokens, shared by the slots
+CONTEXT = 32768                   # tokens, shared by the slots: 16K each. 2026-12-06: 8K a slot was too small for
+                                  # an own turn (28 tool schemas ~4K tokens + the goal and its history): the
+                                  # prompt filled the slot, every reply was cut off, and free time came back empty
 SLOTS = 2                         # chat and the mind, side by side
 CACHE_REUSE = 256                 # reuse a cached prompt piece this long (the fixed start of every prompt)
 # Flash attention off: on this card's Vulkan driver (RX 6800, RDNA2) it made reading 3-7x slower (measured
@@ -38,6 +41,9 @@ CACHE_RAM_MB = 0
 START_TIMEOUT_S = 180
 
 
+SETTLE_S = 10.0                  # seconds between a server stopping and the next starting (start's comment)
+_LAST_STOP = [-1e9]              # when the last server stopped (time.monotonic)
+
 class LlamaUnavailable(RuntimeError):
     """llama.cpp cannot run here (message is shown to the user)."""
 
@@ -46,8 +52,38 @@ class RoutedExperts(LlamaUnavailable):
     """The active checkpoint's experts switch on per question; llama.cpp can only run plain adapters."""
 
 
+STUDIO_TOOLS = Path(__file__).resolve().parents[2] / "tools"     # where setup.ps1 puts llama.cpp (2026-12-20)
+
+
 def tools_dir(somni_repo: Path) -> Path:
+    """llama.cpp's programs and converter: Studio's own tools/ (setup.ps1), else the Somni checkout's (older setups)."""
+    if (STUDIO_TOOLS / "llama.cpp-bin").exists():
+        return STUDIO_TOOLS
     return Path(somni_repo) / "tools"
+
+
+# Graphics built into the processor share system memory, so they can report as much as a real card (here: 16 GB
+# for an RX 6800 and 16 GB for the processor's Radeon graphics); they are told apart by name.
+INTEGRATED = re.compile(r"\(TM\) Graphics|Radeon Graphics|Vega \d+ Graphics|UHD|Iris|Intel\(R\) (?:HD )?Graphics",
+                        re.I)
+
+
+def list_devices(server: Path) -> list[tuple[str, str, int]]:
+    """(id, name, MiB) for each device llama.cpp sees (llama-server --list-devices)."""
+    try:
+        out = subprocess.run([str(server), "--list-devices"], capture_output=True, text=True, timeout=60,
+                             encoding="utf-8", errors="replace")
+    except (OSError, subprocess.SubprocessError):
+        return []
+    found = re.findall(r"^\s*(\w+\d+):\s*(.+?)\s*\((\d+) MiB", (out.stdout or "") + (out.stderr or ""), re.M)
+    return [(i, n, int(m)) for i, n, m in found]
+
+
+def pick_device(devices: list[tuple[str, str, int]]) -> str:
+    """The card to train and judge on: the largest that is not the processor's own graphics; "" if none is known
+    (llama.cpp then chooses)."""
+    real = [d for d in devices if not INTEGRATED.search(d[1])] or devices
+    return max(real, key=lambda d: d[2])[0] if real else ""
 
 
 def server_exe(somni_repo: Path) -> Path:
@@ -104,12 +140,27 @@ def _python() -> str:
     return sys.executable
 
 
+def model_folder(model: Path | str) -> Path:
+    """The model's files on disk: a folder as given, or a Hugging Face id ("Qwen/Qwen3.5-9B", what setup.ps1 writes)
+    as its snapshot in the Hugging Face cache, downloaded if it is not there yet."""
+    if Path(model).exists():
+        return Path(model)
+    from huggingface_hub import snapshot_download
+    repo_id = str(model).replace("\\", "/")
+    try:
+        return Path(snapshot_download(repo_id, local_files_only=True))
+    except Exception:
+        log.info("downloading %s from Hugging Face, once", repo_id)
+        return Path(snapshot_download(repo_id))
+
+
 def base_gguf(model_dir: Path, out_dir: Path, somni_repo: Path, outtype: str = "q8_0") -> Path:
-    """The base model in llama.cpp's format, converted once from the local snapshot (no download)."""
+    """The base model in llama.cpp's format, converted once from its local snapshot."""
     name = model_name(Path(model_dir))
     out = Path(out_dir) / f"{name}-{outtype.upper()}.gguf"
     if out.exists():
         return out
+    model_dir = model_folder(model_dir)
     convert = tools_dir(somni_repo) / "llama.cpp-src" / "convert_hf_to_gguf.py"
     if not convert.exists():
         raise LlamaUnavailable(f"llama.cpp's converter is missing ({convert})")
@@ -154,7 +205,10 @@ def export_peft(expert_dir: Path, out_root: Path, base_id: str) -> list[Path]:
 
 
 def lora_ggufs(expert_dir: Path | None, model_dir: Path, out_root: Path, somni_repo: Path) -> list[Path]:
-    """The active checkpoint's adapters in llama.cpp's format, exported once per checkpoint folder."""
+    """The active checkpoint's adapters in llama.cpp's format, exported once per checkpoint folder. A night trained
+    by the llama.cpp backend (framework models/llamacpp_trainer.py) is already in that format: lora.gguf."""
+    if expert_dir is not None and (Path(expert_dir) / "lora.gguf").exists():
+        return [Path(expert_dir) / "lora.gguf"]
     if expert_dir is None or not (Path(expert_dir) / "experts.json").exists():
         return []
     stamp = int((Path(expert_dir) / "experts.pt").stat().st_mtime)
@@ -164,6 +218,7 @@ def lora_ggufs(expert_dir: Path | None, model_dir: Path, out_root: Path, somni_r
     if len(done) == n:
         return done
     convert = tools_dir(somni_repo) / "llama.cpp-src" / "convert_lora_to_gguf.py"
+    model_dir = model_folder(model_dir)
     out = []
     for folder in export_peft(Path(expert_dir), root, model_dir):
         gguf = folder.with_suffix(".gguf")
@@ -190,6 +245,12 @@ class LlamaServer:
         with self._lock:
             if self._proc is not None and self._proc.poll() is None:
                 return
+            # Give the graphics driver time to release the last server's device before a new one is made: on this
+            # AMD card under Windows a start right after a stop has failed with "ErrorDeviceLost" (12-10, 12-14).
+            # SETTLE_S is my own number (no published value found); it costs seconds only on a restart.
+            wait = SETTLE_S - (time.monotonic() - _LAST_STOP[0])
+            if wait > 0:
+                time.sleep(wait)
             cmd = [str(self.exe), "-m", str(self.model), "-ngl", "99", "--port", str(self.port), "-c", str(CONTEXT),
                    "-np", str(SLOTS), "--cache-reuse", str(CACHE_REUSE), "--jinja", "--no-webui",
                    "--flash-attn", FLASH_ATTENTION, "--cache-ram", str(CACHE_RAM_MB),
@@ -219,6 +280,8 @@ class LlamaServer:
                 raise LlamaUnavailable(f"llama-server stopped at start (exit {self._proc.returncode}); see "
                                        f"{self.log_path or 'its output'}")
             if self.healthy():
+                from . import model_profile
+                model_profile.forget_server(self.url)    # it may serve another model than last time
                 log.info("llama-server ready on %s with %d adapter(s)", self.url, len(self.loras))
                 return
             time.sleep(0.5)
@@ -250,3 +313,5 @@ class LlamaServer:
                 proc.wait(timeout=15)
             except subprocess.TimeoutExpired:
                 proc.kill()
+                proc.wait(timeout=15)
+            _LAST_STOP[0] = time.monotonic()

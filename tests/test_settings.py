@@ -20,7 +20,7 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(s.server.host, "127.0.0.1")
         self.assertTrue(s.server.is_loopback)
         self.assertFalse(s.somni.read_only, "the assistant's own home learns from conversations")
-        self.assertEqual(s.somni.home_path, STUDIO_ROOT / "data" / "home")
+        self.assertEqual(s.somni.home_path, (STUDIO_ROOT / "data" / "home").resolve())
         self.assertTrue(s.voice.enabled)
 
     def test_standing_adapters_are_a_list_of_paths(self):

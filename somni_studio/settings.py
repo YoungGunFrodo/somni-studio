@@ -73,7 +73,26 @@ class SomniSettings:
     # Before each sleep, practise the day's requests in a copy of the house and train what the wins teach
     # (scripts/nightly_practice.py, somni/hooks.py StudioHooks.extra_examples). Off until the chat replay shows it helps.
     practice_nights: bool = False
+    # Practice on the real office (the user, 2026-12-05): requests that only touch the lights in this Home Assistant
+    # room, and the camera, are practised on the real lights and the real camera (put back as they were after each
+    # try). Everything else is practised in the copy of the house, as before. Off: the copy only.
+    practice_real_office: bool = False
+    practice_real_room: str = "Office"
     skills_in_sleep: bool = False       # taught skills train in the sleep with memories (somni/skill_pool.py)
+    # Skills from Somni's own practice (scripts/skills_night.py, 2026-12-12): the day's requests practised before the
+    # sleep, and after it a wins-only skills adapter, gated (data, did-it-break probe, held-back regression), adopted
+    # as the standing adapter only if it is not worse. Off until the simulated rounds (sim_days --rounds) show it helps.
+    skills_from_practice: bool = False
+    # The day's failures practised with variations the model writes itself, each with a check that must work
+    # (scripts/variants.py, Self-Challenging agents, 2026-12-14). Off until a simulated night shows it helps.
+    practice_variants: bool = False
+    self_predictions: bool = False      # "would you manage this?" answered by what really happened (self_predict.py)
+    # Think before each tool step (Qwen3.5's thinking mode, up to engine/llama.THINK_TOKENS). Adopted 2026-12-05 on the
+    # eight exams: 239 vs 236 without, multi-step 26 vs 23, ~27% slower (scripts/think_compare.py). The studio sets
+    # SOMNI_THINKING from it at start; scripts leave it unset (off) unless they compare it.
+    thinking: bool = False
+    # The sleep's self-test answered the way Somni runs (llama.cpp, 8-bit base, standing adapters): somni/llama_judge.py.
+    llama_self_test: bool = False
     # Sleep by itself once a night inside nightly_hours when the PC is free (somni/nightly.py).
     nightly_sleep: bool = False
     nightly_hours: str = "1-6"
@@ -229,12 +248,15 @@ class ToolSettings:
 class GpuSettings:
     auto_pause: bool = True             # step aside when a game or another program needs the GPU
     busy_percent: float = 40.0          # another program above this (Task Manager's GPU %) counts as busy
+    busy_memory_gb: float = 1.5         # or holding this much card memory (a game in its menu); 0 = off
     resume_after_s: float = 60.0        # free for this long before the assistant comes back
     ignore: str = ""                    # programs that never count, e.g. "obs64.exe, chrome.exe"
 
     def validate(self) -> None:
         if not 5 <= self.busy_percent <= 100:
             raise SettingsError("gpu.busy_percent must be between 5 and 100")
+        if not (self.busy_memory_gb == 0 or 0.25 <= self.busy_memory_gb <= 64):
+            raise SettingsError("gpu.busy_memory_gb must be 0 (off) or between 0.25 and 64")
         if not 5 <= self.resume_after_s <= 3600:
             raise SettingsError("gpu.resume_after_s must be between 5 and 3600")
 
@@ -266,6 +288,14 @@ class MindSettings:
     # Think with the standing adapters on (they are taught tool turns; off measured better for k7, 2026-12-01:
     # engine/providers.py _think_backend). SOMNI_MIND_ADAPTERS=1 or 0 overrides it.
     adapters: bool = False
+    # Its own time as one agent turn with native tool calls, the same form as answering the user, instead of the
+    # 13-kind JSON reply (mind/own_turn.py; the design review of 2026-12-05). Off: the JSON form.
+    own_turns: bool = True
+    # While you are away from the PC (no keyboard or mouse for 5 minutes), it has free time as in a daydream:
+    # its own time and its goals come round every few minutes, not every hour or two (the user, 2026-12-06:
+    # "if the gpu is free and im not using somni ... it should be able to just keep thinking"). Games, sleep
+    # and answering still come first. Off: free time every two hours while away.
+    free_time_when_away: bool = True
     notify: bool = True                 # when Studio is not open but you are at the PC: a Windows notification
     webcam: str = ""                    # a camera to notice movement at the PC with (its Windows name); "" = off
     faces: bool = False                 # recognise faces at that camera (fingerprints only, kept on this PC)
@@ -405,7 +435,7 @@ def load_settings(path: Path) -> StudioSettings:
     if not path.exists():
         return StudioSettings()
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
     except json.JSONDecodeError as exc:
         raise SettingsError(f"{path} is not valid JSON: {exc}") from exc
     return StudioSettings.from_dict(data)

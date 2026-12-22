@@ -82,9 +82,9 @@ def _reply(out: dict) -> str:
             why = " It's still off after the command; the bulb or its breaker is worth checking."
         elif after:
             why = f" It still shows as {', '.join(sorted(set(after.values())))}."
-        return (f"I'm afraid {missed} didn't respond, sir" + (f"; {done} did." if done else "; nothing changed.")
+        return (f"I'm afraid {missed} didn't respond" + (f"; {done} did." if done else "; nothing changed.")
                 + why)
-    return f"{said}, sir." if said else "Done, sir."
+    return f"{said}." if said else "Done."
 
 
 def try_fast(question: str, context: list, ctx: ToolContext | None, emit: Emitter) -> AgentResult | None:

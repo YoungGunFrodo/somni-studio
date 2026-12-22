@@ -35,6 +35,12 @@
       <button class="btn btn-sleep" id="sleep-toggle" type="button" title="Learn from recent conversations now">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg><span id="sleep-toggle-text">Sleep now</span>
       </button>
+      <button class="btn btn-daydream" id="daydream-toggle" type="button" title="Let Somni think for itself now, without waiting for you to be away. It keeps going until you press this again; it still steps aside for games, sleep and your messages">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18Z"/></svg><span id="daydream-toggle-text">Daydream</span>
+      </button>
+      <button class="btn icon-btn" id="open-tour" type="button" title="Tour: what each part of Somni Studio is for" aria-label="Tour">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.9M12 17.2v.1"/></svg>
+      </button>
       <button class="btn icon-btn" id="open-settings" type="button" title="Settings" aria-label="Settings">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
       </button>
@@ -166,6 +172,50 @@
 
     <div class="toasts" id="toasts" aria-live="polite"></div>
   </main>
+
+  <dialog class="settings welcome" id="welcome" aria-labelledby="welcome-title">
+    <form method="dialog" id="welcome-form">
+      <header class="panel-head"><h2 id="welcome-title">Welcome to Somni</h2></header>
+      <div class="welcome-body">
+        <section class="welcome-step" data-step="name">
+          <p>Hi, I'm Somni. I'm new, so I don't know anything about you yet. Whatever you tell me here I'll remember,
+            and I'll learn it properly the first time I sleep.</p>
+          <label class="welcome-label" for="welcome-name">What should I call you?</label>
+          <input id="welcome-name" type="text" maxlength="60" autocomplete="given-name" placeholder="Your name or a nickname">
+        </section>
+        <section class="welcome-step" data-step="uses" hidden>
+          <p class="welcome-label">What do you plan to use me for? Pick any.</p>
+          <div class="welcome-uses" id="welcome-uses">
+            <label><input type="checkbox" value="chatting and company"> Chatting and company</label>
+            <label><input type="checkbox" value="controlling my smart home"> Controlling my smart home</label>
+            <label><input type="checkbox" value="coding and projects"> Coding and projects</label>
+            <label><input type="checkbox" value="research and learning"> Research and learning</label>
+            <label><input type="checkbox" value="reminders and routines"> Reminders and routines</label>
+          </div>
+          <label class="welcome-label" for="welcome-other">Anything else?</label>
+          <input id="welcome-other" type="text" maxlength="300" placeholder="e.g. help with my garden">
+        </section>
+      </div>
+      <footer class="settings-foot">
+        <span class="settings-error" id="welcome-error" role="alert"></span>
+        <button class="btn" id="welcome-skip" type="button">Skip</button>
+        <button class="btn" id="welcome-back" type="button" hidden>Back</button>
+        <button class="btn btn-primary" id="welcome-next" type="button">Next</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div class="tour-ring" id="tour-ring" hidden></div>
+  <div class="tour-card panel" id="tour-card" hidden role="dialog" aria-labelledby="tour-title">
+    <h3 id="tour-title"></h3>
+    <p id="tour-text"></p>
+    <footer>
+      <span class="tour-count" id="tour-count"></span>
+      <button class="btn btn-small" id="tour-end" type="button">End tour</button>
+      <button class="btn btn-small" id="tour-back" type="button">Back</button>
+      <button class="btn btn-small btn-primary" id="tour-next" type="button">Next</button>
+    </footer>
+  </div>
 
   <dialog class="settings" id="settings">
     <form method="dialog" id="settings-form">

@@ -161,8 +161,8 @@ def conversational_hf_student(somni_hf):
 
         def _prompts(self, items):
             _, tok = somni_hf._load(self.base_model, self.adapter_dir)
-            return [tok.apply_chat_template(memory_messages(q, context, self.history), tokenize=False,
-                                            add_generation_prompt=True, enable_thinking=False)
+            from . import model_profile
+            return [model_profile.render(tok, memory_messages(q, context, self.history), think=False)
                     for q, context in items]
     return ConversationalHFStudent
 
@@ -216,10 +216,14 @@ class ToolEnvironment:
     news_taste: object = None                         # news_taste.NewsTaste: what news they care about
     speaker: Callable | None = None                   # () -> (name, how) when someone else is talking (mind/speakers)
     look: Callable | None = None                      # () -> (ok, words): the camera now (mind/service.camera_look)
+    show: Callable | None = None                      # (path) -> opened on the user's screen
+    view_picture: Callable | None = None              # (png, question) -> words: its own pages, seen
     teacher: Callable | None = None                   # (need, kind, context) -> dict: teacher/workshop.Workshop.ask
     now: Callable | None = None                       # () -> "Right now: ..." (mind/now.py): what is going on
     machine: object = None                            # tools/diagnose.RealMachine: this PC (Studio only)
     look_at_self: Callable | None = None              # (part, name) -> dict: tools/self_look.look (read-only)
+    take_on: Callable | None = None                   # (what, why) -> goal id: something for its own time
+    log_problem: Callable | None = None               # (what, tried) -> logged: a problem for its own time
 
 
 class _RecallingProvider:
@@ -302,11 +306,13 @@ class _RecallingProvider:
             devices=env.devices, say_on=env.say_on, system_info=env.system_info, jobs=env.jobs,
             news_taste=env.news_taste, relocate=getattr(env.connections, "relocate", None),
             tool_index=self._tool_index(), look=getattr(env, "look", None),
+            show=getattr(env, "show", None) if writable else None, view_picture=getattr(env, "view_picture", None),
             teacher=getattr(env, "teacher", None) if writable else None,
             workspace=self.paths.home / "workspace" if writable else None,
             tools_dir=self.paths.home / "tools" if writable else None,
             machine=getattr(env, "machine", None) if writable else None,
-            look_at_self=getattr(env, "look_at_self", None))
+            look_at_self=getattr(env, "look_at_self", None), take_on=getattr(env, "take_on", None),
+            log_problem=getattr(env, "log_problem", None))
 
     def _tool_index(self):
         """Which tools did the job for which words: <home>/tool_use.json (read-only homes learn nothing)."""
@@ -431,7 +437,7 @@ class _RecallingProvider:
             b = set(re.findall(r"[a-z']+", str(earlier).lower()))
             if b and len(a & b) / len(a | b) >= ECHO_OVERLAP:
                 log.info("an answer repeated an earlier turn; replying afresh: %r", text[:80])
-                return self._fresh_reply(question, history) or "Of course, sir."
+                return self._fresh_reply(question, history) or "Of course."
         return text
 
     def _fresh_reply(self, question: str, history: list[dict]) -> str:

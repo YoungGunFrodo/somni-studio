@@ -1,0 +1,953 @@
+diff --git a/common/finetune.cpp b/common/finetune.cpp
+index 9e0c612..d3a4d00 100644
+--- a/common/finetune.cpp
++++ b/common/finetune.cpp
+@@ -7,6 +7,7 @@
+ #include <nlohmann/json.hpp>
+ 
+ #include <algorithm>
++#include <cmath>
+ #include <fstream>
+ #include <sstream>
+ #include <string>
+@@ -48,6 +49,15 @@ ggml_opt_dataset_t common_opt_sft_dataset_init(
+     }
+ 
+     std::vector<json> conversations;
++    // Somni: the mask carries a weight in thousandths (0 = not trained, 1000 = weight 1). The loss is -w log p:
++    // a positive weight pushes the text up, a negative one down; see cross_entropy_loss_masked.comp.
++    const int32_t MASK_SCALE = 1000;
++    struct prompt_completion { std::string prompt, completion; double weight; };
++    std::vector<prompt_completion> prompt_completions;
++    // Somni (2026-12-12): a whole multi-step try as one sample. Text pieces in order, each with its own weight
++    // (0: context, e.g. the prompt and tool results; the model's own replies carry the try's weight). One sample
++    // instead of one per step: the steps' shared context is no longer repeated (3x fewer tokens on tool tasks).
++    std::vector<std::vector<std::pair<std::string, double>>> segmented;
+     std::istringstream content_stream(json_content);
+ 
+     std::string line;
+@@ -57,17 +67,36 @@ ggml_opt_dataset_t common_opt_sft_dataset_init(
+             json conv = json::parse(line);
+             if (conv.contains("messages") && conv["messages"].is_array()) {
+                 conversations.push_back(conv);
++            } else if (conv.contains("segments") && conv["segments"].is_array()) {
++                std::vector<std::pair<std::string, double>> segs;
++                bool any = false;
++                for (const auto & sg : conv["segments"]) {
++                    if (!sg.contains("text") || !sg["text"].is_string()) { segs.clear(); break; }
++                    const double w = sg.contains("weight") && sg["weight"].is_number() ? sg["weight"].get<double>() : 0.0;
++                    segs.emplace_back(sg["text"].get<std::string>(), std::isfinite(w) ? w : 0.0);
++                    any = any || (std::isfinite(w) && w != 0.0);
++                }
++                if (any) segmented.push_back(std::move(segs));
++            } else if (conv.contains("prompt") && conv["prompt"].is_string() &&
++                       conv.contains("completion") && conv["completion"].is_string()) {
++                // Somni: an already-rendered prompt (the model's own chat template, applied by the caller) and the
++                // text to learn; loss on the completion only. Model-agnostic: no role tags are searched for.
++                const double w = conv.contains("weight") && conv["weight"].is_number() ? conv["weight"].get<double>() : 1.0;
++                if (std::isfinite(w) && w != 0.0) {
++                    prompt_completions.push_back({conv["prompt"].get<std::string>(), conv["completion"].get<std::string>(), w});
++                }
+             }
+         } catch (const json::exception & e) {
+             LOG_DBG("Warning: Failed to parse JSON line: %s\n", e.what());
+         }
+     }
+ 
+-    if (conversations.empty()) {
++    if (conversations.empty() && prompt_completions.empty() && segmented.empty()) {
+         LOG_ERR("Error: No valid conversations found\n");
+         return nullptr;
+     }
+-    LOG_INF("Loaded %zu conversations\n", conversations.size());
++    LOG_INF("Loaded %zu conversations, %zu prompt/completion pairs, %zu segmented samples\n", conversations.size(),
++            prompt_completions.size(), segmented.size());
+ 
+     const int64_t ne_datapoint = llama_n_ctx(ctx);
+     if (stride <= 0) stride = ne_datapoint;
+@@ -213,7 +242,7 @@ ggml_opt_dataset_t common_opt_sft_dataset_init(
+ 
+ 
+             for (size_t t = t_lo; t < t_hi; ++t) {
+-                assistant_mask[t] = 1;
++                assistant_mask[t] = MASK_SCALE;
+                 ++assistant_token_count;
+             }
+         }
+@@ -227,6 +256,40 @@ ggml_opt_dataset_t common_opt_sft_dataset_init(
+         all_assistant_masks.push_back(assistant_mask);
+     }
+ 
++    for (const auto & pc : prompt_completions) {
++        // as Somni's PyTorch trainer: tokenize the whole text, mask the prompt's own token count
++        auto tokens_full = common_tokenize(ctx, pc.prompt + pc.completion, /*add_special=*/false, /*parse_special=*/true);
++        const size_t n_prompt = common_tokenize(ctx, pc.prompt, /*add_special=*/false, /*parse_special=*/true).size();
++        if (tokens_full.size() <= n_prompt) continue;
++        std::vector<int32_t> mask(tokens_full.size(), 0);
++        const int32_t w = (int32_t) std::lround(pc.weight * MASK_SCALE);
++        for (size_t t = n_prompt; t < tokens_full.size(); ++t) mask[t] = w;
++        all_tokenized_data.push_back(tokens_full);
++        all_assistant_masks.push_back(mask);
++    }
++
++    for (const auto & segs : segmented) {
++        // as prompt/completion: the whole text tokenized once; each piece's tokens found by tokenizing the text up to
++        // its end (the same boundary rule as the prompt's own token count above)
++        std::string text;
++        std::vector<size_t> ends;
++        for (const auto & sg : segs) {
++            text += sg.first;
++            ends.push_back(common_tokenize(ctx, text, /*add_special=*/false, /*parse_special=*/true).size());
++        }
++        auto tokens_full = common_tokenize(ctx, text, /*add_special=*/false, /*parse_special=*/true);
++        std::vector<int32_t> mask(tokens_full.size(), 0);
++        size_t start = 0;
++        for (size_t k = 0; k < segs.size(); ++k) {
++            const size_t end = std::min(ends[k], tokens_full.size());
++            const int32_t w = (int32_t) std::lround(segs[k].second * MASK_SCALE);
++            for (size_t t = start; t < end; ++t) mask[t] = w;
++            start = std::max(start, end);
++        }
++        all_tokenized_data.push_back(tokens_full);
++        all_assistant_masks.push_back(mask);
++    }
++
+     if (all_tokenized_data.empty()) {
+         LOG_ERR("ERROR: No valid training samples generated after processing %zu conversations\n", conversations.size());
+         return nullptr;
+@@ -290,7 +353,7 @@ ggml_opt_dataset_t common_opt_sft_dataset_init(
+         // Since we predict token[t+1] from token[t], we train when token[t+1] is assistant;
+         // padding tokens are never trained on
+         for (int64_t t = 0; t < ne_datapoint - 1; ++t) {
+-            masks_row[t] = (t + 1 < n_tokens && conv_mask[t + 1] == 1) ? 1 : 0;
++            masks_row[t] = (t + 1 < n_tokens) ? conv_mask[t + 1] : 0;
+         }
+         masks_row[ne_datapoint - 1] = 0;
+ 
+diff --git a/examples/training/CMakeLists.txt b/examples/training/CMakeLists.txt
+index 890f29a..f1033a6 100644
+--- a/examples/training/CMakeLists.txt
++++ b/examples/training/CMakeLists.txt
+@@ -9,3 +9,9 @@ add_executable(${TARGET} finetune-lora.cpp)
+ install(TARGETS ${TARGET} RUNTIME)
+ target_link_libraries(${TARGET} PRIVATE llama-common llama ${CMAKE_THREAD_LIBS_INIT})
+ target_compile_features(${TARGET} PRIVATE cxx_std_11)
++
++set(TARGET llama-somni-logprob)
++add_executable(${TARGET} somni-logprob.cpp)
++install(TARGETS ${TARGET} RUNTIME)
++target_link_libraries(${TARGET} PRIVATE llama-common llama ${CMAKE_THREAD_LIBS_INIT})
++target_compile_features(${TARGET} PRIVATE cxx_std_17)
+diff --git a/examples/training/finetune-lora.cpp b/examples/training/finetune-lora.cpp
+index 394df7d..63f5255 100644
+--- a/examples/training/finetune-lora.cpp
++++ b/examples/training/finetune-lora.cpp
+@@ -136,7 +136,9 @@ static struct ggml_opt_optimizer_params lora_scheduler_get_optimizer_params(void
+         return params;
+     }
+ 
+-    const float lr = lora_scheduler_lr_for_step(*scheduler, scheduler->current_step+1);
++    // Somni (2026-12-13): 0-based like Hugging Face's get_linear_schedule_with_warmup (the k-th optimizer step,
++    // k = 0..T-1, uses lr(k)): 1-based put the last step at lr 0 once total_steps counted the real steps.
++    const float lr = lora_scheduler_lr_for_step(*scheduler, scheduler->current_step);
+     scheduler->last_lr = lr;
+ 
+     params.adamw.alpha = lr;
+@@ -307,8 +309,16 @@ struct checkpoint_metadata {
+     int32_t lora_rank;
+     float lora_alpha;
+     uint32_t target_modules;
++    int64_t samples_done = -1;   // Somni: samples trained, always right after an optimizer step (-1: older checkpoint)
+ };
+ 
++// Somni (2026-12-13): with SOMNI_ACCUM=k there is one optimizer step per k samples (and one at each epoch's end), so
++// the LR schedule must count those steps, and a checkpoint must sit right after one for a resume to be exact.
++static int64_t somni_accum() {
++    const char * a = getenv("SOMNI_ACCUM");
++    return a ? std::max<int64_t>(1, atoll(a)) : 1;
++}
++
+ static std::string get_checkpoint_filename(const std::string& checkpoint_dir, int64_t step) {
+     std::ostringstream oss;
+     oss << checkpoint_dir << "/checkpoint_step_" << std::setfill('0') << std::setw(8) << step;
+@@ -364,6 +374,7 @@ static bool save_checkpoint(llama_context* ctx, llama_adapter_lora* adapter,  co
+         meta_file << "lora_rank=" << metadata.lora_rank << "\n";
+         meta_file << "lora_alpha=" << metadata.lora_alpha << "\n";
+         meta_file << "target_modules=" << metadata.target_modules << "\n";
++        meta_file << "samples_done=" << metadata.samples_done << "\n";
+         meta_file.close();
+     } else {
+         LOG_ERR("Failed to save checkpoint metadata\n");
+@@ -403,6 +414,8 @@ static bool validate_checkpoint_metadata(const std::string& checkpoint_path, che
+                         metadata.lora_alpha = std::stof(value);
+                     } else if (key == "target_modules") {
+                         metadata.target_modules = std::stoul(value);
++                    } else if (key == "samples_done") {
++                        metadata.samples_done = std::stoll(value);
+                     }
+                 }
+             }
+@@ -436,6 +449,11 @@ struct checkpoint_callback_data {
+     lora_lr_scheduler_state * lr_scheduler;
+     std::string model_path;
+     std::string dataset_path;
++    int64_t pieces_per_sample = 1;     // Somni: n_ctx / n_ubatch
++    int64_t samples_per_epoch = 0;
++    int64_t accum = 1;
++    int64_t pieces_since_save = 0;
++    int64_t last_iter = -1;
+ };
+ 
+ static void checkpoint_progress_callback(
+@@ -466,8 +484,19 @@ static void checkpoint_progress_callback(
+     }
+ 
+     cb_data->global_step++;
+-
+-    if (cb_data->global_step % cb_data->checkpoint_save_steps == 0) {
++    cb_data->pieces_since_save++;
++
++    // Somni: save only right after an optimizer step (the optimizer's iteration count just moved), at least
++    // checkpoint_save_steps pieces after the last save. The step is taken inside the sample's last trained piece
++    // (with SOMNI_SKIP_PAD the pieces after it never reach this callback, so "the sample's last piece" cannot be
++    // used); this sample is then done. The saved adapter and optimizer are exactly the state after that step, and the
++    // resume restarts at the next sample.
++    const int64_t iter_now = llama_opt_get_iter(cb_data->ctx);
++    const bool stepped = iter_now != cb_data->last_iter;
++    cb_data->last_iter = iter_now;
++    const int64_t in_epoch = ibatch / cb_data->pieces_per_sample + 1;
++    if (stepped && cb_data->pieces_since_save >= cb_data->checkpoint_save_steps) {
++        cb_data->pieces_since_save = 0;
+         if (!cb_data->ctx) {
+             LOG_ERR("Context is null in checkpoint callback!\n");
+             return;
+@@ -483,6 +512,7 @@ static void checkpoint_progress_callback(
+             /*lora_rank      =*/ cb_data->lora_rank,
+             /*lora_alpha     =*/ cb_data->lora_alpha,
+             /*target_modules =*/ cb_data->target_modules,
++            /*samples_done   =*/ (int64_t) cb_data->current_epoch * cb_data->samples_per_epoch + in_epoch,
+         };
+ 
+         std::string checkpoint_path = get_checkpoint_filename(cb_data->checkpoint_save_dir, cb_data->global_step);
+@@ -795,7 +825,25 @@ int main(int argc, char ** argv) {
+         }
+     }
+ 
+-    constexpr float val_split = 0.05f;
++    // Somni (2026-12-16): SOMNI_FROZEN_LORA=<adapter.gguf> applies that adapter underneath the one being trained,
++    // frozen (its tensors are not parameters), so the new adapter learns on top of it: skills on top of facts.
++    if (const char * frozen_path = getenv("SOMNI_FROZEN_LORA")) {
++        llama_adapter_lora * frozen = llama_adapter_lora_init(model, frozen_path);
++        if (!frozen) {
++            LOG_ERR("could not load the frozen adapter %s\n", frozen_path);
++            return 1;
++        }
++        llama_adapter_lora_set_frozen(frozen, true);
++        llama_adapter_lora * both[2] = { frozen, trained_adapter };
++        float scales[2] = { 1.0f, 1.0f };
++        if (llama_set_adapters_lora(ctx, both, 2, scales) < 0) {
++            LOG_ERR("could not apply the frozen adapter with the trained one\n");
++            return 1;
++        }
++        LOG_INF("frozen adapter underneath: %s\n", frozen_path);
++    }
++
++    const float val_split = getenv("SOMNI_VAL_SPLIT") ? (float) atof(getenv("SOMNI_VAL_SPLIT")) : 0.05f;
+ 
+     ggml_opt_dataset_t dataset;
+ 
+@@ -827,7 +875,9 @@ int main(int argc, char ** argv) {
+     lr_scheduler.lr_init = ft_params.learning_rate;
+     lr_scheduler.lr_min = (scheduler_type == lora_lr_schedule_type::CONSTANT) ? ft_params.learning_rate : ft_params.lr_min;
+     lr_scheduler.weight_decay = ft_params.weight_decay;
+-    lr_scheduler.total_steps = std::max<int64_t>(1, static_cast<int64_t>(ft_params.num_epochs) * training_batches_per_epoch);
++    const int64_t accum = somni_accum();
++    const int64_t opt_steps_per_epoch = (training_batches_per_epoch + accum - 1) / accum;   // Somni: real optimizer steps
++    lr_scheduler.total_steps = std::max<int64_t>(1, static_cast<int64_t>(ft_params.num_epochs) * opt_steps_per_epoch);
+     if (ft_params.warmup_steps_set) {
+         lr_scheduler.warmup_steps = std::min<int64_t>(ft_params.warmup_steps, lr_scheduler.total_steps);
+     } else if (ft_params.warmup_ratio_set) {
+@@ -909,11 +959,24 @@ int main(int argc, char ** argv) {
+ 
+     llama_opt_init(ctx, model, lopt_params);
+ 
++    // Somni: resume from the samples the checkpoint records (saved right after an optimizer step), not from the
++    // optimizer's iteration count (one per accum samples). An older checkpoint without it restarts from scratch.
++    int64_t resume_in_epoch = 0;
++    int64_t sched_step = 0;
+     if (checkpoint_loaded) {
+-        start_step = llama_opt_get_iter(ctx);
++        if (checkpoint_meta.samples_done < 0) {
++            LOG_ERR("Checkpoint has no samples_done (saved before 2026-12-13): cannot resume exactly; delete it\n");
++            return 1;
++        }
++        start_epoch = (int) (checkpoint_meta.samples_done / training_batches_per_epoch);
++        resume_in_epoch = checkpoint_meta.samples_done % training_batches_per_epoch;
++        start_step = checkpoint_meta.samples_done;
++        sched_step = (int64_t) start_epoch * opt_steps_per_epoch + resume_in_epoch / accum;
++        LOG_WRN("Somni: resuming after %lld samples (epoch %d, sample %lld), optimizer step %lld\n",
++                (long long) start_step, start_epoch, (long long) resume_in_epoch, (long long) sched_step);
+     }
+ 
+-    lr_scheduler.current_step = std::min<int64_t>(start_step, lr_scheduler.total_steps);
++    lr_scheduler.current_step = std::min<int64_t>(sched_step, lr_scheduler.total_steps);
+     lr_scheduler.last_lr = lora_scheduler_lr_for_step(lr_scheduler, lr_scheduler.current_step);
+ 
+     if (!trained_adapter) {
+@@ -921,12 +984,7 @@ int main(int argc, char ** argv) {
+         return 1;
+     }
+ 
+-    if (start_step > 0) {
+-        int64_t completed_epochs = start_step / training_batches_per_epoch;
+-        start_epoch = (int)completed_epochs;
+-        LOG_INF("Resuming training from global step %lld (lr=%.4e)\n",
+-                (long long) start_step, lr_scheduler.last_lr);
+-    }
++
+ 
+     checkpoint_callback_data cb_data = {
+         /*ctx                   =*/ ctx,
+@@ -943,7 +1001,13 @@ int main(int argc, char ** argv) {
+         /*lr_scheduler          =*/ &lr_scheduler,
+         /*model_path            =*/ params.model.path,
+         /*dataset_path          =*/ params.prompt_file,
++        /*pieces_per_sample     =*/ std::max<int64_t>(1, (int64_t) llama_n_ctx(ctx) / std::max<int64_t>(1, (int64_t) llama_n_ubatch(ctx))),
++        /*samples_per_epoch     =*/ training_batches_per_epoch,
++        /*accum                 =*/ accum,
++        /*pieces_since_save     =*/ 0,
+     };
++    cb_data.global_step = start_step * cb_data.pieces_per_sample;
++    cb_data.last_iter = llama_opt_get_iter(ctx);
+     g_checkpoint_data = &cb_data;
+ 
+     ggml_opt_result_t result_train = ggml_opt_result_init();
+@@ -956,15 +1020,16 @@ int main(int argc, char ** argv) {
+         LOG_INF("Starting epoch %d (step %lld, lr=%.4e)\n", epoch, (long long)cb_data.global_step, cb_data.learning_rate);
+         cb_data.current_epoch = epoch;
+ 
+-        int64_t resume_batch = 0;
+-        if (start_step > 0 && epoch == start_epoch) {
+-            resume_batch = start_step % training_batches_per_epoch;
++        // llama_opt_epoch_resume starts at resume_batch + 1; -1 = from the first sample
++        int64_t resume_batch = -1;
++        if (start_step > 0 && epoch == start_epoch && resume_in_epoch > 0) {
++            resume_batch = resume_in_epoch - 1;
+         }
+ 
+         ggml_opt_epoch_callback epoch_callback = (ft_params.checkpoint_save_steps <= 0) ?
+             ggml_opt_epoch_callback_progress_bar : checkpoint_progress_callback;
+ 
+-        if (resume_batch > 0) {
++        if (resume_batch >= 0) {
+             LOG_INF("Resuming training from epoch %d, step %" PRId64 " \n", epoch, resume_batch);
+         } else if (ft_params.checkpoint_save_steps > 0) {
+             LOG_INF("Checkpointing enabled, saving every %d steps\n", ft_params.checkpoint_save_steps);
+diff --git a/ggml/include/ggml-opt.h b/ggml/include/ggml-opt.h
+index 321d531..e556296 100644
+--- a/ggml/include/ggml-opt.h
++++ b/ggml/include/ggml-opt.h
+@@ -234,6 +234,8 @@ extern "C" {
+ 
+     // do forward pass, increment result if not NULL, do backward pass if allocated
+     GGML_API void ggml_opt_eval(ggml_opt_context_t opt_ctx, ggml_opt_result_t result);
++    // Somni: make the next ggml_opt_alloc/ggml_opt_eval the last piece of the accumulation period (optimizer step)
++    GGML_API void ggml_opt_force_step(ggml_opt_context_t opt_ctx);
+ 
+     // ############################################################################
+     // ## The high-level functions start here. They do not depend on any private ##
+diff --git a/ggml/src/ggml-cpu/ops.cpp b/ggml/src/ggml-cpu/ops.cpp
+index 98ceaf3..25ae6af 100644
+--- a/ggml/src/ggml-cpu/ops.cpp
++++ b/ggml/src/ggml-cpu/ops.cpp
+@@ -15049,7 +15049,7 @@ static void ggml_compute_forward_cross_entropy_loss_masked_f32(
+         const float * mask_row = (const float *)((const char *) src2->data + i1*src2->nb[1]);
+         const float mask_value = mask_row[0];
+ 
+-        if (mask_value <= 0.5f) continue;
++        if (mask_value == 0.0f) continue;   // Somni: the mask is a weight (see cross_entropy_loss_masked.comp)
+ 
+         float max = -INFINITY;
+         ggml_vec_max_f32(nc, &max, s0);
+@@ -15064,7 +15064,8 @@ static void ggml_compute_forward_cross_entropy_loss_masked_f32(
+             sum_st += st[i] * s1[i];
+         }
+ 
+-        sum_thread += sum_st;
++        // the total is negated below: -w log p (a failure stops pushing a token down under 2%)
++        sum_thread += (mask_value < 0.0f && sum_st < logf(0.02f)) ? 0.0f : mask_value * sum_st;
+         valid_tokens_thread++;
+     }
+ 
+@@ -15118,7 +15119,7 @@ static void ggml_compute_forward_cross_entropy_loss_masked_back_f32(
+     for (int64_t i1 = 0; i1 < nr; i1++) {
+         const float * mask_row = (const float *)((const char *) src2f->data + i1*src2f->nb[1]);
+         const float mask_value = mask_row[0];
+-        if (mask_value > 0.5f) {
++        if (mask_value != 0.0f) {
+             total_valid++;
+         }
+     }
+@@ -15142,15 +15143,21 @@ static void ggml_compute_forward_cross_entropy_loss_masked_back_f32(
+         const float * mask_row = (const float *)((const char *) src2f->data + i1*src2f->nb[1]);
+         const float mask_value = mask_row[0];
+ 
+-        if (mask_value > 0.5f) {
++        if (mask_value != 0.0f) {
+             float max = -INFINITY;
+             ggml_vec_max_f32(nc, &max, s0);
+             const ggml_float sum = ggml_vec_soft_max_f32(nc, ds0, s0, max);
+             assert(sum > 0.0);
+             ggml_vec_scale_f32(nc, ds0, 1.0/sum);
+ 
++            float p_t = 0.0f;
++            for (int64_t i = 0; i < nc; i++) {
++                p_t += ds0[i] * s1[i];
++            }
++            // Somni: w (s - y), the gradient of -w log p (none for a failure's token already under 2%)
++            const float coef = (mask_value < 0.0f && p_t < 0.02f) ? 0.0f : mask_value;
+             ggml_vec_sub_f32(nc, ds0, ds0, s1);
+-            ggml_vec_scale_f32(nc, ds0, d_scale);
++            ggml_vec_scale_f32(nc, ds0, d_scale * coef);
+         } else {
+             ggml_vec_set_f32(nc, ds0, 0.0f);
+ 
+diff --git a/ggml/src/ggml-opt.cpp b/ggml/src/ggml-opt.cpp
+index e4e5a86..c36a3d8 100644
+--- a/ggml/src/ggml-opt.cpp
++++ b/ggml/src/ggml-opt.cpp
+@@ -9,6 +9,7 @@
+ #include <cmath>
+ #include <cstdint>
+ #include <cinttypes>
++#include <cstdlib>
+ #include <map>
+ #include <random>
+ #include <vector>
+@@ -73,6 +74,8 @@ struct ggml_opt_context {
+     int64_t iter               = 1;
+     int32_t opt_period         = 1;
+     int32_t opt_i              = 0;
++    bool    force_step         = false; // Somni: step on this piece (the rest of the sample is padding)
++    bool    reset_pending      = false; // Somni: the period began with a forward-only piece; clear grads at the first backward one
+     bool    loss_per_datapoint = false;
+ 
+     // Backward loss scale: the backward is seeded from loss*loss_scale so gradient
+@@ -531,7 +534,9 @@ static void ggml_opt_build(ggml_opt_context_t opt_ctx) {
+         }
+         case GGML_OPT_LOSS_TYPE_CROSS_ENTROPY_MASKED: {
+             if (opt_ctx->labels_from_ids) {
+-                opt_ctx->labels = ggml_opt_build_sparse(ctx_results, opt_ctx->outputs, opt_ctx->label_idx, opt_ctx->mask_val, false);
++                // Somni: mask_val is a weight (negative = push down); the one-hot labels stay 1 wherever it is not 0
++                ggml_tensor * label_vals = ggml_step(ctx_results, ggml_abs(ctx_results, opt_ctx->mask_val));
++                opt_ctx->labels = ggml_opt_build_sparse(ctx_results, opt_ctx->outputs, opt_ctx->label_idx, label_vals, false);
+                 opt_ctx->masks  = ggml_opt_build_sparse(ctx_results, opt_ctx->outputs, opt_ctx->mask_idx,  opt_ctx->mask_val, true);
+             } else {
+                 opt_ctx->labels = ggml_dup_tensor(ctx_results, opt_ctx->outputs);
+@@ -970,13 +975,24 @@ void ggml_opt_prepare_alloc(
+     opt_ctx->outputs     = outputs;
+ }
+ 
++void ggml_opt_force_step(ggml_opt_context_t opt_ctx) {
++    opt_ctx->force_step = true;
++}
++
+ void ggml_opt_alloc(ggml_opt_context_t opt_ctx, bool backward) {
+     GGML_ASSERT(!opt_ctx->eval_ready);
+-    if (opt_ctx->static_graphs && opt_ctx->build_type == GGML_OPT_BUILD_TYPE_OPT && opt_ctx->opt_period > 1 && opt_ctx->opt_i == 0) {
++    // Somni (SOMNI_FWD_PROMPT): a piece with no loss may run forward only (its gradient is exactly zero: nothing flows
++    // back through the cache into earlier pieces). If such a piece opens an accumulation period, the period's gradients
++    // are cleared at its first backward piece instead, so nothing from the previous period is carried over.
++    if (!backward && opt_ctx->opt_i == 0) {
++        opt_ctx->reset_pending = true;
++    }
++    if (opt_ctx->static_graphs && opt_ctx->build_type == GGML_OPT_BUILD_TYPE_OPT && opt_ctx->opt_period > 1 &&
++            (opt_ctx->opt_i == 0 || (backward && opt_ctx->reset_pending))) {
+         ggml_graph_reset(opt_ctx->gb_grad);
+     }
+     if (backward) {
+-        const int32_t opt_i_next = (opt_ctx->opt_i + 1) % opt_ctx->opt_period;
++        const int32_t opt_i_next = opt_ctx->force_step ? 0 : (opt_ctx->opt_i + 1) % opt_ctx->opt_period;
+         opt_ctx->build_type = opt_i_next == 0 ? GGML_OPT_BUILD_TYPE_OPT : GGML_OPT_BUILD_TYPE_GRAD;
+     } else {
+         opt_ctx->build_type = GGML_OPT_BUILD_TYPE_FORWARD;
+@@ -986,10 +1002,13 @@ void ggml_opt_alloc(ggml_opt_context_t opt_ctx, bool backward) {
+         ggml_opt_build(opt_ctx);
+         // non-static graphs always accumulate into static grad tensors
+         // clear at the start of every opt period
+-        if (backward && opt_ctx->opt_i == 0) {
++        if (backward && (opt_ctx->opt_i == 0 || opt_ctx->reset_pending)) {
+             ggml_graph_reset(opt_ctx->gb_grad);
+         }
+     }
++    if (backward) {
++        opt_ctx->reset_pending = false;
++    }
+ 
+     struct ggml_cgraph * graph = nullptr;
+     switch (opt_ctx->build_type) {
+@@ -1039,7 +1058,7 @@ void ggml_opt_eval(ggml_opt_context_t opt_ctx, ggml_opt_result_t result) {
+ 
+         switch (opt_ctx->optimizer) {
+             case GGML_OPT_OPTIMIZER_TYPE_ADAMW: {
+-                GGML_ASSERT(opt_pars.adamw.alpha > 0.0f);
++                GGML_ASSERT(opt_pars.adamw.alpha >= 0.0f);   // Somni: 0 at a warmup's first step (as Hugging Face)
+                 GGML_ASSERT(opt_pars.adamw.beta1 >= 0.0f);
+                 GGML_ASSERT(opt_pars.adamw.beta1 <= 1.0f);
+                 GGML_ASSERT(opt_pars.adamw.beta2 >= 0.0f);
+@@ -1080,7 +1099,8 @@ void ggml_opt_eval(ggml_opt_context_t opt_ctx, ggml_opt_result_t result) {
+     // command buffer hang: zero losses, bogus accuracy counters), so abort.
+     GGML_ASSERT(status == GGML_STATUS_SUCCESS && "ggml_opt: backend graph compute failed, cannot continue training");
+     opt_ctx->iter += opt_ctx->allocated_graph == opt_ctx->gb_opt;
+-    opt_ctx->opt_i = (opt_ctx->opt_i + 1) % opt_ctx->opt_period;
++    opt_ctx->opt_i = opt_ctx->force_step ? 0 : (opt_ctx->opt_i + 1) % opt_ctx->opt_period;
++    opt_ctx->force_step = false;
+ 
+     if (!opt_ctx->static_graphs) {
+         opt_ctx->gf                   = nullptr;
+@@ -1105,7 +1125,10 @@ void ggml_opt_eval(ggml_opt_context_t opt_ctx, ggml_opt_result_t result) {
+     }
+ 
+     const int64_t ndata = opt_ctx->outputs->ne[1];
+-    GGML_ASSERT(result->ndata == ndata*int64_t(result->loss.size()) && "varying batch size not supported");
++    // Somni (SOMNI_OUT_ROWS): pieces have as many output rows as trained positions, so the count varies; it only
++    // feeds the printed statistics (each piece's loss is already its own mean), so add the actual rows.
++    static const bool out_rows = getenv("SOMNI_OUT_ROWS") && atoi(getenv("SOMNI_OUT_ROWS")) == 1;
++    GGML_ASSERT((out_rows || result->ndata == ndata*int64_t(result->loss.size())) && "varying batch size not supported");
+     result->ndata += ndata;
+ 
+     GGML_ASSERT(ggml_is_scalar(opt_ctx->loss));
+diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/cross_entropy_loss_masked.comp b/ggml/src/ggml-vulkan/vulkan-shaders/cross_entropy_loss_masked.comp
+index 4e0af9c..e225dc1 100644
+--- a/ggml/src/ggml-vulkan/vulkan-shaders/cross_entropy_loss_masked.comp
++++ b/ggml/src/ggml-vulkan/vulkan-shaders/cross_entropy_loss_masked.comp
+@@ -55,7 +55,12 @@ void main() {
+ 
+     const uint off = row * p.KX;
+ 
+-    if (data_c[off] <= 0.5) {
++    // Somni: the mask is a weight w (0: not trained; 1: the old loss). The loss is -w log p, the policy gradient of
++    // reward-weighted training: w > 0 pushes the token up, w < 0 down, symmetrically, so a token wins and failures
++    // share is pushed both ways by the same rule and cancels. A token a failure pushes down stops being pushed once
++    // its probability is under 2% (never toward impossible).
++    const FLOAT_TYPE w = FLOAT_TYPE(data_c[off]);
++    if (w == FLOAT_TYPE(0.0f)) {
+         if (tid == 0) {
+             data_d[row] = D_TYPE(0.0f);
+         }
+@@ -64,7 +69,7 @@ void main() {
+ 
+     FLOAT_TYPE n_valid = FLOAT_TYPE(0.0f);
+     for (uint r = tid; r < p.KY; r += BLOCK_SIZE) {
+-        if (data_c[r * p.KX] > 0.5) {
++        if (data_c[r * p.KX] != 0.0) {
+             n_valid += FLOAT_TYPE(1.0f);
+         }
+     }
+@@ -86,7 +91,8 @@ void main() {
+     for (uint i = tid; i < p.KX; i += BLOCK_SIZE) {
+         loss += (FLOAT_TYPE(data_a[off + i]) - max_logit - log_sum) * FLOAT_TYPE(data_b[off + i]);
+     }
+-    loss = -wg_reduce_sum(loss) / n_valid;
++    const FLOAT_TYPE logp = wg_reduce_sum(loss);
++    loss = (w < FLOAT_TYPE(0.0f) && logp < log(FLOAT_TYPE(0.02f))) ? FLOAT_TYPE(0.0f) : -w * logp / n_valid;
+ 
+     if (tid == 0) {
+         data_d[row] = D_TYPE(loss);
+diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/cross_entropy_loss_masked_back.comp b/ggml/src/ggml-vulkan/vulkan-shaders/cross_entropy_loss_masked_back.comp
+index 7cb2a45..bc47ada 100644
+--- a/ggml/src/ggml-vulkan/vulkan-shaders/cross_entropy_loss_masked_back.comp
++++ b/ggml/src/ggml-vulkan/vulkan-shaders/cross_entropy_loss_masked_back.comp
+@@ -36,7 +36,8 @@ void main() {
+ 
+     const float mask_value = data_d[row * nclasses + 0];
+ 
+-    if (mask_value <= 0.5) {
++    // Somni: the mask is a weight (see cross_entropy_loss_masked.comp)
++    if (mask_value == 0.0) {
+         for (uint i = tid; i < nclasses; i += warp_size) {
+             data_e[dst_offset + i] = D_TYPE(0.0);
+         }
+@@ -48,7 +49,7 @@ void main() {
+         FLOAT_TYPE valid_tokens = FLOAT_TYPE(0.0);
+         for (uint r = 0; r < nrows; r++) {
+             const float mask_val = data_d[r * nclasses + 0];
+-            if (mask_val > 0.5) {
++            if (mask_val != 0.0) {
+                 valid_tokens += FLOAT_TYPE(1.0);
+             }
+         }
+@@ -104,12 +105,32 @@ void main() {
+     const FLOAT_TYPE sm_scale = FLOAT_TYPE(1.0) / row_sum;
+     barrier();
+ 
++    // the probability of the labelled token (a failure stops pushing it down under 2%)
++    FLOAT_TYPE thread_pt = FLOAT_TYPE(0.0);
++    for (uint i = tid; i < nclasses; i += warp_size) {
++        thread_pt += exp(FLOAT_TYPE(data_b[logits_offset + i]) - row_max) * sm_scale * FLOAT_TYPE(data_c[labels_offset + i]);
++    }
++    vals[tid] = thread_pt;
++    barrier();
++    [[unroll]]
++    for (uint s = warp_size / 2; s > 0; s >>= 1) {
++        if (tid < s) {
++            vals[tid] += vals[tid + s];
++        }
++        barrier();
++    }
++    const FLOAT_TYPE p_t = vals[0];
++    barrier();
++    const FLOAT_TYPE w = FLOAT_TYPE(mask_value);
++    // d/dz_i of -w log p_t = w (s_i - y_i)
++    const FLOAT_TYPE coef = (w < FLOAT_TYPE(0.0) && p_t < FLOAT_TYPE(0.02)) ? FLOAT_TYPE(0.0) : w;
++
+     for (uint i = tid; i < nclasses; i += warp_size) {
+         FLOAT_TYPE logit = FLOAT_TYPE(data_b[logits_offset + i]);
+         FLOAT_TYPE softmax_val = exp(logit - row_max) * sm_scale;
+ 
+         FLOAT_TYPE label = FLOAT_TYPE(data_c[labels_offset + i]);
+-        FLOAT_TYPE gradient = (softmax_val - label) * d_by_valid;
++        FLOAT_TYPE gradient = coef * (softmax_val - label) * d_by_valid;
+ 
+         data_e[dst_offset + i] = D_TYPE(gradient);
+     }
+diff --git a/include/llama.h b/include/llama.h
+index 5ec5579..5053ff9 100644
+--- a/include/llama.h
++++ b/include/llama.h
+@@ -769,6 +769,9 @@ extern "C" {
+     LLAMA_API uint64_t            llama_adapter_get_alora_n_invocation_tokens(const struct llama_adapter_lora * adapter);
+     LLAMA_API const llama_token * llama_adapter_get_alora_invocation_tokens  (const struct llama_adapter_lora * adapter);
+ 
++    // Somni: a frozen adapter is applied but its tensors are never made trainable (training on top of it)
++    LLAMA_API void llama_adapter_lora_set_frozen(struct llama_adapter_lora * adapter, bool frozen);
++
+     // The following functions operate on a llama_context, hence the naming: llama_verb_...
+ 
+     // Set LoRa adapters on the context. Will only modify if the adapters currently in context are different.
+diff --git a/src/llama-adapter.cpp b/src/llama-adapter.cpp
+index 0ae5f29..0be884d 100644
+--- a/src/llama-adapter.cpp
++++ b/src/llama-adapter.cpp
+@@ -473,6 +473,10 @@ int32_t llama_adapter_meta_val_str(const llama_adapter_lora * adapter, const cha
+     return snprintf(buf, buf_size, "%s", it->second.c_str());
+ }
+ 
++void llama_adapter_lora_set_frozen(llama_adapter_lora * adapter, bool frozen) {
++    adapter->frozen = frozen;
++}
++
+ int32_t llama_adapter_meta_count(const llama_adapter_lora * adapter) {
+     return (int)adapter->gguf_kv.size();
+ }
+diff --git a/src/llama-adapter.h b/src/llama-adapter.h
+index f0b1e50..e6b48c1 100644
+--- a/src/llama-adapter.h
++++ b/src/llama-adapter.h
+@@ -71,6 +71,9 @@ struct llama_adapter_lora {
+ 
+     float alpha;
+ 
++    // Somni (2026-12-16): applied in the graph but never trained (an adapter underneath the one being trained)
++    bool frozen = false;
++
+     // gguf metadata
+     std::unordered_map<std::string, std::string> gguf_kv;
+ 
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index 9318a56..3192c49 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -4721,6 +4721,17 @@ void llama_context::opt_init(struct llama_model * model, struct llama_opt_params
+ 
+     ggml_opt_params opt_params = ggml_opt_default_params(sched.get(), opt_loss_type);
+     opt_params.opt_period      = n_batch / n_ubatch;
++    // Somni (SOMNI_ACCUM=k): one optimizer step per k samples, their gradients summed (the step's batch is k tries,
++    // as in GRPO, not one: 2026-12-12, single-try steps compounded into collapse). k = 1 is the stock behaviour.
++    {
++        const char * acc = getenv("SOMNI_ACCUM");
++        const int k = acc ? std::max(1, atoi(acc)) : 1;
++        if (k > 1) {
++            GGML_ASSERT(n_batch == cparams.n_ctx && "SOMNI_ACCUM needs one batch per context");
++            opt_params.opt_period *= k;
++            LLAMA_LOG_WARN("%s: Somni: one optimizer step per %d samples\n", __func__, k);
++        }
++    }
+     opt_params.get_opt_pars    = lopt_params.get_opt_pars;
+     opt_params.get_opt_pars_ud = lopt_params.get_opt_pars_ud;
+     opt_params.optimizer       = lopt_params.optimizer_type;
+@@ -4762,7 +4773,7 @@ void llama_context::opt_init(struct llama_model * model, struct llama_opt_params
+     // Set LoRA params as trainable if any?
+     for (const auto & adapter_pair : *loras) {
+         llama_adapter_lora * adapter = adapter_pair.first;
+-        if (adapter) {
++        if (adapter && !adapter->frozen) {
+             // Register lora tensors as params for training
+             for (const auto & tensor_pair : adapter->ab_map) {
+                 const llama_adapter_lora_weight & weight = tensor_pair.second;
+@@ -4806,6 +4817,53 @@ void llama_context::opt_epoch_iter(
+ 
+     memory->clear(true);
+ 
++    // Somni (SOMNI_SKIP_PAD=1): the pieces after a sample's last trained token are padding with no loss, so their
++    // gradient is exactly zero; the optimizer steps on the last piece with loss and the rest is skipped. Only with
++    // one batch per context (the accumulation period is then the pieces of one sample).
++    uint32_t last_needed = n_ctx;
++    static const bool skip_pad = getenv("SOMNI_SKIP_PAD") && atoi(getenv("SOMNI_SKIP_PAD")) == 1;
++    if (skip_pad && train && n_batch == n_ctx && masks_sparse.size() >= n_ctx) {
++        last_needed = 0;
++        for (uint32_t i = 0; i < n_ctx; ++i) {
++            if (masks_sparse[i] != 0) {
++                last_needed = i + 1;
++            }
++        }
++        if (last_needed == 0) {
++            last_needed = n_ctx;      // no loss at all: leave the sample as it is
++        }
++    }
++    // Somni (SOMNI_FWD_PROMPT=1): pieces that end before the sample's first trained token have no loss and, with nothing
++    // flowing back through the cache, exactly zero gradient: they run forward only (to fill the cache for the pieces
++    // that train). Never a piece after the first trained token: the period's optimizer step happens on a backward piece.
++    uint32_t first_needed = 0;
++    static const bool fwd_prompt = getenv("SOMNI_FWD_PROMPT") && atoi(getenv("SOMNI_FWD_PROMPT")) == 1;
++    if (fwd_prompt && train && n_batch == n_ctx && masks_sparse.size() >= n_ctx) {
++        first_needed = n_ctx;
++        for (uint32_t i = 0; i < n_ctx; ++i) {
++            if (masks_sparse[i] != 0) {
++                first_needed = i;
++                break;
++            }
++        }
++        if (first_needed == n_ctx) {
++            first_needed = 0;         // no loss at all: leave the sample as it is
++        }
++    }
++    // Somni (SOMNI_OUT_ROWS=1): the model's scores over the vocabulary only at the positions that are trained (the
++    // answer), as Hugging Face trainers' loss does in effect and Somni's PyTorch trainer did: the scores, their
++    // gradient and the labels are 248k numbers a position, so at 3072 positions they would not fit beside a 9B. The
++    // loss and its gradient are unchanged (positions with no weight add nothing to either). A piece with no trained
++    // position keeps one output (its last), weight 0.
++    static const bool out_rows = getenv("SOMNI_OUT_ROWS") && atoi(getenv("SOMNI_OUT_ROWS")) == 1;
++    const bool sel_out = out_rows && masks_sparse.size() >= n_ctx;
++    static bool told = false;
++    if (skip_pad && !told) {
++        told = true;
++        LLAMA_LOG_INFO("%s: SOMNI_SKIP_PAD on (train=%d, n_ctx=%u, n_batch=%u, masks=%zu, first sample's last trained position %u)\n",
++                       __func__, (int) train, n_ctx, n_batch, masks_sparse.size(), last_needed);
++    }
++
+     for (uint32_t pos_ctx = 0; pos_ctx < n_ctx; pos_ctx += n_batch) {
+         // Check for early exit request before processing context batch
+         if (training_should_stop.load(std::memory_order_acquire)) {
+@@ -4820,10 +4878,23 @@ void llama_context::opt_epoch_iter(
+                 return;
+             }
+             batch.set_token_pos(idx, &pos);
+-            batch.set_output(idx, true);
++            bool out = true;
++            if (sel_out) {
++                const uint32_t i = pos_ctx + pos_batch;
++                const bool last_of_piece = (pos_batch + 1) % n_ubatch == 0 || pos_batch + 1 == n_batch;
++                bool piece_has = false;
++                if (last_of_piece) {                  // a piece with no trained position keeps its last one
++                    const uint32_t p0 = pos_ctx + (pos_batch / n_ubatch) * n_ubatch;
++                    for (uint32_t k = p0; k <= i; ++k) {
++                        if (masks_sparse[k] != 0) { piece_has = true; break; }
++                    }
++                }
++                out = masks_sparse[i] != 0 || (last_of_piece && !piece_has);
++            }
++            batch.set_output(idx, out);
+         }
+ 
+-        if (!balloc->init(batch, model.vocab, true)) {
++        if (!balloc->init(batch, model.vocab, !sel_out)) {
+             LLAMA_LOG_ERROR("%s: failed to initialize batch\n", __func__);
+             return;
+         }
+@@ -4834,7 +4905,7 @@ void llama_context::opt_epoch_iter(
+ 
+         embd_seq.clear();
+ 
+-        uint32_t n_outputs_all = n_tokens_all;
++        uint32_t n_outputs_all = sel_out ? balloc->get_n_outputs() : n_tokens_all;
+ 
+         auto mctx = memory->init_batch(*balloc, cparams.n_ubatch, true);
+         if (!mctx || mctx->get_status() != LLAMA_MEMORY_STATUS_SUCCESS) {
+@@ -4857,7 +4928,14 @@ void llama_context::opt_epoch_iter(
+ 
+             const auto & ubatch = mctx->get_ubatch();
+ 
+-            n_outputs = ubatch.n_tokens;
++            uint32_t n_out_ub = ubatch.n_tokens;
++            if (sel_out) {
++                n_out_ub = 0;
++                for (uint32_t k = 0; k < ubatch.n_tokens; ++k) {
++                    n_out_ub += ubatch.output[k] ? 1 : 0;
++                }
++            }
++            n_outputs = n_out_ub;
+ 
+             if (!mctx->apply()) {
+                 LLAMA_LOG_ERROR("%s: failed to update the memory context\n", __func__);
+@@ -4886,7 +4964,23 @@ void llama_context::opt_epoch_iter(
+                 ctx_compute_opt = ggml_init(params);
+             }
+             ggml_opt_prepare_alloc(opt_ctx, ctx_compute_opt, gf, res->get_inp_tokens(), res->get_logits());
+-            ggml_opt_alloc(opt_ctx, train);
++            const uint32_t ub_end = pos_ctx + pos_batch + ubatch.n_tokens;
++            // The step comes on the sample's last piece that runs (last_needed is n_ctx without SOMNI_SKIP_PAD), and
++            // with SOMNI_ACCUM=k only on every k-th sample and the epoch's last one. k = 1: as before (forcing on the
++            // context's last piece is what the period would do there anyway).
++            static const int accum = getenv("SOMNI_ACCUM") ? std::max(1, atoi(getenv("SOMNI_ACCUM"))) : 1;
++            const int64_t per_sample = n_ctx / n_ubatch;
++            const int64_t isample = idata_in_loop / per_sample, nsample = ndata_in_loop / per_sample;
++            const bool step_here = (isample + 1) % accum == 0 || isample + 1 >= nsample;
++            if (train && step_here && ub_end >= last_needed && (accum > 1 || ub_end < n_ctx)) {
++                ggml_opt_force_step(opt_ctx);
++                if (accum > 1) {
++                    LLAMA_LOG_WARN("%s: Somni: optimizer step after sample %lld of %lld\n", __func__,
++                                   (long long) isample + 1, (long long) nsample);
++                }
++            }
++            // forward only for a piece that ends at or before the first trained token (see first_needed above)
++            ggml_opt_alloc(opt_ctx, train && !(first_needed > 0 && ub_end <= first_needed));
+ 
+             // Load optimizer tensors on first training iteration if pending
+             if (train && should_load_optimizer_tensors && !optimizer_tensors_loaded) {
+@@ -4906,21 +5000,28 @@ void llama_context::opt_epoch_iter(
+                 struct ggml_tensor * label_idx = ggml_opt_label_idx(opt_ctx);
+                 struct ggml_tensor * mask_idx  = ggml_opt_mask_idx(opt_ctx); // masked loss only
+                 struct ggml_tensor * mask_val  = ggml_opt_mask_val(opt_ctx); // masked loss only
+-                GGML_ASSERT(labels->ne[1] == n_ubatch);
+-                GGML_ASSERT(label_idx->ne[0] == n_ubatch);
++                GGML_ASSERT(labels->ne[1] == n_out_ub);
++                GGML_ASSERT(label_idx->ne[0] == n_out_ub);
+                 const int64_t n_classes = labels->ne[0];
+                 const bool use_masks = mask_val && ggml_opt_dataset_masks(dataset);
+ 
+-                std::vector<int64_t> label_idx_data(n_ubatch);
+-                std::vector<int64_t> mask_idx_data(n_ubatch);
+-                std::vector<float>   mask_val_data(n_ubatch);
+-                for (uint32_t pos_ubatch = 0; pos_ubatch < n_ubatch; ++pos_ubatch) {
++                std::vector<int64_t> label_idx_data(n_out_ub);
++                std::vector<int64_t> mask_idx_data(n_out_ub);
++                std::vector<float>   mask_val_data(n_out_ub);
++                uint32_t row = 0;                     // output rows in position order (llm_graph_input_out_ids)
++                for (uint32_t pos_ubatch = 0; pos_ubatch < ubatch.n_tokens; ++pos_ubatch) {
++                    if (sel_out && !ubatch.output[pos_ubatch]) {
++                        continue;
++                    }
+                     const uint32_t i = pos_ctx + pos_batch + pos_ubatch;
+                     GGML_ASSERT(labels_sparse[i] >= 0 && labels_sparse[i] < n_classes);
+-                    label_idx_data[pos_ubatch] = pos_ubatch*n_classes + labels_sparse[i];
+-                    mask_idx_data[pos_ubatch]  = pos_ubatch*n_classes;
+-                    mask_val_data[pos_ubatch]  = (!use_masks || masks_sparse[i] == 1) ? 1.0f : 0.0f;
++                    label_idx_data[row] = (int64_t) row*n_classes + labels_sparse[i];
++                    mask_idx_data[row]  = (int64_t) row*n_classes;
++                    // Somni: the dataset's mask is a weight in thousandths (common/finetune.cpp MASK_SCALE)
++                    mask_val_data[row]  = !use_masks ? 1.0f : masks_sparse[i] / 1000.0f;
++                    ++row;
+                 }
++                GGML_ASSERT(row == n_out_ub);
+                 ggml_backend_tensor_set(label_idx, label_idx_data.data(), 0, ggml_nbytes(label_idx));
+                 if (mask_val) {
+                     ggml_backend_tensor_set(mask_idx, mask_idx_data.data(), 0, ggml_nbytes(mask_idx));
+@@ -4935,6 +5036,9 @@ void llama_context::opt_epoch_iter(
+             ggml_free(ctx_compute_opt);
+ 
+             pos_batch += ubatch.n_tokens;
++            if (train && last_needed < n_ctx && pos_ctx + pos_batch >= last_needed) {
++                return;               // the rest of this sample is padding
++            }
+ 
+             // Check for early exit request after processing ubatch
+             if (training_should_stop.load(std::memory_order_acquire)) {
+diff --git a/tests/test-backend-ops.cpp b/tests/test-backend-ops.cpp
+index f8ffd64..e3d59ea 100644
+--- a/tests/test-backend-ops.cpp
++++ b/tests/test-backend-ops.cpp
+@@ -17874,14 +17874,15 @@ struct test_cross_entropy_loss_back : public test_case {
+ struct test_cross_entropy_loss_masked : public test_case {
+     const ggml_type type;
+     const std::array<int64_t, 4> ne;
++    const bool weighted;   // Somni: mask values are weights, some negative (push down), some 0 (not trained)
+ 
+     std::string vars() override {
+-        return VARS_TO_STR2(type, ne);
++        return VARS_TO_STR3(type, ne, weighted);
+     }
+ 
+     test_cross_entropy_loss_masked(ggml_type type = GGML_TYPE_F32,
+-            std::array<int64_t, 4> ne = {10, 5, 4, 3})
+-        : type(type), ne(ne) {}
++            std::array<int64_t, 4> ne = {10, 5, 4, 3}, bool weighted = false)
++        : type(type), ne(ne), weighted(weighted) {}
+ 
+     ggml_tensor * build_graph(ggml_context * ctx) override {
+         ggml_tensor * logits = ggml_new_tensor(ctx, type, 4, ne.data());
+@@ -17911,7 +17912,9 @@ struct test_cross_entropy_loss_masked : public test_case {
+                     std::vector<float> data(ggml_nelements(t));
+                     ggml_backend_tensor_get(t, data.data(), 0, ggml_nbytes(t));
+                     for (int i = 0; i < (int)data.size(); i++) {
+-                        data[i] = data[i] > 0.5f ? 1.0f : 0.0f;
++                        const float r = data[i];
++                        data[i] = !weighted ? (r > 0.5f ? 1.0f : 0.0f)
++                                            : (r < 0.25f ? 0.0f : r < 0.6f ? -4.0f*(r - 0.2f) : 3.0f*(r - 0.5f));
+                     }
+                     ggml_backend_tensor_set(t, data.data(), 0, ggml_nbytes(t));
+                 }
+@@ -17934,14 +17937,15 @@ struct test_cross_entropy_loss_masked : public test_case {
+ struct test_cross_entropy_loss_masked_back : public test_case {
+     const ggml_type type;
+     const std::array<int64_t, 4> ne;
++    const bool weighted;   // Somni: mask values are weights, some negative (push down), some 0 (not trained)
+ 
+     std::string vars() override {
+-        return VARS_TO_STR2(type, ne);
++        return VARS_TO_STR3(type, ne, weighted);
+     }
+ 
+     test_cross_entropy_loss_masked_back(ggml_type type = GGML_TYPE_F32,
+-            std::array<int64_t, 4> ne = {10, 5, 4, 3})
+-        : type(type), ne(ne) {}
++            std::array<int64_t, 4> ne = {10, 5, 4, 3}, bool weighted = false)
++        : type(type), ne(ne), weighted(weighted) {}
+ 
+     ggml_tensor * build_graph(ggml_context * ctx) override {
+         ggml_tensor * grad = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, 1);
+@@ -17977,7 +17981,9 @@ struct test_cross_entropy_loss_masked_back : public test_case {
+                     std::vector<float> data(ggml_nelements(t));
+                     ggml_backend_tensor_get(t, data.data(), 0, ggml_nbytes(t));
+                     for (int i = 0; i < (int)data.size(); i++) {
+-                        data[i] = data[i] > 0.5f ? 1.0f : 0.0f;
++                        const float r = data[i];
++                        data[i] = !weighted ? (r > 0.5f ? 1.0f : 0.0f)
++                                            : (r < 0.25f ? 0.0f : r < 0.6f ? -4.0f*(r - 0.2f) : 3.0f*(r - 0.5f));
+                     }
+                     ggml_backend_tensor_set(t, data.data(), 0, ggml_nbytes(t));
+                 }
+@@ -24409,6 +24415,10 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
+     test_cases.emplace_back(new test_cross_entropy_loss_masked     (GGML_TYPE_F32, {30000, 1, 1, 1}));
+     test_cases.emplace_back(new test_cross_entropy_loss_masked_back(GGML_TYPE_F32, {   10, 5, 4, 3}));
+     test_cases.emplace_back(new test_cross_entropy_loss_masked_back(GGML_TYPE_F32, {30000, 1, 1, 1}));
++    test_cases.emplace_back(new test_cross_entropy_loss_masked     (GGML_TYPE_F32, {   10, 5, 4, 3}, true));
++    test_cases.emplace_back(new test_cross_entropy_loss_masked     (GGML_TYPE_F32, {30000, 1, 1, 1}, true));
++    test_cases.emplace_back(new test_cross_entropy_loss_masked_back(GGML_TYPE_F32, {   10, 5, 4, 3}, true));
++    test_cases.emplace_back(new test_cross_entropy_loss_masked_back(GGML_TYPE_F32, {30000, 1, 1, 1}, true));
+ 
+     test_cases.emplace_back(new test_opt_step_adamw(GGML_TYPE_F32, {10, 5, 4, 3}));
+     test_cases.emplace_back(new test_opt_step_sgd(GGML_TYPE_F32, {10, 5, 4, 3}));
+diff --git a/tools/tokenize/tokenize.cpp b/tools/tokenize/tokenize.cpp
+index 77b33c4..3d15891 100644
+--- a/tools/tokenize/tokenize.cpp
++++ b/tools/tokenize/tokenize.cpp
+@@ -207,7 +207,7 @@ int main(int argc, char ** argv) {
+     }
+ 
+     if (params.tokenize_ids) {
+-        printf("]\n");
++        printf("]\n"); fflush(stdout);
+     }
+ 
+     if (params.tokenize_show_count) {

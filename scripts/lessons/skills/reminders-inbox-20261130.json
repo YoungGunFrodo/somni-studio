@@ -20,7 +20,7 @@
      "when": "in 90 minutes"
     }
    },
-   "I'll remind you about the parking in an hour and a half, sir."
+   "I'll remind you about the parking in an hour and a half."
   ],
   "goal": {
    "job": {
@@ -53,7 +53,7 @@
      "when": "tomorrow at 8am"
     }
    },
-   "I'll remind you to water the tomatoes tomorrow at 8 am, sir."
+   "I'll remind you to water the tomatoes tomorrow at 8 am."
   ],
   "goal": {
    "job": {
@@ -88,7 +88,7 @@
      "every_minutes": 30
     }
    },
-   "I'll remind you to drink some water every 30 minutes, sir."
+   "I'll remind you to drink some water every 30 minutes."
   ],
   "goal": {
    "job": {
@@ -108,7 +108,7 @@
    "I need a reminder to renew my car insurance"
   ],
   "steps": [
-   "When would you like me to remind you about the car insurance, sir?"
+   "When would you like me to remind you about the car insurance?"
   ],
   "goal": {
    "no_jobs": true,
@@ -138,7 +138,7 @@
     "call": "schedule_list",
     "args": {}
    },
-   "Every Tuesday and Thursday at 6 pm, sir."
+   "Every Tuesday and Thursday at 6 pm."
   ],
   "goal": {
    "jobs_count": 2,
@@ -196,7 +196,7 @@
      "days": "every day"
     }
    },
-   "Your pills reminder is now every day at 10 pm instead of 9 am, sir."
+   "Your pills reminder is now every day at 10 pm instead of 9 am."
   ],
   "goal": {
    "jobs_count": 1,
@@ -231,7 +231,7 @@
     "call": "schedule_list",
     "args": {}
    },
-   "There's no dentist reminder, sir; the only reminder set is your daily pills one at 9 am, so I've left it."
+   "There's no dentist reminder; the only reminder set is your daily pills one at 9 am, so I've left it."
   ],
   "goal": {
    "jobs_count": 1,
@@ -266,7 +266,7 @@
      "when": "in 6 weeks"
     }
    },
-   "I can only set reminders up to a month ahead, sir, so that one isn't set. Shall I remind you in four weeks instead?"
+   "I can only set reminders up to a month ahead, so that one isn't set. Shall I remind you in four weeks instead?"
   ],
   "goal": {
    "no_jobs": true,
@@ -300,7 +300,7 @@
      "every_minutes": 2
     }
    },
-   "Reminders can repeat every 5 minutes at the most often, sir, so that one isn't set. Shall I make it every 5 minutes?"
+   "Reminders can repeat every 5 minutes at the most often, so that one isn't set. Shall I make it every 5 minutes?"
   ],
   "goal": {
    "no_jobs": true,
@@ -343,7 +343,7 @@
      "when": "5pm"
     }
    },
-   "It wasn't, sir, sorry: there was nothing on the schedule. It's set now: I'll remind you to defrost the chicken at 5 pm."
+   "It wasn't, sorry: there was nothing on the schedule. It's set now: I'll remind you to defrost the chicken at 5 pm."
   ],
   "goal": {
    "job": {

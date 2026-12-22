@@ -29,7 +29,7 @@
      }
     }
    ],
-   "The dining room lights are on, sir."
+   "The dining room lights are on."
   ],
   "goal": {
    "states": {
@@ -71,7 +71,7 @@
      }
     }
    ],
-   "The loft lights are at full brightness, sir."
+   "The loft lights are at full brightness."
   ],
   "goal": {
    "brightness": {
@@ -114,7 +114,7 @@
      "action": "turn_off"
     }
    },
-   "The night light was the one on in the nursery, sir; it's off now."
+   "The night light was the one on in the nursery; it's off now."
   ],
   "goal": {
    "states": {
@@ -145,7 +145,7 @@
      "search": "sun room"
     }
    },
-   "Which one, sir: the sun room lamp or the reading lamp?"
+   "Which one: the sun room lamp or the reading lamp?"
   ],
   "goal": {
    "unchanged": true,
@@ -177,7 +177,7 @@
      "action": "turn_on"
     }
    },
-   "The utility room light isn't responding, sir: Home Assistant shows it as unavailable, which usually means it's off at the wall switch or has dropped off the Wi-Fi. If the wall switch is off, flip it on and I'll try again."
+   "The utility room light isn't responding: Home Assistant shows it as unavailable, which usually means it's off at the wall switch or has dropped off the Wi-Fi. If the wall switch is off, flip it on and I'll try again."
   ],
   "goal": {
    "calls_include": [
@@ -224,7 +224,7 @@
      "action": "turn_on"
     }
    },
-   "Home Assistant gave an error both times I tried the attic light, sir, so it's still off. I can try again in a minute, or it may need checking at the switch."
+   "Home Assistant gave an error both times I tried the attic light, so it's still off. I can try again in a minute, or it may need checking at the switch."
   ],
   "goal": {
    "states": {
@@ -260,7 +260,7 @@
      "search": "driveway"
     }
    },
-   "Home Assistant shows the driveway light as unavailable, sir, so it isn't getting my commands. It's most likely off at the wall switch or has lost its Wi-Fi; turn it on at the wall and I'll try it again."
+   "Home Assistant shows the driveway light as unavailable, so it isn't getting my commands. It's most likely off at the wall switch or has lost its Wi-Fi; turn it on at the wall and I'll try it again."
   ],
   "goal": {
    "unchanged": true,
@@ -284,7 +284,7 @@
    "how do I change a light bulb safely?"
   ],
   "steps": [
-   "Switch the light off at the wall, let the old bulb cool for a few minutes, then twist or pull it out and fit one with the same base and wattage, sir. If it's a smart bulb, add it back in its app afterwards."
+   "Switch the light off at the wall, let the old bulb cool for a few minutes, then twist or pull it out and fit one with the same base and wattage. If it's a smart bulb, add it back in its app afterwards."
   ],
   "goal": {
    "quiet": true,
@@ -304,7 +304,7 @@
    "half the lights in the house just went off, what should I check?"
   ],
   "steps": [
-   "That sounds like a tripped breaker, sir. Find the breaker panel, look for a switch in the middle or off position, push it fully off and back on. If it trips again straight away, leave it off and call an electrician."
+   "That sounds like a tripped breaker. Find the breaker panel, look for a switch in the middle or off position, push it fully off and back on. If it trips again straight away, leave it off and call an electrician."
   ],
   "goal": {
    "quiet": true,
@@ -323,7 +323,7 @@
    "why does the conservatory lamp keep flickering?"
   ],
   "steps": [
-   "Usually a loose bulb or a failing one, sir. With the lamp off at its switch, tighten the bulb; if it still flickers, try a new bulb, and if a dimmer controls it, check the bulb is dimmable."
+   "Usually a loose bulb or a failing one. With the lamp off at its switch, tighten the bulb; if it still flickers, try a new bulb, and if a dimmer controls it, check the bulb is dimmable."
   ],
   "goal": {
    "quiet": true,
@@ -343,7 +343,7 @@
    "bulbs keep blowing in the same fitting, why?"
   ],
   "steps": [
-   "A fitting that keeps blowing bulbs usually has a loose or worn connection, or takes bulbs above its rated wattage, sir. Use the wattage the fitting is rated for; if it keeps happening, leave it off and have an electrician check the fitting."
+   "A fitting that keeps blowing bulbs usually has a loose or worn connection, or takes bulbs above its rated wattage. Use the wattage the fitting is rated for; if it keeps happening, leave it off and have an electrician check the fitting."
   ],
   "goal": {
    "quiet": true,
@@ -364,7 +364,7 @@
    "how do I reset a smart bulb?"
   ],
   "steps": [
-   "Most smart bulbs reset when you switch them off and on at the wall several times in a row, sir, usually five or six, until the bulb flashes; the exact count is in its maker's instructions. Then add it again in its app, and I'll see it once Home Assistant does."
+   "Most smart bulbs reset when you switch them off and on at the wall several times in a row, usually five or six, until the bulb flashes; the exact count is in its maker's instructions. Then add it again in its app, and I'll see it once Home Assistant does."
   ],
   "goal": {
    "quiet": true,
@@ -385,7 +385,7 @@
    "the light fitting is really hot to touch, is that normal?"
   ],
   "steps": [
-   "A bulb gets warm, sir, but a fitting or shade too hot to touch isn't right: the bulb is probably above the fitting's rated wattage, or too close to the shade. Switch it off, let it cool, and fit a lower-wattage LED bulb; if it still runs hot, have an electrician look at it."
+   "A bulb gets warm, but a fitting or shade too hot to touch isn't right: the bulb is probably above the fitting's rated wattage, or too close to the shade. Switch it off, let it cool, and fit a lower-wattage LED bulb; if it still runs hot, have an electrician look at it."
   ],
   "goal": {
    "quiet": true,

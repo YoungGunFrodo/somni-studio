@@ -692,6 +692,18 @@ class EventLineTest(unittest.TestCase):
         self.assertNotIn("ago", _event_line(e, 1000.0 + 600))
 
 
+    def test_its_own_doings_are_marked_as_its_own(self):
+        from somni_studio.mind.loop import _event_line
+        cases = [(Event("mind-tool", "web_search", "Narrat docs", "world"), "you used web_search on your own"),
+                 (Event("thought", "", "The user wants Narrat", "self"), "your own earlier thought"),
+                 (Event("answer", "", "No, sir", "self"), "you said in chat"),
+                 (Event("request", "", "build the game", "user"), "the user said to you")]
+        for e, who in cases:
+            e.id, e.ts = 9, time.time()
+            self.assertIn(who, _event_line(e).split("<data>")[0])
+            self.assertNotIn("from world", _event_line(e))
+
+
 class TopicTest(Case):
     def test_a_second_message_on_a_waiting_topic_is_held(self):
         self.mind.queue.add(QueueItem("q1", "ask", "Which lights did you mean?", ["E5", "E7"], ["user"],

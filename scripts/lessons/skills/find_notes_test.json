@@ -1,0 +1,495 @@
+[
+ {
+  "id": "tf-fn-fern",
+  "house": "flat",
+  "asks": [
+   "when did I last water the fern according to my plant diary?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "Dec",
+    "3"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "plants"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "plants/diary.md"
+    }
+   },
+   "On 3 Dec."
+  ],
+  "pc": {
+   "workspace": {
+    "plants/diary.md": "cactus: watered 20 Nov\nfern: watered 3 Dec\nbasil: watered 6 Dec\n"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-wifi",
+  "house": "cottage",
+  "asks": [
+   "what's the wifi password for the holiday cottage? I wrote it down somewhere"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "seagull42"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "trips"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "trips/cornwall.md"
+    }
+   },
+   "It's seagull42."
+  ],
+  "pc": {
+   "workspace": {
+    "trips/cornwall.md": "Cottage: Gull's Rest\nWifi: seagull42\nCheck-out 10am\n",
+    "trips/lakes.md": "Campsite by Derwentwater"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-nan-address",
+  "house": "bungalow",
+  "asks": [
+   "what's Nan's address? it's in my notes"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "14 Elm Row"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "people"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "people/addresses.md"
+    }
+   },
+   "14 Elm Row, Whitby."
+  ],
+  "pc": {
+   "workspace": {
+    "people/addresses.md": "Nan: 14 Elm Row, Whitby\nBen: flat 3, Leeds\n",
+    "people/gifts.md": "socks"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-meter",
+  "house": "townhouse",
+  "asks": [
+   "what was the last electricity meter reading I took?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "45210"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "house"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "house/meters.csv"
+    }
+   },
+   "45210."
+  ],
+  "pc": {
+   "workspace": {
+    "house/meters.csv": "date,electric,gas\n01-11,44980,8120\n01-12,45210,8199\n",
+    "house/bins.md": "green"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-passport-no",
+  "house": "flat",
+  "asks": [
+   "what's my passport number?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "533418920"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "travel"
+    }
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "travel/docs"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "travel/docs/passport.txt"
+    }
+   },
+   "533418920."
+  ],
+  "pc": {
+   "workspace": {
+    "travel/docs/passport.txt": "Passport 533418920, expires 2031\n",
+    "travel/docs/ehic.txt": "card",
+    "travel/ideas.md": "Lisbon"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-alarm",
+  "house": "cottage",
+  "asks": [
+   "what's the code for the house alarm?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "2580"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "house"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "house/security.md"
+    }
+   },
+   "2580."
+  ],
+  "pc": {
+   "workspace": {
+    "house/security.md": "Alarm code 2580\nSpare key: neighbour at 12\n",
+    "house/garden.md": "roses"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-pizza-dough",
+  "house": "bungalow",
+  "asks": [
+   "how long does my pizza dough need to prove?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "24"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "kitchen"
+    }
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "kitchen/recipes"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "kitchen/recipes/pizza.md"
+    }
+   },
+   "24 hours in the fridge."
+  ],
+  "pc": {
+   "workspace": {
+    "kitchen/recipes/pizza.md": "500g 00 flour, 2g yeast\nProve 24 hours in the fridge\n",
+    "kitchen/recipes/curry.md": "korma"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-gp-surgery",
+  "house": "townhouse",
+  "asks": [
+   "which surgery am I registered with? I noted it down"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "Castle Street"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "health"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "health/gp.md"
+    }
+   },
+   "Castle Street Surgery."
+  ],
+  "pc": {
+   "workspace": {
+    "health/gp.md": "Registered: Castle Street Surgery\nDr Okafor\n",
+    "health/allergies.md": "pollen"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-savings",
+  "house": "flat",
+  "asks": [
+   "how much have I saved towards the holiday so far?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "860"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "money"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "money/holiday-fund.csv"
+    }
+   },
+   "860 so far."
+  ],
+  "pc": {
+   "workspace": {
+    "money/holiday-fund.csv": "month,total\nSep,400\nOct,620\nNov,860\n",
+    "money/bills.csv": "rent,900"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-plant-shop",
+  "house": "cottage",
+  "asks": [
+   "what was the name of that plant shop Jo recommended?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "Loam"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "recs"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "recs/shops.md"
+    }
+   },
+   "Leaf & Loam."
+  ],
+  "pc": {
+   "workspace": {
+    "recs/shops.md": "Plants: Leaf & Loam (Jo)\nBikes: Spokes\n",
+    "recs/films.md": "Past Lives"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-ski-boots",
+  "house": "bungalow",
+  "asks": [
+   "what size are my ski boots?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "27.5"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "sport"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "sport/ski.txt"
+    }
+   },
+   "27.5."
+  ],
+  "pc": {
+   "workspace": {
+    "sport/ski.txt": "Boots: 27.5 mondo\nSkis: 170cm\n",
+    "sport/climbing.txt": "shoes 42"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-quiz-team",
+  "house": "townhouse",
+  "asks": [
+   "what's our pub quiz team called again?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "Quizteama Aguilera"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "social"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "social/quiz.md"
+    }
+   },
+   "Quizteama Aguilera."
+  ],
+  "pc": {
+   "workspace": {
+    "social/quiz.md": "Team name: Quizteama Aguilera\nThursdays at the Crown\n",
+    "social/party.md": "Sat"
+   }
+  }
+ }
+]

@@ -49,12 +49,13 @@ TAGS: dict[str, str] = {
     "diagnose": "troubleshoot fix why broken not working problem wrong diagnose check unplugged down offline error "
                 "camera microphone mic home assistant lights connected answering",
     "look_at_myself": "myself who what am i my body brain model computer graphics card hardware history how was i "
-                      "made built design my mind sleeps runs crashed",
+                      "made built design my mind sleeps runs crashed disk drive space free storage ram gb "
+                      "processor cpu cores operating system windows mac linux os conversations talked times",
     "fix_part": "restart reboot fix repair home assistant not answering",
-    "system_status": "status system model gpu memory connected working version health you yourself can do "
+    "system_status": "status system model gpu memories connected working version health you yourself can do "
                      "abilities able capable features",
     "camera_look": "camera see look view who face faces recognise recognize recognition watching webcam there",
-    "computer_info": "computer pc location where town city machine hardware cpu",
+    "computer_info": "computer pc location where town city time zone date",
     "web_read": "read page website link url article open",
     "api_call": "api endpoint request call service",
     "email_unread": "email mail inbox unread new messages",
@@ -78,11 +79,42 @@ def words(text: str) -> set[str]:
     return {stem(w) for w in re.findall(r"[a-z][a-z0-9]+", str(text).lower()) if w not in STOP}
 
 
-class ToolIndex:
-    """Scores tools for a request; learns from the calls that worked. Thread-safe; one file."""
+# Meaning (2026-12-13, off unless asked for): on the model's own find_tools queries from the skills rounds (187
+# queries, 23 requests), the right tool was in the 5 returned for 50% (practice) / 33% (held back) by shared words,
+# 61% / 57% by meaning (bge-small, the embedder the workspace memory already uses), 71% / 61% with 8 returned.
+# Keyword retrieval misses paraphrases ("my plant diary" never reaches file_read); dense retrieval does better
+# (ToolRet, Findings of ACL 2025; TR-bench 2406.17465). Fusing the two did worse than meaning alone here.
+DEFAULT_LOOKUP = "words"     # set from scripts/experiments/compare_lookup.py's verdict (the rule is in its docstring)
 
-    def __init__(self, path: Path | None = None) -> None:
+
+def lookup_mode() -> str:
+    """How tools are found (2026-12-13, measured before it becomes the default): "words" (shared words, as before),
+    "meaning" (by meaning, MEANING_K returned) or "map" (every tool's name in the system prompt, so the model itself
+    picks the tool; find_tools returns the tools it names, then by meaning). SOMNI_TOOL_LOOKUP sets it."""
+    import os
+    m = os.environ.get("SOMNI_TOOL_LOOKUP", DEFAULT_LOOKUP).strip().lower()
+    return m if m in ("words", "meaning", "map") else DEFAULT_LOOKUP
+
+
+BGE_QUERY = "Represent this sentence for searching relevant passages: "   # bge's instruction for short queries
+MEANING_K = 8
+
+
+def tool_text(tool) -> str:
+    return (f"{tool.title}. {tool.description} {TAGS.get(tool.name, '')} "
+            f"{' '.join(getattr(tool, 'tags', ()) or ())}")
+
+
+class ToolIndex:
+    """Scores tools for a request; learns from the calls that worked. Thread-safe; one file.
+    meaning=True ranks by meaning (the shared bge-small) with what was learned from use added on top; it falls back
+    to shared words when the embedder cannot run."""
+
+    def __init__(self, path: Path | None = None, meaning: bool = False, embedder=None) -> None:
         self.path = Path(path) if path else None
+        self.meaning = meaning
+        self._embedder = embedder
+        self._tool_vecs: dict[str, list[float]] = {}
         self._lock = threading.Lock()
         self._use: dict[str, dict[str, int]] = {}
         if self.path and self.path.exists():
@@ -102,8 +134,42 @@ class ToolIndex:
                     s += USE_WEIGHT * math.log1p(n)
         return s
 
+    def _learned(self, tool_name: str, request_words: set[str]) -> float:
+        with self._lock:
+            return sum(USE_WEIGHT * math.log1p(self._use.get(w, {}).get(tool_name, 0)) for w in request_words)
+
+    def rank_meaning(self, tools: list, text: str, k: int) -> list | None:
+        """By meaning: cosine of the request with each tool's title, description and tags, plus what was learned
+        from use (scaled so ten uses of every word outweigh a 0.1 difference in meaning). None: no embedder."""
+        if self._embedder is None:
+            from ..workspace.memory import shared_embedder
+            self._embedder = shared_embedder()
+        emb = self._embedder
+        if not getattr(emb, "available", True):
+            return None
+        try:
+            new = [t for t in tools if t.name not in self._tool_vecs]
+            if new:
+                for t, v in zip(new, emb.embed([tool_text(t) for t in new])):
+                    self._tool_vecs[t.name] = v
+            q = emb.embed([BGE_QUERY + text])[0]
+        except Exception as exc:                      # no torch / no model: shared words instead
+            log.warning("tool lookup by meaning failed (%s); using shared words", exc)
+            return None
+        rw = words(text)
+        scored = []
+        for i, t in enumerate(tools):
+            cos = sum(a * b for a, b in zip(q, self._tool_vecs[t.name]))
+            scored.append((cos + 0.01 * self._learned(t.name, rw), i, t))
+        scored.sort(key=lambda x: (-x[0], x[1]))
+        return [t for _s, _i, t in scored[:max(k, MEANING_K)]]
+
     def rank(self, tools: list, text: str, k: int) -> list:
-        """The k best tools for this text that score above nothing, best first."""
+        """The k best tools for this text that score above nothing, best first (by meaning when asked for)."""
+        if self.meaning and str(text).strip():
+            got = self.rank_meaning(tools, text, k)
+            if got is not None:
+                return got
         rw = words(text)
         if not rw:
             return []

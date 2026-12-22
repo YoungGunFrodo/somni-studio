@@ -23,6 +23,7 @@ def approve(system, cid: str | None = None, note: str = "approved at morning rev
     meta = system.registry.data["candidates"][cid]
     system.store.mark_consolidated(meta.get("memories", []), cid)
     update_reference(system, meta.get("probe_results"))
+    update_skill_reference(system, meta.get("gate_scores") or {})
     # Older candidates waiting in the queue are now stale: they were trained from an older base.
     for other in pending(system):
         system.registry.reject(other, f"superseded by {cid}")
@@ -40,6 +41,18 @@ def update_reference(system, probe_file) -> None:
     ref = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     for k, ok in json.loads(Path(probe_file).read_text(encoding="utf-8")).items():
         ref[k] = bool(ref.get(k)) or bool(ok)
+    path.write_text(json.dumps(ref), encoding="utf-8")
+
+
+def update_skill_reference(system, scores: dict) -> None:
+    """Keep the best score each taught-skill gate (calibration, skill:*) had in an ADOPTED checkpoint (for the skill
+    floor). Only morning review writes this file; the sleep pipeline cannot."""
+    import json
+    path = system.home / "skill_reference.json"
+    ref = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    for name, score in scores.items():
+        if (name == "calibration" or name.startswith("skill:")) and score is not None:
+            ref[name] = max(float(score), float(ref.get(name, 0.0)))
     path.write_text(json.dumps(ref), encoding="utf-8")
 
 

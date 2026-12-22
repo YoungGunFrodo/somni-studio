@@ -11,6 +11,8 @@ then it saves it for future use").
 """
 from __future__ import annotations
 
+import json
+
 from pathlib import Path
 
 from .base import ToolContext, ToolFailed
@@ -33,6 +35,73 @@ def _inside(ctx: ToolContext, path: str) -> Path:
     if target != root and root not in target.parents:
         raise ToolFailed("that is outside my workspace; I can only read and write my own files")
     return target
+
+
+SHOWABLE = {".html", ".htm", ".svg", ".png", ".jpg", ".jpeg", ".gif", ".txt", ".md", ".pdf"}
+VIEWABLE = {".html", ".htm", ".svg"}
+VIEW_SIZE = (1280, 800)
+VIEW_WAIT_MS = 2500              # let animations and scripts run before the picture is taken
+BROWSERS = (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe")
+
+
+def _show_user(args: dict, ctx: ToolContext) -> dict:
+    """Open one of its own files on the user's screen, in the program Windows uses for it (a page in the browser).
+    2026-12-06, the user: "let it open the file itself so it can show me"."""
+    target = _inside(ctx, args.get("path", ""))
+    if not target.is_file():
+        raise ToolFailed(f"there is no file {args.get('path')!r} in my workspace")
+    if target.suffix.lower() not in SHOWABLE:
+        raise ToolFailed(f"I only open pages, pictures and text this way ({', '.join(sorted(SHOWABLE))})")
+    if ctx.show is None:
+        raise ToolFailed("I cannot open things on the user's screen from here")
+    ctx.show(target)
+    return {"opened": str(target.relative_to(_workspace(ctx))), "on": "the user's screen"}
+
+
+def _look_at_my_page(args: dict, ctx: ToolContext) -> dict:
+    """See one of its own pages the way the user would: rendered by a browser with no window (headless), the picture
+    described by its vision model. Nothing appears on the user's screen. 2026-12-06, the user: "what if it wants to
+    open something it makes to see how it looks"."""
+    target = _inside(ctx, args.get("path", ""))
+    if not target.is_file():
+        raise ToolFailed(f"there is no file {args.get('path')!r} in my workspace")
+    if target.suffix.lower() not in VIEWABLE | {".png", ".jpg", ".jpeg"}:
+        raise ToolFailed("I can look at my pages (.html, .svg) and pictures (.png, .jpg)")
+    if ctx.view_picture is None:
+        raise ToolFailed("I have no eyes for pictures here (the scene model is not set up)")
+    png = target.read_bytes() if target.suffix.lower() in (".png", ".jpg", ".jpeg") else render_page(target)
+    question = str(args.get("question") or "").strip() or (
+        "Describe this picture in detail: the layout, colours, text you can read, shapes and anything that looks "
+        "broken, cut off, empty or out of place.")
+    seen = ctx.view_picture(png, question)
+    if not seen:
+        raise ToolFailed("my vision model could not look just now")
+    return {"path": str(target.relative_to(_workspace(ctx))), "what_it_looks_like": seen,
+            "note": f"one picture after {VIEW_WAIT_MS / 1000:g} s at {VIEW_SIZE[0]}x{VIEW_SIZE[1]}: movement is not seen"}
+
+
+def render_page(target: Path) -> bytes:
+    """A screenshot of a local page from a headless browser (no window), as PNG bytes."""
+    import subprocess
+    import tempfile
+    exe = next((b for b in BROWSERS if Path(b).exists()), None)
+    if exe is None:
+        raise ToolFailed("there is no Edge or Chrome on this PC to look at pages with")
+    with tempfile.TemporaryDirectory() as tmp:
+        shot = Path(tmp) / "page.png"
+        cmd = [exe, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
+               f"--user-data-dir={Path(tmp) / 'profile'}", f"--window-size={VIEW_SIZE[0]},{VIEW_SIZE[1]}",
+               f"--virtual-time-budget={VIEW_WAIT_MS}", f"--screenshot={shot}", target.as_uri()]
+        try:
+            subprocess.run(cmd, capture_output=True, timeout=60,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except subprocess.TimeoutExpired:
+            raise ToolFailed("the page took too long to show (over 60 s)") from None
+        if not shot.exists():
+            raise ToolFailed("the browser made no picture of that page")
+        return shot.read_bytes()
 
 
 def _file_read(args: dict, ctx: ToolContext) -> dict:
@@ -58,8 +127,45 @@ def _file_write(args: dict, ctx: ToolContext) -> dict:
             f.write(text)
     else:
         target.write_text(text, encoding="utf-8")
-    return {"path": str(target.relative_to(_workspace(ctx))), "written": len(text),
-            "was": "appended to" if args.get("append") and existed else "replaced" if existed else "created"}
+    rel = str(target.relative_to(_workspace(ctx))).replace("\\", "/")
+    out = {"path": rel, "written": len(text),
+           "was": "appended to" if args.get("append") and existed else "replaced" if existed else "created"}
+    key = _remember_file(ctx, rel, target)
+    if key:
+        out["remembered"] = key
+    return out
+
+
+FILE_MEMORIES = ".file-memories.json"   # in the workspace: path -> the key of the memory that points to it
+
+
+def _remember_file(ctx: ToolContext, rel: str, target: Path) -> str | None:
+    """Saving a file also leaves a memory of what was saved where, as a person remembers writing something down
+    (2026-12-14, the user's design: Somni looked in its memories first, found nothing and gave up on notes it had
+    written itself). The memory is a lead: it names the file and its first line, never the whole text, and the file
+    is still read for the answer. One memory per file, replaced when the file changes. Nothing is saved where
+    there is no mind (lessons, exams) or for hidden files."""
+    if ctx.remember is None or rel.startswith("."):
+        return None
+    index_path = _workspace(ctx) / FILE_MEMORIES
+    try:
+        index = json.loads(index_path.read_text(encoding="utf-8")) if index_path.exists() else {}
+    except (OSError, ValueError):
+        index = {}
+    head = next((ln.strip(" #-*\t") for ln in target.read_text(encoding="utf-8", errors="replace").splitlines()
+                 if ln.strip(" #-*\t")), "")[:80]
+    fact = f"I keep a file {rel} in my workspace" + (f"; it starts: {head}" if head else "")
+    try:
+        key = ctx.remember(fact, about="my files", replaces=index.get(rel, ""))
+    except Exception:          # noqa: BLE001 - the file is saved either way; the memory is a help, not the save
+        return None
+    if key:
+        index[rel] = key
+        try:
+            index_path.write_text(json.dumps(index, indent=1), encoding="utf-8")
+        except OSError:
+            pass
+    return key
 
 
 def _file_list(args: dict, ctx: ToolContext) -> dict:
@@ -69,7 +175,7 @@ def _file_list(args: dict, ctx: ToolContext) -> dict:
     root = _workspace(ctx)
     rows = [{"path": str(p.relative_to(root)), "kind": "folder" if p.is_dir() else "file",
              **({"size": p.stat().st_size} if p.is_file() else {})}
-            for p in sorted(folder.iterdir())][:MAX_LIST]
+            for p in sorted(folder.iterdir()) if not p.name.startswith(".")][:MAX_LIST]   # Somni's own bookkeeping
     return {"folder": str(folder.relative_to(root)) or ".", "items": rows}
 
 
@@ -105,3 +211,16 @@ def _tool_make(args: dict, ctx: ToolContext) -> dict:
                 "note": "it only reads, so it can be used now (find_tools finds it from now on)"}
     return {"kept": manifest["name"], "live": False, "tests": manifest["tests"]["total"],
             "note": f"it {'; '.join(found.acting)}, so it waits for the user's OK before it can be used"}
+
+
+def _practice_later(args: dict, ctx: ToolContext) -> dict:
+    """Something it wants to try, practised tonight in a copy of the house (somni/wishes.py), never the real one."""
+    from ..somni import wishes
+    if ctx.workspace is None:
+        raise ToolFailed("there is no practice list here")
+    try:
+        w = wishes.add(Path(ctx.workspace).parent, args.get("request", ""), args.get("why", ""))
+    except ValueError as exc:
+        raise ToolFailed(str(exc)) from None
+    return {"kept": w["request"], "when": "tonight, before the sleep, in a copy of the house (nothing real changes)",
+            "waiting": len(wishes.pending(Path(ctx.workspace).parent))}

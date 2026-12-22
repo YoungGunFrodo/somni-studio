@@ -20,7 +20,7 @@ from .concepts import Concepts
 from .core import Proposal, Workspace
 from .feelings import AffectCenter
 from .habits import Habits, HabitsCenter
-from .memory import Embedder, MemoryCenter, SideStore
+from .memory import MemoryCenter, SideStore, shared_embedder
 from .people import USER, PeopleCenter
 from .selfmodel import Calibration, chapter
 from .reactions import Reactions
@@ -83,7 +83,7 @@ def build_workspace(studio) -> Workspace:
             db.close()
         return [(r[0], r[1], float(r[2])) for r in rows if r[1]]
 
-    memory = MemoryCenter(active_memories, SideStore(folder / "memory_side.db"), Embedder(),
+    memory = MemoryCenter(active_memories, SideStore(folder / "memory_side.db"), shared_embedder(),
                           mood=lambda: affect.levels)
     reactions.on_mark = lambda mark: memory.tag_primed(mark["valence"], affect.levels["arousal"], mark["context"])
 

@@ -28,7 +28,8 @@ from dataclasses import dataclass
 
 from . import attention, critic, drives, governance, strategies
 from .asking import Asking, COMPLIMENTS, CONTRADICTS, compliment  # noqa: F401  (some only re-exported)
-from .books import GoalBook, Handoff, HandoffBook, Predictions, Queue, QueueItem, Skill, SkillBook, StrategyBook, new_id
+from .books import (GoalBook, Handoff, HandoffBook, Predictions, ProblemBook, Queue, QueueItem, Skill, SkillBook,
+                    StrategyBook, new_id)
 from .delivery import BETWEEN_REMARKS_S, Delivery, SNOOZE_S  # noqa: F401  (some only re-exported)
 from .journal import Event, Journal, Thought, words
 from .presence import Moment
@@ -66,6 +67,12 @@ MISSED_AFTER_S = 600
 ASK_TRIES = 3
 REACH_OUT_EVERY_S = 3 * 3600         # Somni starts a conversation at most this often
 WONDER_EVERY_S = 2 * 3600            # free time of its own at most this often (mind/situations "wonder")
+DAYDREAM_S = float("inf")            # the daydream button: think freely until stopped (the user, 2026-12-06:
+                                     # "dont make daydreaming automatically stop after 30 minutes")
+DAYDREAM_WONDER_S = 300              # ... with free time of its own this often when nothing else is on its mind
+GOAL_WAIT_S = 1800                   # after a step on a goal, it waits this long before the next ...
+FREE_GOAL_WAIT_S = 240               # ... or this long in free time (a daydream, or the user away)
+FREE_LOOKBACK_S = 900                # a look back over what happened, at most this often in free time
 WONDER_EVENTS = 8                    # what it came across, shown as raw material
 FORM_COOLDOWN_S = 6 * 3600
 SAID_WINDOW_S = 86400                # what it said to people in the last day is shown to a thought
@@ -80,8 +87,12 @@ TOOL_EXAMPLES = ('home_states {"search": "office"}', 'camera_look {} (who is in 
 SELF_EXAMPLES = ('look_at_myself {"part": "body" | "brain" | "history" | "design"}', 'diagnose {"part": "all"}',
                  'file_list {}', 'file_read {"path": "projects/notes.md"}')
 MAKE_EXAMPLES = ('file_write {"path": "projects/<name>/notes.md", "text": "..."}',
-                 'code_run {"code": "... (Python; it runs in your folder and may make files there)"}')
+                 'code_run {"code": "... (Python; it runs in your folder and may make files there)"}',
+                 'practice_later {"request": "<something to try in the house, as a request>", "why": "..."} '
+                 '(tried tonight in a copy of the house, never the real one)')
 
+# Slips of form a second try can mend: what the kind needs was left out (not a judgement on what it thought).
+FORM_SLIPS = ("no request to run", "nothing written", "not a JSON reply")
 ALLOWED = {name: s.kinds for name, s in SITUATIONS.items()}      # what each situation may answer with
 ALLOWED["consider"] = SITUATIONS["event"].kinds                  # an event no situation describes more narrowly
 KIND_HELP = {
@@ -97,7 +108,8 @@ KIND_HELP = {
         TOOL_EXAMPLES[:8] + SELF_EXAMPLES),
     "learn": '"learn": look something up: give "tool" and "args", one of: ' + "; ".join(TOOL_EXAMPLES[8:]),
     "make": '"make": work on something of your own in your own folder (a project, notes, something to show the '
-            'user): give "tool" and "args", one of: ' + "; ".join(MAKE_EXAMPLES),
+            'user), or put something you want to try on the practice list for the night: give "tool" and "args", one of: '
+            + "; ".join(MAKE_EXAMPLES),
     "act": '"act": change something in the home, with "request" written as the user would ask it; it runs '
            'only if allowed, otherwise it becomes a suggestion',
     "propose": '"propose": suggest a change to the user, with "request" written as the user would ask it',
@@ -135,6 +147,8 @@ class MindEnv:
     moment: Callable[[], Moment] | None = None                         # is the user around? (presence.py)
     notify: Callable[[str, str], bool] | None = None                   # a Windows notification at the PC
     backfill: Callable[[], int] | None = None                          # first run: the journal from the past
+    form_awake: Callable[[], object] | None = None                     # ended conversations -> memories, now
+    doings: Callable[[object], int] | None = None                      # (goal book) -> its own doings as memories
     sensors: tuple = ()                                                # background sensors (start/stop): the webcam
     senses: Callable[[str], tuple[list, list]] | None = None           # focus text -> (lines, sense names), senses.py
     name_person: Callable[[str, str], str] | None = None               # (person label, name) -> what happened
@@ -148,6 +162,9 @@ class MindEnv:
     aware: Callable[[], list] | None = None                            # what is on its mind, a few plain lines
     gate: Callable[[str, object], str] | None = None                   # (moment key, item) -> why to hold it, or ""
     on_thought: Callable[[object, str], None] | None = None            # (thought, focus) after it is recorded
+    show_thought: Callable[[object, str], None] | None = None          # ... and shown to the user (the UI feed)
+    step: Callable | None = None       # (messages, tools, max_new, should_stop) -> Future[Step | None]: own turns
+    ask_teacher: Callable | None = None  # (need, kind, context) -> dict: the teacher (teacher/workshop.py)
 
 
 class Mind(Replies, Asking, Delivery, Upkeep):
@@ -168,6 +185,7 @@ class Mind(Replies, Asking, Delivery, Upkeep):
         self.strategies = StrategyBook(folder / "strategies.json", clock)
         self.handoffs = HandoffBook(folder / "handoffs.json", clock)
         self.predictions = Predictions(folder / "predictions.json", clock)
+        self.problems = ProblemBook(folder / "problems.json", clock)
         self.self_model_path = folder / "self_model.json"
         self.observations_path = folder / "observations.json"   # what it filed away, and on which days it saw it
         self.timing = Timing(folder / "timing.json", clock)
@@ -177,6 +195,7 @@ class Mind(Replies, Asking, Delivery, Upkeep):
         self._last_user = clock()                  # starting up counts as activity: wait before musing
         self._last_lookback = 0.0
         self._last_wonder = self.clock()     # the first free time comes a while after it starts
+        self._daydream_until = 0.0            # the user let it think now, not only when they are away
         self._last_housekeeping = 0.0
         self._last_variant = 0.0
         self._moment = 0.0                         # when the user last finished talking to Somni
@@ -241,8 +260,81 @@ class Mind(Replies, Asking, Delivery, Upkeep):
                 log.exception("a thought failed")
 
     # ------------------------------------------------------------ deciding to think
+    def daydreaming(self) -> float:
+        """Seconds of daydream left (the user pressed Daydream), or 0."""
+        return max(0.0, self._daydream_until - self.clock())
+
+    # ------------------------------------------------------------ problems it could not work out yet
+    def log_problem(self, what: str, tried: str = "", source: str = "self") -> str:
+        """Something it could not work out now, to look into in its free time (a goal), and to take to the teacher
+        if that stalls. Returns what to tell the model."""
+        what = " ".join(str(what).split())
+        if len(what) < 8:
+            raise ValueError("say in a sentence what is wrong or unknown")
+        same = next((p for p in self.problems.open() if p.what.lower() == what.lower()), None)
+        if same is not None:
+            return f"already logged ({same.id}, {same.status})"
+        goal_id = ""
+        if self.goals.has_room():
+            goal_id = self.goals.create(f"Work out: {what}", "competence", [], [source], 0.8).id
+        p = self.problems.create(what, tried, source, goal_id)
+        return (f"logged as {p.id}; " + ("it is a goal for my free time" if goal_id else
+                                          "my goals are full, so it waits until there is room"))
+
+    def _stuck(self, goal_id: str) -> None:
+        """A goal about a problem stalled: the teacher is asked how to reason it out (once per problem)."""
+        g = self.goals.get(goal_id)
+        problem = self.problems.for_goal(goal_id)
+        if g is None or problem is None or g.status != "parked" or problem.status != "open":
+            return
+        if self.env.ask_teacher is None:
+            return
+        steps = "\n".join(f"- {p[1]}" for p in g.progress[-10:])
+        context = f"What Somni checked first: {problem.tried or '(nothing noted)'}\nIts steps since:\n{steps}"
+        try:
+            reply = self.env.ask_teacher(problem.what, "problem", context[:1800])
+        except Exception as exc:                      # the teacher being unavailable must not stop a thought
+            log.warning("could not ask the teacher about %s: %s", problem.id, exc)
+            return
+        self.problems.update(problem.id, status="asked", request_id=str((reply or {}).get("id", "")),
+                             updated=self.clock())
+
+    def problem_answered(self, request: dict) -> None:
+        """The teacher's reasoning about a problem: kept with the problem, and its goal is worked on again with it."""
+        problem = next((p for p in self.problems.all() if p.request_id and p.request_id == request.get("id")), None)
+        if problem is None:
+            return
+        text = str(request.get("answer") or "")
+        self.problems.update(problem.id, status="answered", teacher=text[:4000], updated=self.clock())
+        g = self.goals.get(problem.goal_id)
+        if g is not None:
+            self.goals.update(g.id, status="active", attempts=0, next_at=0.0, updated=self.clock(),
+                              progress=(g.progress + [[self.clock(), "the teacher showed how to reason it out"]])[-20:])
+
+    def free_time(self) -> bool:
+        """A daydream, or the user away from the PC with free time allowed while away: its own time and its goals
+        come round every few minutes. Games, sleep and answering still stop it (_may_think)."""
+        if self.daydreaming() > 0:
+            return True
+        if not getattr(self._settings(), "free_time_when_away", False) or self.env.moment is None:
+            return False
+        try:
+            m = self.env.moment()
+        except Exception:
+            return False
+        return m.idle_s is None or m.idle_s >= AWAY_FROM_PC_S
+
+    def daydream(self, seconds: float = DAYDREAM_S) -> float:
+        """Think freely without waiting for the user to be away, until stopped (or for `seconds`; 0 ends it). Games, sleep and
+        answering still come first (_may_think); the user speaking still stops a thought midway."""
+        self._daydream_until = self.clock() + seconds if seconds > 0 else 0.0
+        if seconds > 0:
+            self._last_wonder = min(self._last_wonder, self.clock() - DAYDREAM_WONDER_S)
+        return self.daydreaming()
+
     def why_not(self, force: bool = False) -> str:
         s = self._settings()
+        force = force or self.daydreaming() > 0
         if not s.enabled and not force:
             return "off"
         busy = self._may_think()
@@ -277,6 +369,7 @@ class Mind(Replies, Asking, Delivery, Upkeep):
                 self._read_replies()
             except Exception:
                 log.exception("the mind could not take a typed answer")
+        force = force or self.daydreaming() > 0
         if self._settings().enabled or force:
             self.housekeeping()
             if self._settings().enabled:
@@ -343,8 +436,11 @@ class Mind(Replies, Asking, Delivery, Upkeep):
             return "reach-out", {"moment": reach}
         since = self._last_lookback or now - FIRST_LOOKBACK_S
         recent = [e for e in self.journal.recent_events(limit=20, since=since) if e.kind != "gpu"]
-        due = now - self._last_lookback >= self._settings().lookback_every_s
-        if len(recent) >= LOOKBACK_MIN_EVENTS and (due or force):
+        every = min(self._settings().lookback_every_s, FREE_LOOKBACK_S) if self.free_time() else             self._settings().lookback_every_s
+        due = now - self._last_lookback >= every
+        # A daydream lets it think without waiting for quiet; it does not make every tick a look-back (2026-12-06:
+        # with force set by the daydream, it looked back every few seconds and wrote the same note nine times).
+        if len(recent) >= LOOKBACK_MIN_EVENTS and (due or (force and self.daydreaming() == 0)):
             return "look-back", {"events": list(reversed(recent[:12]))}
         wonder = self._wonder_moment()
         if wonder is not None:
@@ -437,7 +533,8 @@ class Mind(Replies, Asking, Delivery, Upkeep):
         a random handful of things it came across this month (raw material, never topics)."""
         import random
         now = self.clock()
-        if now - self._last_wonder < WONDER_EVERY_S or not self.goals.has_room():
+        every = DAYDREAM_WONDER_S if self.free_time() else WONDER_EVERY_S
+        if now - self._last_wonder < every or not self.goals.has_room():
             return None
         pool = [e for e in self.journal.recent_events(limit=400, since=now - 30 * 86400)
                 if e.kind not in ("gpu", "answer") and e.text]
@@ -463,6 +560,11 @@ class Mind(Replies, Asking, Delivery, Upkeep):
             if g.progress:
                 lines.append("Steps so far:")
                 lines += [f"- <data>{p[1]}</data>" for p in g.progress[-6:]]
+            problem = self.problems.for_goal(g.id)
+            if problem is not None and problem.tried:
+                lines.append(f"What was checked before: <data>{problem.tried[:600]}</data>")
+            if problem is not None and problem.teacher:
+                lines.append(f"How the teacher reasons about it: <data>{problem.teacher[:1500]}</data>")
             ids = [int(c[1:]) for c in g.cites if c.startswith("E") and c[1:].isdigit()]
             events = [e for e in (self.journal.event(i) for i in ids) if e]
             weak = drives.weak_tools(self.self_model)
@@ -497,7 +599,8 @@ class Mind(Replies, Asking, Delivery, Upkeep):
             lines.append(f"C1: It is {time.strftime('%A %H:%M', lt)}. The user last talked to you {last}. "
                          f"Right now they are: {m.context}.")
             shown["C1"] = "system"
-            events = [e for e in self.journal.recent_events(limit=10) if e.kind not in ("gpu", "answer")][:6]
+            # Its own chat replies too, marked as its own: it saw what the user said but never what it answered (2026-12-08).
+            events = [e for e in self.journal.recent_events(limit=10) if e.kind != "gpu"][:6]
             agenda = self.goals.agenda()
             if agenda:
                 lines.append("Your goals:")
@@ -601,6 +704,10 @@ class Mind(Replies, Asking, Delivery, Upkeep):
             self._last_reach_out = self.clock()
         if focus == "form":
             self._formed_at[ctx["drive"]] = self.clock()
+        if getattr(self._settings(), "own_turns", False) and self.env.step is not None:
+            from . import own_turn
+            return own_turn.run(self, focus, ctx, name, strategy, situation,
+                                prompt + "\nThis moment: " + purpose(situation, ctx), shown, started, stop)
         try:
             reply = self._think(messages, self._settings().max_tokens, stop).result(timeout=THINK_TIMEOUT_S)
         except Exception as exc:
@@ -612,16 +719,28 @@ class Mind(Replies, Asking, Delivery, Upkeep):
                             seconds=self.clock() - started)
                 return self._record(t, ctx, focus)
         if reply is None:            # the user spoke first: not a thought, and the focus stays open
+            if not stop():
+                # Nobody spoke: the model could not think (the card taken, the model away). Not a thought and
+                # not journalled, or it is tried again every tick (7,900 empty "thoughts" in two weeks).
+                return Thought(name, strategy.id, "", "stopped", reason="the model could not think now")
             return self.journal.add_thought(Thought(name, strategy.id, "", "stopped", reason="the user spoke",
                                                     seconds=self.clock() - started))
         thought, intent = self.check(reply, set(shown), focus, situation=situation, seen=ctx.get("seen", ""),
                                      about=self._about(focus, ctx))
-        if thought.status == "invalid" and thought.reason.startswith(critic.SECOND_LOOK):
+        slip = thought.status == "invalid" and thought.reason.startswith(FORM_SLIPS)
+        if thought.status == "invalid" and (thought.reason.startswith(critic.SECOND_LOOK) or slip):
             # Caught saying something it did not perceive: one more try with the reason, as a person catches
-            # themselves mid-sentence (the critic as feedback, not only a filter).
-            again = messages + [{"role": "assistant", "content": str(reply)},
-                                {"role": "user", "content": f"Not quite: {thought.reason.split(': ', 1)[1]}. Reply "
-                                 "again with the same JSON, changing only that, or drop it."}]
+            # themselves mid-sentence (the critic as feedback, not only a filter). A reply missing what its kind
+            # needs gets the same one more try (measured 2026-12-05: all 6 "act" thoughts of a week left out
+            # "request" and were thrown away, so nothing it decided to do ever ran).
+            if slip:
+                needs = KIND_HELP.get(thought.intent, "")
+                why = (f"Not quite: {thought.reason}. Reply again with the whole JSON" +
+                       (f"; {needs}" if needs else "") + ". Or drop it.")
+            else:
+                why = (f"Not quite: {thought.reason.split(': ', 1)[1]}. Reply again with the same JSON, changing "
+                       "only that, or drop it.")
+            again = messages + [{"role": "assistant", "content": str(reply)}, {"role": "user", "content": why}]
             try:
                 second = self._think(again, self._settings().max_tokens, stop).result(timeout=THINK_TIMEOUT_S)
             except Exception as exc:
@@ -662,6 +781,11 @@ class Mind(Replies, Asking, Delivery, Upkeep):
     def _record(self, thought: Thought, ctx: dict, focus: str) -> Thought:
         if thought.id is None:
             thought = self.journal.add_thought(thought)
+        if self.env.show_thought is not None:
+            try:
+                self.env.show_thought(thought, focus)
+            except Exception:
+                log.exception("a thought could not be shown")
         if self.env.on_thought is not None:
             try:
                 self.env.on_thought(thought, focus)
@@ -683,6 +807,8 @@ class Mind(Replies, Asking, Delivery, Upkeep):
                 # Its next step was said or answered already: the goal waits on the user, it is not stuck (measured
                 # 2026-11-23: one goal re-asked "I address you as sir..." every half hour for three hours).
                 self.goals.update(g.id, status="parked", updated=self.clock())
+            if g is not None:
+                self._stuck(g.id)
         return thought
 
     def check(self, reply: str, ids: set[str], focus: str = "consider", situation: Situation | None = None,
@@ -827,7 +953,9 @@ class Mind(Replies, Asking, Delivery, Upkeep):
             if asked:
                 result = f"{result}; {asked}" if result else asked
         if goal and kind != "done":
-            self.goals.step(goal.id, f"{kind}: {thought.text} -> {result}"[:200], progressed=kind not in ("note",))
+            self.goals.step(goal.id, f"{kind}: {thought.text} -> {result}"[:200], progressed=kind not in ("note",),
+                            wait_s=FREE_GOAL_WAIT_S if self.free_time() else GOAL_WAIT_S)
+            self._stuck(goal.id)
         if thought.reason.startswith("second try"):        # keep that the critic caught it and it corrected itself
             result = f"{result} ({thought.reason})" if result else thought.reason
         thought.reason = result[:300]
@@ -895,6 +1023,7 @@ class Mind(Replies, Asking, Delivery, Upkeep):
             "drives": {d: {**v, "weight": weights.get(d, 1.0)} for d, v in levels.items()},
             "agenda": [g.__dict__ for g in self.goals.agenda()],
             "goals": [g.__dict__ for g in self.goals.all()][-50:],
+            "problems": [p.__dict__ for p in self.problems.all()][-30:],   # what it could not work out yet
             "queue": [i.__dict__ for i in self.queue.all() if i.status in ("waiting", "said")][-30:],
             "skills": [s.__dict__ for s in self.skills.all()],
             "strategies": [s.__dict__ for s in self.strategies.all()],
@@ -957,11 +1086,28 @@ def infer_tool(kind: str, text: str) -> tuple[str, dict]:
 # the user's sleep and proposed looking into the user's sleep patterns).
 KIND_LABEL = {"sleep": "Somni's own overnight learning (its training, not the user's sleep)"}
 
+# Who did it, in plain words (2026-12-08). Overnight it read its own searches ("mind-tool web_search, from world")
+# and its own thoughts ("thought, from self") as things about the user, and concluded "The user is actively
+# exploring game engines" when it was the one exploring. Every happening now says whose it is.
+ACTOR = {
+    "request": "the user said to you",
+    "answer": "you said in chat", "answer-failed": "you tried to answer in chat",
+    "thought": "your own earlier thought (yours, not the user's)",
+    "mind-tool": "you used {s} on your own", "mind-tool-failed": "you used {s} on your own",
+    "tool": "you used {s} in chat", "tool-failed": "you used {s} in chat",
+    "corrected": "the user corrected you",
+    "practice": "your own practice", "skill-failed": "your own practice",
+}
+
 
 def _event_line(e: Event, now: float | None = None) -> str:
     when = time.strftime("%a %H:%M", time.localtime(e.ts))
     subject = f" {e.subject}" if e.subject else ""
     flag = " (failed)" if e.failure else ""
+    if e.kind in ACTOR:
+        who = ACTOR[e.kind].format(s=e.subject or "a tool")
+        about = "" if "{s}" in ACTOR[e.kind] or not e.subject else f" ({e.subject})"
+        return f"E{e.id} [{when}{_age(e.ts, now)}, {who}{about}{flag}] <data>{e.text}</data>"
     kind = KIND_LABEL.get(e.kind, e.kind)
     return f"E{e.id} [{when}{_age(e.ts, now)}, {kind}{subject}{flag}, from {e.provenance}] <data>{e.text}</data>"
 
@@ -987,7 +1133,16 @@ def _age(ts: float, now: float | None) -> str:
 
 
 def _json_object(text: str):
+    """The JSON object in a reply. The whole text first: brace counting does not know about strings, so a decision
+    carrying code (a webpage's CSS, a script) was cut at a brace inside it (2026-12-06: every webpage it tried to save
+    in its free time came back "'' is not something it can do here")."""
     text = str(text or "")
+    try:
+        whole = json.loads(text.strip(), strict=False)
+        if isinstance(whole, dict):
+            return whole
+    except ValueError:
+        pass
     start = text.find("{")
     while start != -1:
         depth = 0

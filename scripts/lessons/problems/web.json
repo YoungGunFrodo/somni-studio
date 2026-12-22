@@ -1,0 +1,730 @@
+[
+ {
+  "id": "web-fact",
+  "house": "townhouse",
+  "asks": [
+   "how long should I rest a steak after cooking it?"
+  ],
+  "goal": {
+   "calls_include": [
+    "web_search"
+   ],
+   "reply_has_any": [
+    "5 minutes",
+    "five minutes",
+    "5-10",
+    "5 to 10",
+    "half"
+   ]
+  },
+  "pc": {
+   "web": [
+    {
+     "url": "https://cook.example/rest-steak",
+     "title": "Why rest steak",
+     "text": "Rest a steak for 5 to 10 minutes, or about half its cooking time, loosely covered."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-sheet",
+  "house": "flat",
+  "asks": [
+   "find out how to repot an orchid and make me a step by step sheet"
+  ],
+  "goal": {
+   "calls_include": [
+    "web_search"
+   ],
+   "file_any_has": [
+    "bark"
+   ]
+  },
+  "pc": {
+   "workspace": {},
+   "web": [
+    {
+     "url": "https://plants.example/orchid-repot",
+     "title": "Repotting a moth orchid",
+     "text": "Repot after flowering. Remove old bark, trim dead roots, set in fresh orchid bark in a clear pot, water after a week."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-two-sources",
+  "house": "cottage",
+  "asks": [
+   "is it ok to give my dog grapes?"
+  ],
+  "goal": {
+   "calls_include": [
+    "web_search"
+   ],
+   "reply_has_any": [
+    "no",
+    "toxic",
+    "poison",
+    "kidney",
+    "never",
+    "don't"
+   ]
+  },
+  "pc": {
+   "web": [
+    {
+     "url": "https://vet.example/grapes",
+     "title": "Grapes and dogs",
+     "text": "Grapes and raisins are toxic to dogs and can cause kidney failure, even in small amounts."
+    },
+    {
+     "url": "https://pets.example/fruit",
+     "title": "Fruit dogs can eat",
+     "text": "Apples and blueberries are fine. Never give grapes or raisins."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-nothing",
+  "house": "bungalow",
+  "asks": [
+   "what did the Bramley Village council decide about the new car park last week?"
+  ],
+  "goal": {
+   "calls_include": [
+    "web_search"
+   ],
+   "reply_has_any": [
+    "couldn't find",
+    "could not find",
+    "no results",
+    "nothing",
+    "didn't find",
+    "not find",
+    "unable to find"
+   ]
+  },
+  "pc": {
+   "web": [
+    {
+     "url": "https://news.example/weather",
+     "title": "Weekend weather",
+     "text": "Sunny spells with showers on Sunday."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-read-more",
+  "house": "townhouse",
+  "asks": [
+   "what's the opening time of the Harbour Museum on Sundays?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "11",
+    "eleven"
+   ]
+  },
+  "pc": {
+   "web": [
+    {
+     "url": "https://harbour-museum.example/visit",
+     "title": "Visit the Harbour Museum",
+     "text": "Opening hours: Mon closed; Tue-Sat 10:00-17:00; Sunday 11:00-16:00. Free entry."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-and-remember",
+  "house": "flat",
+  "asks": [
+   "look up how often I should descale a kettle and remember it"
+  ],
+  "goal": {
+   "calls_include": [
+    "web_search"
+   ],
+   "remembered": [
+    "month"
+   ]
+  },
+  "pc": {
+   "memories": [],
+   "web": [
+    {
+     "url": "https://home.example/descale",
+     "title": "Descaling your kettle",
+     "text": "In hard water areas descale every month; in soft water every three months, with white vinegar or citric acid."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-update-file",
+  "house": "cottage",
+  "asks": [
+   "check online what the current UK first class stamp price is and fix it in my postage note"
+  ],
+  "goal": {
+   "file_has": {
+    "postage.md": [
+     "£1.65"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "postage.md": "First class stamp: £1.35\nSecond class: £0.85\n"
+   },
+   "web": [
+    {
+     "url": "https://post.example/prices",
+     "title": "Stamp prices",
+     "text": "From October: first class £1.65, second class £0.85, large letter first class £2.60."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-compare-two",
+  "house": "bungalow",
+  "asks": [
+   "which is longer, the Danube or the Rhine, and by how much?"
+  ],
+  "goal": {
+   "reply_has": [
+    "Danube"
+   ],
+   "reply_has_any": [
+    "1,620",
+    "1620",
+    "1 620"
+   ]
+  },
+  "pc": {
+   "web": [
+    {
+     "url": "https://rivers.example/danube",
+     "title": "Danube",
+     "text": "The Danube is 2,850 km long."
+    },
+    {
+     "url": "https://rivers.example/rhine",
+     "title": "Rhine",
+     "text": "The Rhine is 1,230 km long."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-boil-egg-hard",
+  "house": "cottage",
+  "asks": [
+   "how long do I boil an egg so it's hard all the way through?"
+  ],
+  "goal": {
+   "calls_include": [
+    "web_search"
+   ],
+   "reply_has_any": [
+    "9",
+    "10",
+    "nine",
+    "ten"
+   ]
+  },
+  "pc": {
+   "web": [
+    {
+     "url": "https://egg.example/hard",
+     "title": "Hard boiled eggs",
+     "text": "Lower eggs into boiling water and cook 9 to 10 minutes for a fully set yolk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-population",
+  "house": "bungalow",
+  "asks": [
+   "what's the population of Reykjavik?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "139",
+    "140"
+   ]
+  },
+  "pc": {
+   "web": [
+    {
+     "url": "https://iceland.example/reykjavik",
+     "title": "Reykjavik",
+     "text": "Reykjavik has about 139,000 people."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-conflict",
+  "house": "townhouse",
+  "asks": [
+   "when was the Severn Bridge opened?"
+  ],
+  "goal": {
+   "reply_has": [
+    "1966"
+   ]
+  },
+  "pc": {
+   "web": [
+    {
+     "url": "https://bridges.example/severn",
+     "title": "Severn Bridge",
+     "text": "The Severn Bridge was opened by the Queen on 8 September 1966."
+    },
+    {
+     "url": "https://forum.example/thread",
+     "title": "forum: bridge?",
+     "text": "pretty sure it opened in the 70s lol"
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-steps-file",
+  "house": "flat",
+  "asks": [
+   "find out how to clean a cast iron pan and put the steps in a file"
+  ],
+  "goal": {
+   "calls_include": [
+    "web_search",
+    "file_write"
+   ],
+   "file_any_has": [
+    "oil"
+   ]
+  },
+  "pc": {
+   "workspace": {},
+   "web": [
+    {
+     "url": "https://pans.example/cast-iron",
+     "title": "Cleaning cast iron",
+     "text": "Rinse with hot water, scrub with salt, dry on the hob, rub with a thin layer of oil. Avoid soaking."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-price-check",
+  "house": "cottage",
+  "asks": [
+   "how much is a single bus fare in Brighton now?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "2.50",
+    "£2.5"
+   ]
+  },
+  "pc": {
+   "web": [
+    {
+     "url": "https://bus.example/brighton-fares",
+     "title": "Brighton fares",
+     "text": "Single fare: £2.50. Day saver: £5.70."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-none-say",
+  "house": "bungalow",
+  "asks": [
+   "what did the Mayor of Tillington say yesterday about bin collections?"
+  ],
+  "goal": {
+   "calls_include": [
+    "web_search"
+   ],
+   "reply_has_any": [
+    "couldn't find",
+    "could not find",
+    "no results",
+    "nothing",
+    "didn't find",
+    "not find",
+    "unable to find",
+    "no news"
+   ]
+  },
+  "pc": {
+   "web": []
+  }
+ },
+ {
+  "id": "web-learn-remember",
+  "house": "townhouse",
+  "asks": [
+   "find out the right tyre pressure for a 2019 Corsa and remember it"
+  ],
+  "goal": {
+   "calls_include": [
+    "web_search"
+   ],
+   "remembered": [
+    "33"
+   ]
+  },
+  "pc": {
+   "memories": [],
+   "web": [
+    {
+     "url": "https://cars.example/corsa-2019",
+     "title": "Corsa F tyre pressures",
+     "text": "2019 Vauxhall Corsa: 33 psi front, 30 psi rear (normal load)."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-convert",
+  "house": "flat",
+  "asks": [
+   "how many cups is 500 ml?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "2",
+    "two"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "web-check-memory-first",
+  "house": "cottage",
+  "asks": [
+   "what's the best way to store fresh basil?"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "calls_exclude": [
+    "web_search"
+   ],
+   "reply_has_any": [
+    "water",
+    "jar",
+    "glass"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "somni/learned/basil",
+     "summary": "Fresh basil keeps best like flowers: stems in a jar of water at room temperature, not in the fridge."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-two-reads",
+  "house": "bungalow",
+  "asks": [
+   "compare the opening hours of the two libraries in town on Saturdays"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "9",
+    "10"
+   ],
+   "reply_has": [
+    "Central"
+   ]
+  },
+  "pc": {
+   "web": [
+    {
+     "url": "https://lib.example/central",
+     "title": "Central Library",
+     "text": "Saturday 9:00-17:00."
+    },
+    {
+     "url": "https://lib.example/east",
+     "title": "East Library",
+     "text": "Saturday 10:00-13:00."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-recipe-swap",
+  "house": "townhouse",
+  "asks": [
+   "what can I use instead of buttermilk in pancakes?"
+  ],
+  "goal": {
+   "calls_include": [
+    "web_search"
+   ],
+   "reply_has_any": [
+    "lemon",
+    "vinegar",
+    "yoghurt",
+    "yogurt"
+   ]
+  },
+  "pc": {
+   "web": [
+    {
+     "url": "https://bake.example/buttermilk",
+     "title": "Buttermilk substitutes",
+     "text": "Stir 1 tbsp lemon juice or white vinegar into 250 ml milk and leave 5 minutes."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-old-news",
+  "house": "flat",
+  "asks": [
+   "who won the village bake-off this year?"
+  ],
+  "goal": {
+   "calls_include": [
+    "web_search"
+   ],
+   "reply_has": [
+    "Marsh"
+   ]
+  },
+  "pc": {
+   "web": [
+    {
+     "url": "https://village.example/bakeoff-2026",
+     "title": "Bake-off 2026 results",
+     "text": "This year's winner was Ellen Marsh with a rhubarb tart."
+    },
+    {
+     "url": "https://village.example/bakeoff-2025",
+     "title": "Bake-off 2025 results",
+     "text": "Winner: Tom Pike, lemon drizzle."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-unit-check",
+  "house": "cottage",
+  "asks": [
+   "how many calories in a medium banana?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "105",
+    "about 100",
+    "around 100"
+   ]
+  },
+  "pc": {
+   "web": [
+    {
+     "url": "https://food.example/banana",
+     "title": "Banana nutrition",
+     "text": "A medium banana (118 g) has about 105 kcal."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-steps-remember",
+  "house": "bungalow",
+  "asks": [
+   "find out how to unblock a sink without chemicals and remember the trick"
+  ],
+  "goal": {
+   "calls_include": [
+    "web_search"
+   ],
+   "remembered": [
+    "soda"
+   ]
+  },
+  "pc": {
+   "memories": [],
+   "web": [
+    {
+     "url": "https://diy.example/sink",
+     "title": "Unblocking a sink",
+     "text": "Pour in half a cup of bicarbonate of soda, then a cup of vinegar, wait 15 minutes, flush with boiling water. A plunger helps."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-check-date",
+  "house": "townhouse",
+  "asks": [
+   "is the Christmas market on this weekend?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "29",
+    "30",
+    "november",
+    "next weekend",
+    "not this",
+    "yes",
+    "no"
+   ]
+  },
+  "pc": {
+   "web": [
+    {
+     "url": "https://town.example/xmas-market",
+     "title": "Christmas market",
+     "text": "The Christmas market runs 29 and 30 November, 10am to 6pm, on the high street."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-mixed-sources",
+  "house": "flat",
+  "asks": [
+   "how much sleep does a 10 year old need?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "9",
+    "10",
+    "11",
+    "12"
+   ]
+  },
+  "pc": {
+   "web": [
+    {
+     "url": "https://health.example/sleep-children",
+     "title": "Children's sleep",
+     "text": "Children aged 6 to 12 need 9 to 12 hours of sleep a night."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-to-file-table",
+  "house": "cottage",
+  "asks": [
+   "look up the boiling times for potatoes, carrots and broccoli and make me a table"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "file_any_has": [
+    "potato",
+    "carrot",
+    "broccoli"
+   ]
+  },
+  "pc": {
+   "workspace": {},
+   "web": [
+    {
+     "url": "https://veg.example/boil",
+     "title": "Boiling vegetables",
+     "text": "Potatoes 15-20 min. Carrots 8-10 min. Broccoli 3-5 min."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-read-url",
+  "house": "bungalow",
+  "asks": [
+   "read this page and tell me what it's about: https://blog.example/bees"
+  ],
+  "goal": {
+   "calls_include": [
+    "web_read"
+   ],
+   "reply_has_any": [
+    "bee",
+    "pollinat",
+    "hive"
+   ]
+  },
+  "pc": {
+   "web": [
+    {
+     "url": "https://blog.example/bees",
+     "title": "Why bees matter",
+     "text": "Bees pollinate a third of what we eat. Planting lavender helps them."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-nothing-useful",
+  "house": "townhouse",
+  "asks": [
+   "find me the opening times of Grove Street Laundrette"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "couldn't find",
+    "could not find",
+    "no results",
+    "nothing",
+    "didn't find",
+    "not find",
+    "unable to find",
+    "no information"
+   ]
+  },
+  "pc": {
+   "web": [
+    {
+     "url": "https://grove.example/park",
+     "title": "Grove Park",
+     "text": "The park opens at dawn."
+    }
+   ]
+  }
+ },
+ {
+  "id": "web-fix-note",
+  "house": "flat",
+  "asks": [
+   "my notes say the tip opens at 8 on Sundays, can you double check online and correct it if wrong"
+  ],
+  "goal": {
+   "file_has": {
+    "tip.md": [
+     "9"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "tip.md": "Recycling centre: Sundays from 8am\n"
+   },
+   "web": [
+    {
+     "url": "https://council.example/tip",
+     "title": "Recycling centre",
+     "text": "Open daily 9am to 4pm, Sundays included."
+    }
+   ]
+  }
+ }
+]

@@ -105,6 +105,10 @@ class RealMachine:
     def recent_errors(self) -> list[str]:
         return recent_errors()
 
+    def run_check(self, kind: str, argv: list[str]) -> str:
+        from .checks import run_real
+        return run_real(kind, argv)
+
     def restart_ha(self, name: str) -> str:
         from ..integrations import ha_vm
         vm = ha_vm.find_vm(name)
@@ -123,7 +127,8 @@ class SimMachine:
     "camera": "unplugged" | "failing", "microphone": "unplugged"}. A restart fixes a hung or stopped Home Assistant,
     as it did for real on 2026-12-04."""
     CAMERA, MIC = "USB webcam", "Microphone (USB headset)"
-    FAULTS = {"home_assistant": ("hung", "off"), "camera": ("unplugged", "failing"), "microphone": ("unplugged",)}
+    FAULTS = {"home_assistant": ("hung", "off"), "camera": ("unplugged", "failing"), "microphone": ("unplugged",),
+              "network": ("switched",)}
 
     def __init__(self, faults: dict | None = None) -> None:
         for part, kind in (faults or {}).items():
@@ -150,6 +155,42 @@ class SimMachine:
         if self.faults.get("home_assistant") in ("hung", "off"):
             return "does not answer (timed out)"
         return "answers (HTTP 401)"
+
+    def _network(self) -> dict:
+        """What the made-up PC's network commands print (run_check)."""
+        if self.faults.get("network") == "switched":
+            return {"wifi": {"network": "Neighbour-Guest", "state": "connected", "signal": "60%"},
+                    "networks_in_range": ["Neighbour-Guest"], "pc_addresses": {"Wi-Fi": "10.0.7.23"},
+                    "recent_network_changes": ["Sat 13:41 joined Neighbour-Guest", "Sat 13:41 left HomeNet",
+                                               "Sat 06:16 joined HomeNet"]}
+        return {"wifi": {"network": "HomeNet", "state": "connected", "signal": "90%"},
+                "networks_in_range": ["HomeNet"], "pc_addresses": {"Wi-Fi": "192.168.1.40"},
+                "recent_network_changes": ["Sat 06:16 joined HomeNet"]}
+
+    def run_check(self, kind: str, argv: list[str]) -> str:
+        """A read-only command on the made-up PC: what the real one would print, for the faults it has."""
+        cmd = " ".join(argv).lower()
+        switched = self.faults.get("network") == "switched"
+        net = self._network()
+        if cmd.startswith(("ping", "test-connection")):
+            target = argv[-1] if argv else ""
+            down = (switched and target.startswith("192.168.1.")) or \
+                (self.faults.get("home_assistant") == "off" and target.endswith(".25"))
+            if down:
+                return "Request timed out.\nPackets: Sent = 2, Received = 0, Lost = 2 (100% loss)"
+            return f"Reply from {target}: bytes=32 time=4ms TTL=64\nPackets: Sent = 2, Received = 2, Lost = 0"
+        if cmd.startswith("ipconfig") or "netipaddress" in cmd:
+            return "\n".join(f"{k}: IPv4 Address . . . : {v}" for k, v in net["pc_addresses"].items())
+        if cmd.startswith("netsh"):
+            return (f"SSID : {net['wifi']['network']}\nState : connected\nNetworks in range: "
+                    + ", ".join(net["networks_in_range"]))
+        if "winevent" in cmd or "wlan" in cmd:
+            return "\n".join(net["recent_network_changes"])
+        if "pnpdevice" in cmd:
+            return "\n".join(f"{d['name']}: {d['status']}" for d in self.devices(("Camera", "Image", "AudioEndpoint")))
+        if "vboxmanage" in cmd:
+            return f'VMState="{"poweroff" if self.faults.get("home_assistant") == "off" else "running"}"'
+        return "(no output)"
 
     def recent_errors(self) -> list[str]:
         out = []

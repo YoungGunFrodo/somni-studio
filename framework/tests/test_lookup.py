@@ -32,7 +32,7 @@ class Teacher(LLMTeacher):
 class KindsTest(unittest.TestCase):
     def test_lists_and_how_tos_are_looked_up_short_facts_are_not(self):
         self.assertTrue(is_lookup(mem("somni/how-to/music", MUSIC)))
-        self.assertTrue(is_lookup(mem("user/home-devices", "WiZ a6c8, WiZ c442, Nest Hub, Roku, Home group")))
+        self.assertTrue(is_lookup(mem("user/home-devices", "WiZ 1a2b, WiZ 3c4d, Nest Hub, Roku, Home group")))
         self.assertTrue(is_lookup(mem("how/dim-lights", "home_control(light.x)", type_="skill")))
         self.assertFalse(is_lookup(mem("user/friend-name", "The user's friend is named Sam.")))
         self.assertFalse(is_lookup(mem("server-orion/port", "8042")))

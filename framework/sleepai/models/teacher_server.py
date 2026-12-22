@@ -45,7 +45,9 @@ class TeacherServer:
             return
         log = open(self.log_path, "a", encoding="utf-8")
         self.proc = subprocess.Popen([str(self.binary), "-m", str(self.gguf), "--port", str(self.port),
-                                      "-ngl", "99", "--jinja", "-np", str(self.slots),
+                                      # no hidden thinking, for any thinking model (llama.cpp's own switch; the
+                                      # chat request also says enable_thinking false): see models/llm.py chat
+                                      "-ngl", "99", "--jinja", "--reasoning-budget", "0", "-np", str(self.slots),
                                       "-c", str(self.ctx * self.slots)], stdout=log, stderr=subprocess.STDOUT)
         t0 = time.time()
         while time.time() - t0 < 180:

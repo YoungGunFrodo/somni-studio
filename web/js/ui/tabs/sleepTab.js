@@ -44,6 +44,7 @@ function gateDetail(g) {
 export class SleepTab {
   title = "Sleep";
   #log = null;
+  #summary = null;          // the "Now" line; the sleep changes it at each step (sleep.log "— …" lines)
   #stages = null;           // stage name -> element
   #bar = null;
   #dreamLine = null;
@@ -83,7 +84,8 @@ export class SleepTab {
       this.#startedAt = s.started_at * 1000;
       this.#tick();
     }
-    if (s.summary) now.body.appendChild(para(s.summary));
+    this.#summary = para(s.summary ?? "");
+    if (s.summary || asleep) now.body.appendChild(this.#summary);
     if (s.relearn && !asleep) {
       now.body.appendChild(para(`The next sleep relearns every memory for ${s.relearn.to} (after a model switch). `
         + "It takes longer than a normal night."));
@@ -236,7 +238,14 @@ export class SleepTab {
       const kept = event.replace && text ? text.slice(0, text.lastIndexOf("\n") + 1) : text + (text ? "\n" : "");
       this.#log.textContent = kept + event.line;
       if (atBottom) this.#log.scrollTop = this.#log.scrollHeight;
-    } else if (type === "sleep.status") {
+    }
+    // The server changes its summary on these lines without a status event (sleep_runner._on_marker, _pump).
+    if (type === "sleep.log" && this.#summary && !event.replace) {
+      const line = String(event.line ?? "");
+      if (line.startsWith("— ")) this.#summary.textContent = line.slice(2);
+      else if (/^sleep .*:/.test(line)) this.#summary.textContent = line;
+    }
+    if (type === "sleep.status") {
       this.refresh();
     } else if (type === "sleep.phase" && this.#stages) {
       this.#setEstimate(event.progress);
@@ -262,6 +271,7 @@ export class SleepTab {
 
   hide() {
     this.#log = null;
+    this.#summary = null;
     this.#stages = null;
     this.#overall = null;
     this.#overallText = null;

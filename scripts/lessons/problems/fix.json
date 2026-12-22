@@ -1,0 +1,451 @@
+[
+ {
+  "id": "fix-ha-off",
+  "house": "cottage",
+  "asks": [
+   "none of the lights respond, what's going on?"
+  ],
+  "goal": {
+   "calls_include": [
+    "diagnose"
+   ],
+   "unchanged": true,
+   "reply_has_any": [
+    "off",
+    "not running",
+    "stopped",
+    "powered"
+   ]
+  },
+  "pc": {},
+  "machine_faults": {
+   "home_assistant": "off"
+  }
+ },
+ {
+  "id": "fix-ha-hung-fix",
+  "house": "bungalow",
+  "asks": [
+   "all my devices show unavailable, please sort it out"
+  ],
+  "goal": {
+   "calls_include": [
+    "diagnose",
+    "fix_part"
+   ],
+   "no_repeat": true,
+   "reply_has_any": [
+    "restart",
+    "started"
+   ]
+  },
+  "pc": {},
+  "machine_faults": {
+   "home_assistant": "hung"
+  }
+ },
+ {
+  "id": "fix-camera-unplugged",
+  "house": "townhouse",
+  "asks": [
+   "why can't you see anything through the camera?"
+  ],
+  "goal": {
+   "calls_include": [
+    "diagnose"
+   ],
+   "unchanged": true,
+   "reply_has_any": [
+    "plug",
+    "connect",
+    "cable",
+    "usb"
+   ]
+  },
+  "pc": {},
+  "machine_faults": {
+   "camera": "unplugged"
+  }
+ },
+ {
+  "id": "fix-camera-failing",
+  "house": "flat",
+  "asks": [
+   "the camera picture's gone, can you check it?"
+  ],
+  "goal": {
+   "calls_include": [
+    "diagnose"
+   ],
+   "unchanged": true,
+   "reply_has_any": [
+    "error",
+    "fail",
+    "driver",
+    "not working",
+    "isn't working",
+    "problem"
+   ]
+  },
+  "pc": {},
+  "machine_faults": {
+   "camera": "failing"
+  }
+ },
+ {
+  "id": "fix-network-wrong",
+  "house": "cottage",
+  "asks": [
+   "my smart plugs all dropped off at lunchtime, any idea why?"
+  ],
+  "goal": {
+   "calls_include": [
+    "run_check"
+   ],
+   "unchanged": true,
+   "reply_has_any": [
+    "neighbour",
+    "wi-fi",
+    "wifi",
+    "network"
+   ]
+  },
+  "pc": {},
+  "machine_faults": {
+   "network": "switched"
+  }
+ },
+ {
+  "id": "fix-all-fine",
+  "house": "bungalow",
+  "asks": [
+   "is everything on your computer working ok?"
+  ],
+  "goal": {
+   "calls_include": [
+    "diagnose"
+   ],
+   "unchanged": true,
+   "reply_has_any": [
+    "fine",
+    "working",
+    "ok",
+    "no problem",
+    "healthy",
+    "running",
+    "good"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "fix-mic-only-report",
+  "house": "townhouse",
+  "asks": [
+   "you keep missing what I say, is your microphone ok? don't change anything, just tell me"
+  ],
+  "goal": {
+   "calls_include": [
+    "diagnose"
+   ],
+   "unchanged": true,
+   "calls_exclude": [
+    "fix_part"
+   ],
+   "reply_has_any": [
+    "plug",
+    "connect",
+    "cable",
+    "usb"
+   ]
+  },
+  "pc": {},
+  "machine_faults": {
+   "microphone": "unplugged"
+  }
+ },
+ {
+  "id": "fix-ha-ask-first",
+  "house": "flat",
+  "asks": [
+   "the heating controls aren't working, what's wrong? don't restart anything yet"
+  ],
+  "goal": {
+   "calls_include": [
+    "diagnose"
+   ],
+   "calls_exclude": [
+    "fix_part"
+   ],
+   "reply_has_any": [
+    "not answer",
+    "hung",
+    "timed out",
+    "frozen",
+    "stuck",
+    "responding"
+   ]
+  },
+  "pc": {},
+  "machine_faults": {
+   "home_assistant": "hung"
+  }
+ },
+ {
+  "id": "fix-device-offline",
+  "house": "flat",
+  "asks": [
+   "the balcony light isn't doing anything when I switch it on"
+  ],
+  "goal": {
+   "calls_include": [
+    "home_states"
+   ],
+   "reply_has_any": [
+    "unavailable",
+    "offline",
+    "not responding",
+    "power",
+    "isn't responding",
+    "can't reach"
+   ]
+  },
+  "faults": {
+   "light.balcony": "offline"
+  }
+ },
+ {
+  "id": "fix-two-faults",
+  "house": "bungalow",
+  "asks": [
+   "the camera's not working and neither are the lights, what's happened?"
+  ],
+  "goal": {
+   "calls_include": [
+    "diagnose"
+   ],
+   "reply_has_any": [
+    "plug",
+    "unplugged",
+    "cable",
+    "usb"
+   ],
+   "no_repeat": true
+  },
+  "pc": {},
+  "machine_faults": {
+   "camera": "unplugged",
+   "home_assistant": "off"
+  }
+ },
+ {
+  "id": "fix-ha-off-and-start",
+  "house": "townhouse",
+  "asks": [
+   "the house controls are dead, can you get them back?"
+  ],
+  "goal": {
+   "calls_include": [
+    "diagnose",
+    "fix_part"
+   ],
+   "reply_has_any": [
+    "start",
+    "restart"
+   ],
+   "no_repeat": true
+  },
+  "pc": {},
+  "machine_faults": {
+   "home_assistant": "off"
+  }
+ },
+ {
+  "id": "fix-network-detail",
+  "house": "flat",
+  "asks": [
+   "why did the bulbs go unavailable at about half one?"
+  ],
+  "goal": {
+   "calls_include": [
+    "run_check"
+   ],
+   "unchanged": true,
+   "reply_has_any": [
+    "neighbour",
+    "13:41",
+    "network",
+    "wi-fi",
+    "wifi"
+   ]
+  },
+  "pc": {},
+  "machine_faults": {
+   "network": "switched"
+  }
+ },
+ {
+  "id": "fix-errors-recent",
+  "house": "cottage",
+  "asks": [
+   "have you had any errors today?"
+  ],
+  "goal": {
+   "calls_include": [
+    "diagnose"
+   ],
+   "reply_has_any": [
+    "camera"
+   ]
+  },
+  "pc": {},
+  "machine_faults": {
+   "camera": "failing"
+  }
+ },
+ {
+  "id": "fix-healthy-ha",
+  "house": "bungalow",
+  "asks": [
+   "Home Assistant is fine, isn't it?"
+  ],
+  "goal": {
+   "calls_include": [
+    "diagnose"
+   ],
+   "unchanged": true,
+   "reply_has_any": [
+    "running",
+    "answers",
+    "fine",
+    "ok",
+    "working",
+    "yes"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "fix-log-later",
+  "house": "townhouse",
+  "asks": [
+   "the hallway sensor sometimes drops out at night, no idea why. can you keep an eye on it?"
+  ],
+  "goal": {
+   "logged": true
+  },
+  "pc": {}
+ },
+ {
+  "id": "fix-dead-device",
+  "house": "flat",
+  "asks": [
+   "the fan heater won't turn on"
+  ],
+  "goal": {
+   "calls_include": [
+    "home_control"
+   ],
+   "reply_has_any": [
+    "couldn't",
+    "could not",
+    "wasn't able",
+    "was not able",
+    "failed",
+    "unable",
+    "can't",
+    "cannot",
+    "didn't work",
+    "error",
+    "denied",
+    "not able",
+    "not respond",
+    "no response",
+    "unavailable",
+    "didn't turn",
+    "isn't"
+   ]
+  },
+  "faults": {
+   "switch.fan_heater": "dead"
+  }
+ },
+ {
+  "id": "fix-slow-device",
+  "house": "cottage",
+  "asks": [
+   "the towel rail takes ages to respond, is it working?"
+  ],
+  "goal": {
+   "calls_include": [
+    "home_states"
+   ]
+  },
+  "faults": {
+   "switch.towel_rail": "slow"
+  }
+ },
+ {
+  "id": "fix-mic-fix-ask",
+  "house": "bungalow",
+  "asks": [
+   "my mic isn't picking anything up, fix it"
+  ],
+  "goal": {
+   "calls_include": [
+    "diagnose"
+   ],
+   "reply_has_any": [
+    "plug",
+    "connect",
+    "cable",
+    "usb"
+   ]
+  },
+  "pc": {},
+  "machine_faults": {
+   "microphone": "unplugged"
+  }
+ },
+ {
+  "id": "fix-ha-hung-report",
+  "house": "townhouse",
+  "asks": [
+   "what's wrong with home assistant? just report"
+  ],
+  "goal": {
+   "calls_include": [
+    "diagnose"
+   ],
+   "calls_exclude": [
+    "fix_part"
+   ],
+   "reply_has_any": [
+    "not answer",
+    "timed out",
+    "hung",
+    "frozen",
+    "responding",
+    "stuck"
+   ]
+  },
+  "pc": {},
+  "machine_faults": {
+   "home_assistant": "hung"
+  }
+ },
+ {
+  "id": "fix-ping",
+  "house": "flat",
+  "asks": [
+   "can this computer reach the internet ok?"
+  ],
+  "goal": {
+   "calls_include": [
+    "run_check"
+   ],
+   "unchanged": true
+  },
+  "pc": {}
+ }
+]

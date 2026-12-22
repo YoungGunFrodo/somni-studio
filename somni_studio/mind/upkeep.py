@@ -48,6 +48,26 @@ class Upkeep:
             self.journal.prune()
         except Exception:
             log.exception("mind housekeeping failed")
+        self._remember_own_life()
+
+    def _remember_own_life(self) -> None:
+        """2026-12-08: what it did becomes memories (doings.py), and ended conversations are read into memories
+        while awake (somni/awake_formation.py), in the background: reading several conversations takes minutes."""
+        if self.env.doings is not None:
+            try:
+                self.env.doings(self.goals)
+            except Exception:
+                log.exception("remembering its own doings failed")
+        if self.env.form_awake is not None and not getattr(self, "_forming", None):
+            import threading
+
+            def run():
+                try:
+                    self.env.form_awake()
+                finally:
+                    self._forming = None
+            self._forming = threading.Thread(target=run, name="awake-formation", daemon=True)
+            self._forming.start()
 
     def _offer_schedules(self, hits: list) -> None:
         """A request the user makes at the same time every day, predicted right twice: offer to schedule it."""

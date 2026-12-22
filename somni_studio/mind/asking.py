@@ -158,6 +158,7 @@ class Asking:
             ok, summary = self.env.run_tool(tool, args)
         except Exception as exc:
             ok, summary = False, f"{type(exc).__name__}: {exc}"
+        self._last_look = str(summary)[:3000]            # the whole result, for an own turn (mind/own_turn.py)
         prov = "world" if tool in attention.WORLD_TOOLS and ok else "tool"
         e = self.journal.add_event(Event("mind-tool" if ok else "mind-tool-failed", tool, str(summary)[:1500], prov,
                                          failure=not ok))

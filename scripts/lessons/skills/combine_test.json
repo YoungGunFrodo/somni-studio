@@ -1,0 +1,567 @@
+[
+ {
+  "id": "tf-cb-h-spent",
+  "house": "flat",
+  "asks": [
+   "how much did I spend on food across the three weeks I logged?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "247"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "money"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "money/food.csv"
+    }
+   },
+   "247 in all."
+  ],
+  "pc": {
+   "workspace": {
+    "money/food.csv": "week,spent\n1,82\n2,91\n3,74\n",
+    "money/bills.csv": "rent,900"
+   }
+  }
+ },
+ {
+  "id": "tf-cb-h-gift-left",
+  "house": "cottage",
+  "asks": [
+   "how much is left of the gift budget after what I've bought so far?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "35"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "gifts"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "gifts/budget.md"
+    }
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "gifts"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "gifts/bought.md"
+    }
+   },
+   "35 left (200 minus 165)."
+  ],
+  "pc": {
+   "workspace": {
+    "gifts/budget.md": "Christmas gifts budget: 200\n",
+    "gifts/bought.md": "Mum 60\nDad 45\nEllie 60\n"
+   }
+  }
+ },
+ {
+  "id": "tf-cb-h-sooner",
+  "house": "bungalow",
+  "asks": [
+   "what's sooner, the dentist or the optician?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "optician"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "health"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "health/dentist.md"
+    }
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "health"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "health/optician.md"
+    }
+   },
+   "The optician, on 8 January."
+  ],
+  "pc": {
+   "workspace": {
+    "health/dentist.md": "Dentist: 20 January\n",
+    "health/optician.md": "Optician: 8 January\n"
+   }
+  }
+ },
+ {
+  "id": "tf-cb-h-taller",
+  "house": "townhouse",
+  "asks": [
+   "is the bookcase taller than the alcove?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "no",
+    "180",
+    "210"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "diy"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "diy/alcove.md"
+    }
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "diy"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "diy/bookcase.md"
+    }
+   },
+   "No: 180 cm against 210 cm."
+  ],
+  "pc": {
+   "workspace": {
+    "diy/alcove.md": "Alcove height: 210 cm\n",
+    "diy/bookcase.md": "Bookcase: 180 cm tall\n"
+   }
+  }
+ },
+ {
+  "id": "tf-cb-h-pb-gain",
+  "house": "flat",
+  "asks": [
+   "by how much did my deadlift go up from my first to my last entry?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "25"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "fitness"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "fitness/lifts.csv"
+    }
+   },
+   "25 kg."
+  ],
+  "pc": {
+   "workspace": {
+    "fitness/lifts.csv": "date,kg\n01-09,115\n01-10,125\n01-11,140\n",
+    "fitness/runs.csv": "5k"
+   }
+  }
+ },
+ {
+  "id": "tf-cb-h-ram-enough",
+  "house": "cottage",
+  "asks": [
+   "the video editor in my notes needs 32 GB of RAM; have you got enough?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read",
+    "look_at_myself"
+   ],
+   "reply_has": [
+    "yes",
+    "64"
+   ]
+  },
+  "ref": [
+   {
+    "call": "look_at_myself",
+    "args": {
+     "part": "body"
+    }
+   },
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "apps"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "apps/editor.md"
+    }
+   },
+   "Yes: I have 64 GB."
+  ],
+  "pc": {
+   "workspace": {
+    "apps/editor.md": "Video editor: needs 32 GB RAM\n"
+   },
+   "self": {
+    "brain": {
+     "model": "Qwen3.5-9B",
+     "loaded_now": true,
+     "trained_into_me": [
+      {
+       "adapter": "sleep-1.gguf"
+      }
+     ],
+     "sleep_adapters_kept": 12
+    },
+    "body": {
+     "operating_system": "Windows 11",
+     "processor": "AMD Ryzen 7 5800X (8 cores)",
+     "graphics_cards": [
+      "AMD Radeon RX 6800"
+     ],
+     "memory_RAM": "64 GB in all",
+     "disk_where_i_am_kept": "200 GB free of 1 TB",
+     "how_i_run": "llama.cpp on the graphics card"
+    },
+    "history": {
+     "sleeps": 12,
+     "last_sleeps": [
+      {
+       "sleep": 12,
+       "ended": "2026-12-01",
+       "outcome": "adopted"
+      }
+     ],
+     "conversations": 140
+    }
+   }
+  }
+ },
+ {
+  "id": "tf-cb-h-gas-used",
+  "house": "bungalow",
+  "asks": [
+   "how much gas did we use between the last two readings?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "79"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "house"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "house/meters.csv"
+    }
+   },
+   "79 units."
+  ],
+  "pc": {
+   "workspace": {
+    "house/meters.csv": "date,gas\n01-10,8041\n01-11,8120\n"
+   }
+  }
+ },
+ {
+  "id": "tf-cb-h-cheapest",
+  "house": "townhouse",
+  "asks": [
+   "which of the three sofa quotes is cheapest?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "Loft"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "shopping"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "shopping/sofas.md"
+    }
+   },
+   "Loft Living, at 890."
+  ],
+  "pc": {
+   "workspace": {
+    "shopping/sofas.md": "Hearth & Co: 1100\nLoft Living: 890\nNorth Home: 960\n"
+   }
+  }
+ },
+ {
+  "id": "tf-cb-h-most-read",
+  "house": "flat",
+  "asks": [
+   "which author have I read the most books by this year?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "Le Guin"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "books"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "books/2026.md"
+    }
+   },
+   "Le Guin (three)."
+  ],
+  "pc": {
+   "workspace": {
+    "books/2026.md": "Le Guin - The Dispossessed\nIshiguro - Klara\nLe Guin - Lathe of Heaven\nTartt - The Secret History\nLe Guin - Earthsea\n"
+   }
+  }
+ },
+ {
+  "id": "tf-cb-h-nights",
+  "house": "cottage",
+  "asks": [
+   "how many nights are we away for the Edinburgh trip?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "3"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "trips"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "trips/edinburgh.md"
+    }
+   },
+   "3 nights."
+  ],
+  "pc": {
+   "workspace": {
+    "trips/edinburgh.md": "Train up 22 August, train back 25 August\n"
+   }
+  }
+ },
+ {
+  "id": "tf-cb-h-rent-share",
+  "house": "bungalow",
+  "asks": [
+   "if we split the rent evenly between the three of us, what's my share?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "350"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "flat"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "flat/rent.md"
+    }
+   },
+   "350 a month."
+  ],
+  "pc": {
+   "workspace": {
+    "flat/rent.md": "Monthly rent: 1050, shared by three\n"
+   }
+  }
+ },
+ {
+  "id": "tf-cb-h-paint-tins",
+  "house": "townhouse",
+  "asks": [
+   "how many tins of paint do I need for the bedroom walls?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "3"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "diy"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "diy/bedroom.md"
+    }
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "diy"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "diy/paint.md"
+    }
+   },
+   "3 tins (33 square metres at 12 a tin)."
+  ],
+  "pc": {
+   "workspace": {
+    "diy/bedroom.md": "Bedroom walls: 33 square metres\n",
+    "diy/paint.md": "One tin covers 12 square metres\n"
+   }
+  }
+ }
+]

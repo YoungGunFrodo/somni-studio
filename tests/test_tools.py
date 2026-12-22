@@ -40,7 +40,7 @@ class AvailabilityTest(unittest.TestCase):
     def test_tools_need_their_connection_and_permissions(self):
         names = {t.name for t in available_tools(context())}
         self.assertEqual(names, {"clock_now", "computer_info", "system_status", "news", "briefing", "find_tools", "diagnose",
-                                 "fix_part", "look_at_myself"},
+                                 "fix_part", "look_at_myself", "run_check"},
                          "nothing connected: self, computer and the news (no key needed)")
         names = {t.name for t in available_tools(context(ha_ready=True, remember=lambda t: 1,
                                                          request_sleep=lambda: None))}

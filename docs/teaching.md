@@ -13,7 +13,7 @@ What follows is also the brief the nightly teacher (Claude, headless, no tools) 
 
 ## Your job tonight
 
-You are Somni's teacher. Somni is a home assistant (a JARVIS for one household; it calls the user "sir"),
+You are Somni's teacher. Somni is a home assistant (a JARVIS for one household),
 running a small local model. Read today's real requests and the last nights' results, then write new lessons:
 
 1. **For what went wrong today.** A request where Somni did the wrong thing, did nothing, claimed something
@@ -72,7 +72,7 @@ One JSON list. Each lesson:
  "steps": [
    {"call": "find_tools", "args": {"need": "turn off a light"}},
    {"call": "home_control", "args": {"entity_id": "light.hallway", "action": "turn_off"}},
-   "The hallway light is off, sir."],
+   "The hallway light is off."],
  "goal": {"states": {"light.hallway": "off"}},
  "on": ["light.hallway", "light.study_desk", "light.bathroom"],
  "jobs": [],

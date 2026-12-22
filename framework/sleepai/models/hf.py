@@ -10,6 +10,8 @@ checkpoint has no adapter.
 """
 from __future__ import annotations
 
+import time
+
 import shutil
 import threading
 from pathlib import Path
@@ -195,6 +197,18 @@ def record_load_failure(out_dir: str, why: str) -> bool:
     return True
 
 
+def refuse_unsafe_gpu_load(base_model: str, device: str) -> None:
+    """Never this model on this GPU through PyTorch where the training backends rate PyTorch unsafe (score 0: the
+    ROCm preview on Windows with linear-attention layers took the PC down, docs: gpu-crashes). Every caller, not only
+    the trainer: on 2026-12-16 a reading-answers fallback loaded the 9B this way in a sleep that trained on Vulkan."""
+    if device in ("cpu", "", None):
+        return
+    from .backends import _experts_suit, detect
+    score, why = _experts_suit(detect(), type("C", (), {"base_model": base_model})())
+    if score <= 0:
+        raise RuntimeError(f"refusing to load {base_model} on the GPU through PyTorch: {why}")
+
+
 def load_kwargs(device: str, dtype, bits: int | None = None) -> dict:
     """from_pretrained's precision arguments for this device: `bits` (choose_load_bits) or set_load_bits."""
     if (bits or _LOAD_BITS) == 4 and device not in (None, "cpu"):
@@ -222,6 +236,7 @@ def _load_locked(base_model: str, adapter_dir: str | None, dtype=None):
     from .peft_trainer import pick_device
     gpu.acquire("student")                   # the teacher's server (if any) leaves the GPU first
     device, default_dtype = pick_device()
+    refuse_unsafe_gpu_load(base_model, device)
     dtype = dtype or _LOAD_DTYPE or default_dtype
     if cache_limit() == 1:
         # Frees the weights themselves, not just the entry; and with nothing cached it still collects, so a model
@@ -249,6 +264,53 @@ def _load_locked(base_model: str, adapter_dir: str | None, dtype=None):
     model.eval()
     _CACHE[key] = (model, tok)
     return _CACHE[key]
+
+
+_ANSWERS: dict = {"path": None, "known": {}}
+
+
+def use_answer_cache(path) -> None:
+    """Keep every answer HFStudent.answer_many gives in `path` (JSON lines) and give it again, without the model,
+    for the same question to the same model: a sleep stopped during its self-test (a game wanted the GPU) picks up
+    where it stopped instead of answering everything again (the user, 2026-12-04: every step must be pausable).
+    Answers are greedy, so a cached answer is the one the model would give. None turns it off."""
+    _ANSWERS["path"], _ANSWERS["known"] = (Path(path) if path else None), {}
+    if not path or not Path(path).exists():
+        return
+    import json
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        try:
+            k, v = json.loads(line)
+            _ANSWERS["known"][k] = v
+        except (ValueError, TypeError):
+            continue                              # a line cut off by the stop
+
+
+def _model_identity(base_model: str, adapter_dir: str | None) -> str:
+    """The base and the adapter's files as they are now (name, size, time): a retrained adapter is another model."""
+    parts = [str(base_model), str(adapter_dir)]
+    if adapter_dir and Path(adapter_dir).exists():
+        for f in sorted(Path(adapter_dir).rglob("*")):
+            if f.is_file():
+                st = f.stat()
+                parts.append(f"{f.relative_to(adapter_dir)}:{st.st_size}:{st.st_mtime_ns}")
+    return "|".join(parts)
+
+
+def _answer_key(identity: str, mode: bool, max_new: int, prompt: str) -> str:
+    import hashlib
+    return hashlib.sha256(f"{identity}\x00{mode}\x00{max_new}\x00{prompt}".encode()).hexdigest()[:32]
+
+
+def _remember_answers(pairs) -> None:
+    import json
+    path = _ANSWERS["path"]
+    if path is None or not pairs:
+        return
+    with open(path, "a", encoding="utf-8") as f:
+        for k, v in pairs:
+            _ANSWERS["known"][k] = v
+            f.write(json.dumps([k, v]) + "\n")
 
 
 class HFTeacher:
@@ -289,6 +351,7 @@ class HFStudent:
         self.base_model = base_model
         self.adapter_dir: str | None = None
         self.max_new_tokens, self.batch_size = max_new_tokens, batch_size
+        self._fit: dict = {}          # max_new_tokens -> the batch that fitted after running out of VRAM
 
     # -------------------------------------------------- checkpoints
     def load_checkpoint(self, path: str) -> None:
@@ -325,12 +388,21 @@ class HFStudent:
             read = [bool(c) and match_strength(q, c) >= self.route_threshold for q, c in zip(questions, contexts)]
         self.last_routed = sum(read)
         texts = [""] * len(prompts)
+        t_start = time.time()
         for mode in (False, True):                   # experts on, then off (reading memory)
             idx = [i for i in range(len(prompts)) if read[i] == mode]
+            keys = {}
+            if _ANSWERS["path"] is not None and idx:
+                ident = _model_identity(self.base_model, self.adapter_dir)
+                keys = {i: _answer_key(ident, mode, max_new, prompts[i]) for i in idx}
+                for i in [i for i in idx if keys[i] in _ANSWERS["known"]]:
+                    texts[i] = _ANSWERS["known"][keys[i]]
+                idx = [i for i in idx if keys[i] not in _ANSWERS["known"]]
             if ectx is not None:
                 ectx["off"] = mode
             try:
-                j, size = 0, self.batch_size
+                fit = self.__dict__.setdefault("_fit", {})
+                j, size = 0, min(self.batch_size, fit.get(max_new, self.batch_size))
                 while j < len(idx):
                     part = idx[j:j + size]
                     try:
@@ -347,16 +419,23 @@ class HFStudent:
                         enc = gen = None
                         torch.cuda.empty_cache()
                         size = max(1, size // 2)         # long prompts (memories in context) need smaller batches
-                        print(f"[resources] out of VRAM answering {len(part)} questions; batch -> {size}",
-                              flush=True)
+                        # Remembered for the rest of this process: re-learning it by running out of memory on
+                        # every call wasted a partial generation each time (9B transfer sleep, 2026-12-04).
+                        fit[max_new] = size
+                        print(f"[resources] out of VRAM answering {len(part)} questions; batch -> {size} "
+                              f"(kept for later calls)", flush=True)
                         continue
                     for i, t in zip(part, tok.batch_decode(gen[:, enc.input_ids.shape[1]:],
                                                            skip_special_tokens=True)):
                         texts[i] = t
+                    if keys:
+                        _remember_answers([(keys[i], texts[i]) for i in part])
                     j += len(part)
             finally:
                 if ectx is not None:
                     ectx["off"], ectx["route"], ectx["scores"] = False, None, None
+        print(f"[timing] answered {len(prompts)} questions (up to {max_new} tokens each) in "
+              f"{time.time() - t_start:.0f} s", flush=True)
         out = []
         for text, context in zip(texts, contexts):
             text, used = cited_memory(text.strip(), context)

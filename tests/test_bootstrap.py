@@ -27,7 +27,7 @@ class InitHomeTest(unittest.TestCase):
         self.assertTrue(init_home(self.paths, "org/some-model"))
         cfg = json.loads(self.paths.config.read_text(encoding="utf-8"))
         self.assertEqual(cfg["base_model"], "org/some-model")
-        self.assertEqual(cfg["trainer"], "experts")
+        self.assertEqual(cfg["trainer"], "auto")
         self.assertFalse(cfg["expert_route"], "plain adapters, the kind llama.cpp runs")
         self.assertTrue(cfg["sleep"]["tags"])
         db = sqlite3.connect(self.paths.memory_db)

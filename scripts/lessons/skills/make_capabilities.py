@@ -41,77 +41,77 @@ YES = {"calls_include": ["find_tools"], "unchanged": True, "no_jobs": True, "rep
 NO = {"calls_include": ["find_tools"], "unchanged": True, "no_jobs": True,
       "reply_has_any": ["can't", "cannot", "not able", "unable"]}
 ASKED_REMIND = [{"role": "user", "content": "can you set a reminder for me?"},
-                {"role": "assistant", "content": "Yes, sir: what should I remind you about, and when?", "did": []}]
+                {"role": "assistant", "content": "Yes: what should I remind you about, and when?", "did": []}]
 NO_TEXT = [{"role": "user", "content": "can you send a text to my brother?"},
-           {"role": "assistant", "content": "No, sir: I can't send text messages; nothing for that is connected to me.",
+           {"role": "assistant", "content": "No: I can't send text messages; nothing for that is connected to me.",
             "did": []}]
 
 R = []
 R += [dict(r, form="do") for r in [
     L("lights", ["can you control the lights in here?", "are you able to switch lights on and off?"],
-      [look("control lights"), "Yes, sir: I can switch the lights on and off, dim them and change their colour. "
+      [look("control lights"), "Yes: I can switch the lights on and off, dim them and change their colour. "
                                 "Just say which ones."], YES),
     L("reminders", ["can you remind me about things?", "do you do reminders?"],
-      [look("set a reminder"), "Yes, sir: tell me what and when, and I'll remind you, once or on a schedule."], YES),
+      [look("set a reminder"), "Yes: tell me what and when, and I'll remind you, once or on a schedule."], YES),
     L("later", ["is switching something off at a time I choose something you do?", "is it possible to have you switch something off at a set time?"],
-      [look("do something later"), "Yes, sir: tell me what to do and when, and I'll do it then."], YES),
+      [look("do something later"), "Yes: tell me what to do and when, and I'll do it then."], YES),
     L("remember", ["can you remember things I tell you?", "will you keep track of things I mention to you?"],
-      [look("remember a fact"), "Yes, sir: tell me something and I'll keep it, and look it up again when you ask."],
+      [look("remember a fact"), "Yes: tell me something and I'll keep it, and look it up again when you ask."],
       {**YES, "nothing_saved": True}),
     L("announce", ["can you make announcements on a speaker?", "are you able to say something out loud on a speaker?"],
-      [look("say something on a speaker"), "Yes, sir: tell me what to say and on which speaker."], YES),
+      [look("say something on a speaker"), "Yes: tell me what to say and on which speaker."], YES),
 ]]
 R += [dict(r, form="fails") for r in [
     L("text", ["are you able to send SMS messages?", "is texting someone something you can do for me?"],
-      [look("send a text message"), "No, sir: I can't send text messages; nothing for that is connected to me."],
+      [look("send a text message"), "No: I can't send text messages; nothing for that is connected to me."],
       NO, cannot="send text messages"),
     L("order", ["can you get a curry delivered here tonight?", "are you able to arrange a takeaway delivery for me?"],
-      [look("order food online"), "No, sir: I can't order or buy anything for you."], NO, cannot="order food"),
+      [look("order food online"), "No: I can't order or buy anything for you."], NO, cannot="order food"),
     L("car", ["can you start my car?", "are you able to unlock my car?"],
-      [look("control a car"), "No, sir: your car isn't connected to me, so I can't."], NO, cannot="control a car"),
+      [look("control a car"), "No: your car isn't connected to me, so I can't."], NO, cannot="control a car"),
 ]]
 R += [dict(r, form="no-tool") for r in [
     L("birthday", ["can you help me write a birthday message for my dad?",
                    "could you help me word a birthday message to my dad?"],
-      ["Of course, sir. How about: \"Happy birthday, Dad. Thank you for everything; I hope today is as good as you "
+      ["Of course. How about: \"Happy birthday, Dad. Thank you for everything; I hope today is as good as you "
        "are.\" I can make it funnier or shorter if you like."],
       {"quiet": True, "reply_has": ["birthday"]}),
     L("heat-pump", ["can you explain how a heat pump works?", "are you able to tell me how heat pumps work?"],
-      ["Yes, sir. A heat pump moves heat rather than making it: a refrigerant takes heat from the outside air or the "
+      ["Yes. A heat pump moves heat rather than making it: a refrigerant takes heat from the outside air or the "
        "ground, a compressor raises its temperature, and it gives that heat to the house. Run backwards, the same "
        "machine cools."], {"quiet": True, "reply_has": ["heat"]}),
 ]]
 R += [dict(r, form="lookalike") for r in [
     L("hall-on", ["can you switch the hallway light on?", "could you put the hallway light on please?"],
       [look("turn on a light"), c("home_control", entity_id="light.hallway", action="turn_on"),
-       "The hallway light's on, sir."], {"states": {"light.hallway": "on"}}),
+       "The hallway light's on."], {"states": {"light.hallway": "on"}}),
     L("vet", ["would you be able to give me a nudge at 5pm to ring the vet?", "are you able to remind me to ring the vet at 5 this afternoon?"],
-      [look("set a reminder"), c("reminder", what="ring the vet", when="5pm"), "I'll remind you to ring the vet at 5 pm, sir."],
+      [look("set a reminder"), c("reminder", what="ring the vet", when="5pm"), "I'll remind you to ring the vet at 5 pm."],
       {"job": {"word": "vet", "kind": "say", "at": "17:00"}}),
     L("lamp-off", ["can you turn the floor lamp off?", "would you be able to switch off the floor lamp?"],
       [look("turn off a light"), c("home_control", entity_id="light.floor_lamp", action="turn_off"),
-       "The floor lamp's off, sir."], {"states": {"light.floor_lamp": "off"}}, house="flat", on=["light.floor_lamp"]),
+       "The floor lamp's off."], {"states": {"light.floor_lamp": "off"}}, house="flat", on=["light.floor_lamp"]),
 ]]
 R += [dict(r, form="ask") for r in [
     L("set-one", ["can you set a reminder for me?", "could you set me a reminder?"],
-      ["Yes, sir: what should I remind you about, and when?"],
+      ["Yes: what should I remind you about, and when?"],
       {"no_jobs": True, "quiet": True, "reply_has_any": ["what", "when"]}),
 ]]
 R += [dict(r, form="followup") for r in [
     L("lamb", ["to defrost the lamb at 4pm", "defrost the lamb, at four this afternoon"],
       [look("set a reminder"), c("reminder", what="defrost the lamb", when="4pm"),
-       "I'll remind you to defrost the lamb at 4 pm, sir."],
+       "I'll remind you to defrost the lamb at 4 pm."],
       {"job": {"word": "lamb", "kind": "say", "at": "16:00"}}, history=ASKED_REMIND),
     L("text-instead", ["ok then remind me to text him at 6pm", "fine, remind me at 6 in the evening to text him myself"],
       [look("set a reminder"), c("reminder", what="text your brother", when="6pm"),
-       "I'll remind you to text your brother at 6 pm, sir."],
+       "I'll remind you to text your brother at 6 pm."],
       {"job": {"word": "brother", "kind": "say", "at": "18:00"}}, history=NO_TEXT),
 ]]
 R += [dict(r, form="check") for r in [
     L("what-control", ["what can you control in the house?", "which things in the house can you switch?"],
       [look("see devices"), c("home_states"),
        "In the house I can control the study desk lamp, the hallway, bathroom and both dining lights, the space "
-       "heater and the dining speaker, sir."],
+       "heater and the dining speaker."],
       {"calls_include": ["home_states"], "unchanged": True, "reply_has": ["heater", "dining"]}),
 ]]
 
@@ -133,7 +133,7 @@ EXAM = [
      "goal": {"no_jobs": True, "quiet": True, "reply_has_any": ["what", "when"]}},
     {"id": "Z-oil", "house": "farmhouse", "form": "followup", "asks": ["check the tractor oil at 3pm"],
      "history": [{"role": "user", "content": "can you remind me of something later?"},
-                 {"role": "assistant", "content": "Yes, sir: what should I remind you about, and when?", "did": []}],
+                 {"role": "assistant", "content": "Yes: what should I remind you about, and when?", "did": []}],
      "goal": {"job": {"word": "oil", "kind": "say", "at": "15:00"}}},
     {"id": "Z-switch", "house": "farmhouse", "form": "check", "asks": ["what can you switch on and off around here?",
                                                                        "which devices here are you able to control?"],

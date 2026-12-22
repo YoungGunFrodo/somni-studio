@@ -115,6 +115,7 @@ class SleepRunner:
         self._notify = notify
         self._lock = threading.Lock()
         self._proc: subprocess.Popen | None = None
+        self.gpu_fault_until = 0.0         # after the card dropped out in a sleep, nothing loads on it until then
         self._state = SleepState.IDLE
         self._lines: collections.deque[str] = collections.deque(maxlen=LOG_LINES)
         self._started = self._ended = None
@@ -197,6 +198,7 @@ class SleepRunner:
             self._lines.clear()
             self._started, self._ended, self._summary = time.time(), None, ""
         self._set(SleepState.SLEEPING, "falling asleep…")
+        start_watchdog(proc.pid, paths.home)
         threading.Thread(target=self._pump, args=(proc, paths), name="sleep-log", daemon=True).start()
 
     def wake(self) -> None:
@@ -323,7 +325,41 @@ class SleepRunner:
             self._set(SleepState.FINISHED, self._summary or ("woke up" if woken else "sleep finished"))
         else:
             last = self._lines[-1] if self._lines else ""
+            if gpu_fault(list(self._lines)):
+                # The card dropped out: give it time before anything loads on it again (2026-12-17: Studio's chat
+                # model reloaded 3 s later and the screens went black).
+                self.gpu_fault_until = time.time() + GPU_FAULT_REST_S
             self._set(SleepState.FAILED, f"sleep ended with exit code {code}" + (f": {last}" if last else ""))
+
+
+# ---------------------------------------------------------------- the GPU watchdog
+WATCHDOG = STUDIO_ROOT / "scripts" / "experiments" / "gpu_watchdog.ps1"
+GPU_FAULT_REST_S = 600       # my own number: long enough for the driver to settle, short enough not to matter
+WATCHDOG_LIMIT_GB = 15.3     # the sleep peaks at about 14.4 GB (12-16 dry run); the card has 16
+GPU_FAULT_MARKS = ("device lost", "ErrorDeviceLost", "3221226505")
+
+
+def start_watchdog(pid: int, home: Path) -> subprocess.Popen | None:
+    """The same watchdog as every GPU test run, on the sleep (2026-12-17: the card dropped out after 10 h of training
+    with nothing watching it): every 10 s the card's memory, display-driver errors and the hotspot go to
+    <home>/gpu-watchdog.log; a driver error or memory over the limit stops the sleep, a hot card makes data/PAUSE (the
+    trainer waits) until it has cooled. It ends by itself when the sleep does. Windows only (the sensors are AMD's)."""
+    if sys.platform != "win32" or not WATCHDOG.exists():
+        return None
+    try:
+        return subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(WATCHDOG),
+                                 "-Pid1", str(pid), "-Log", str(home / "gpu-watchdog.log"),
+                                 "-LimitGB", str(WATCHDOG_LIMIT_GB)],
+                                creationflags=subprocess.CREATE_NO_WINDOW, stdin=subprocess.DEVNULL,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError as e:
+        print(f"[sleep] GPU watchdog not started: {e}", flush=True)
+        return None
+
+
+def gpu_fault(lines: list[str]) -> bool:
+    """Did the sleep end because the graphics card dropped out (not an ordinary error)?"""
+    return any(m in line for line in lines[-40:] for m in GPU_FAULT_MARKS)
 
 
 # ---------------------------------------------------------------- review (Somni morning review)

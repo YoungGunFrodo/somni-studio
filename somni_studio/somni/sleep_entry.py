@@ -57,11 +57,16 @@ def main(argv: list[str] | None = None) -> int:
     if transfer.exists():
         return relearn(args.home, transfer)
     if (home / REBUILD).exists():
-        return rebuild(args.home, home / REBUILD)
+        code = rebuild(args.home, home / REBUILD)
+        if practice_night.own_skills_on():          # skills train on top of the rebuilt facts, as on any night
+            practice_night.skills_after_sleep(args.home)
+        return code
     prepare(args.home)
     result = run_night(args.home)
     print(f"sleep {result['sleep_no']}: {result['status']}, recommendation: {result.get('recommendation', '-')}",
           flush=True)
+    if practice_night.own_skills_on():
+        practice_night.skills_after_sleep(args.home)
     if result.get("report"):
         print(f"dream report: {result['report']}", flush=True)
     return 0
@@ -69,12 +74,55 @@ def main(argv: list[str] | None = None) -> int:
 
 def prepare(home: str) -> None:
     """Before the night's model loads: tonight's practice and the teacher's new lessons, each in its own process."""
-    if practice_night.practice_on():
-        practice_night.practice_tonight(home)
+    if practice_night.practice_on() or practice_night.own_skills_on():
+        # With only skills_from_practice on, the day's requests are practised for the skills adapter
+        # (skills_night.py); their examples do not join the facts night (StudioHooks adds them only with
+        # practice_nights on).
+        # The skills loop practises the day's failures (checked from the log), with its own variations and the
+        # keep-practising rounds (nightly_practice.failure_night); practice nights practise every request.
+        practice_night.practice_tonight(home, failures=practice_night.own_skills_on()
+                                        and not practice_night.practice_on())
+    elif practice_night.wishes_waiting(home):
+        # What Somni chose to try is tried even with practice nights off: it hears how it went (an experience);
+        # nothing is trained from it then (StudioHooks adds practice examples only with practice_nights on).
+        practice_night.practice_tonight(home, wishes_only=True)
     if practice_night.skills_on() and not os.environ.get("SOMNI_SKILLS_NO_TEACHING"):
         # SOMNI_SKILLS_NO_TEACHING: the pool as it is, no teaching (scripts/skills_sleep_trial.py's copy of the home
         # must not read or move the real home's teaching state)
         practice_night.skills_tonight(home)
+
+
+def llamacpp_paths(home: str) -> dict:
+    """The framework's llama.cpp training backend (models/backends.py) trains on and judges with exactly what wake
+    runs: the same GGUF file and the same llama-server. Filled into the home's config.json before each night, so they
+    cannot drift apart; only `llamacpp_trainer` (where the patched trainer was built) is set by hand. Nothing is
+    filled when the trainer is not set up (that backend is then simply not available)."""
+    path = Path(home) / "config.json"
+    try:
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    from ..engine import llama
+    from ..lab.paths import BUNDLED_TRAINER, EXE
+    from ..settings import STUDIO_ROOT, load_settings, settings_path
+    want = {}
+    if not cfg.get("llamacpp_trainer") or not Path(cfg["llamacpp_trainer"]).exists():
+        bundled = BUNDLED_TRAINER / f"llama-finetune-lora{EXE}"          # setup.ps1 puts it there
+        if not bundled.exists():
+            return {}
+        want["llamacpp_trainer"] = str(bundled)
+    repo = load_settings(settings_path()).somni.repo_path
+    want.update({"gguf_model": str(llama.base_gguf(Path(cfg["base_model"]), STUDIO_ROOT / "data" / "models" / "gguf",
+                                                   repo)),
+                 "llamacpp_server": str(llama.server_exe(repo))})
+    if not cfg.get("llamacpp_device"):           # chosen once; set it by hand to override
+        want["llamacpp_device"] = llama.pick_device(llama.list_devices(Path(want["llamacpp_server"])))
+    if any(cfg.get(k) != v for k, v in want.items()):
+        cfg.update(want)
+        tmp = path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(path)
+    return want
 
 
 def run_night(home: str, train_extra: bool = True, **sleep) -> dict:
@@ -82,6 +130,7 @@ def run_night(home: str, train_extra: bool = True, **sleep) -> dict:
     from sleepai.sleep.pipeline import run_sleep
     from sleepai.sleep.scheduler import today
     from sleepai.system import open_system
+    llamacpp_paths(home)
     system = open_system(home)
     system.hooks = StudioHooks(home, train_extra=train_extra)
     studio_settings(system, home)
@@ -117,6 +166,14 @@ def studio_settings(system, home: str | None = None) -> list[str]:
         from .resumable import make_resumable
         make_resumable(trainer)          # saved every few minutes, and out of the PC's way when RAM is short
         on.append("saves-often")
+    elif trainer is not None and hasattr(trainer, "rest_every_s"):
+        # The llama.cpp (Vulkan) trainer: the same rests as the PyTorch one, and it waits while data/PAUSE exists
+        # (the GPU watchdog makes it when the card runs hot; 2026-12-17, the card dropped out after 10 h nonstop).
+        from .resumable import make_resumable
+        from ..lab.jobs import PAUSE
+        make_resumable(trainer)
+        trainer.pause_file = PAUSE
+        on.append("rests")
     sleep_cfg = getattr(getattr(system, "config", None), "sleep", None)
     if sleep_cfg is not None and hasattr(sleep_cfg, "dream_grading"):
         # Dreams graded as the gates grade them, misses trained as full sentences, a round undone if it made answers
@@ -128,6 +185,18 @@ def studio_settings(system, home: str | None = None) -> list[str]:
         sleep_cfg.dream_keep_rounds, sleep_cfg.dream_mixed = True, True
         sleep_cfg.mixed_practice, sleep_cfg.lookup_reading = 2, 3
         on += ["fair-dreams", "sentence-dreams", "kept-dreams", "mixed-dreams", "mixed-practice", "lookup-reading"]
+    if sleep_cfg is not None and hasattr(sleep_cfg, "split_details"):
+        # One memory per detail (user's request 2026-12-07): sentence memories with several details were learned
+        # 0-50% in the proof run; one canonical fact per detail was learned 98-100% and kept ten nights.
+        sleep_cfg.split_details = True
+        on.append("split-details")
+    gates = getattr(getattr(system, "config", None), "gates", None)
+    if gates is not None and hasattr(gates, "partial_adoption"):
+        # User-approved 2026-12-07: keep a night that harmed nothing and retry only the memories it did not learn;
+        # hold calibration and skill packs to the best an adopted night reached (minus 10 points).
+        gates.partial_adoption = True
+        gates.skill_floor_tolerance = 0.10
+        on += ["partial-adoption", "skill-floor"]
     cache = getattr(system, "probe_cache", None)
     if cache is not None and hasattr(cache, "fair"):
         # Every probe one a model could pass with the memory in front of it (Studio's nights have been judged this way
@@ -144,8 +213,26 @@ def studio_settings(system, home: str | None = None) -> list[str]:
         if home:
             teacher.speaker_of = speakers_of(home)
             on.append("per-person-memory")
+    backend = (getattr(system, "training_backend", None) or ("",))[0]
+    if backend:
+        on.append(f"trainer-{backend}")      # which training backend this machine got (framework models/backends.py)
+    # The llama.cpp self-test wraps a PyTorch student; the llama.cpp backend's student already answers that way.
+    if home and backend != "llamacpp" and _llama_self_test():
+        from .llama_judge import judge_pair
+        from ..settings import load_settings, settings_path
+        settings = load_settings(settings_path())
+        system.judge_pair = lambda current, candidate: judge_pair(system, current, candidate, settings, Path(home))
+        on.append("llama-self-test")
     mark(phase="setup", state="settings", on=on)
     return on
+
+
+def _llama_self_test() -> bool:
+    try:
+        from ..settings import load_settings, settings_path
+        return bool(getattr(load_settings(settings_path()).somni, "llama_self_test", False))
+    except Exception:  # noqa: BLE001 - no Studio settings (tests): off
+        return False
 
 
 REBUILD = "REBUILD"                 # this file in the home: the next sleep retrains every memory from the base model

@@ -165,6 +165,22 @@ class SceneModel:
         text = str(reply["choices"][0]["message"].get("content") or "").strip()
         return re.split(r"(?<=[.!?])\s", text)[0][:200]
 
+    def look_at(self, png: bytes, question: str, max_tokens: int = 300) -> str:
+        """A few sentences about a picture Somni made (a screenshot of its own page), answering `question`."""
+        image = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+        body = {"messages": [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": image}},
+                                                          {"type": "text", "text": question}]}],
+                "max_tokens": max_tokens, "temperature": 0}
+        with self._lock:
+            if not self._start():
+                return ""
+            self.used_at = self.clock()
+            req = urllib.request.Request(self._url() + "/v1/chat/completions", json.dumps(body).encode("utf-8"),
+                                         {"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=120) as r:                   # noqa: S310 - local server
+                reply = json.loads(r.read().decode("utf-8"))
+        return str(reply["choices"][0]["message"].get("content") or "").strip()
+
     def stop(self) -> None:
         if self._proc is not None and self._proc.poll() is None:
             self._proc.terminate()

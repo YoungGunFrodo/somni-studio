@@ -1,0 +1,715 @@
+[
+ {
+  "id": "tf-me-h-gpu",
+  "house": "flat",
+  "asks": [
+   "which GPU is in the PC you live on?"
+  ],
+  "goal": {
+   "calls_include": [
+    "look_at_myself"
+   ],
+   "reply_has": [
+    "4070"
+   ]
+  },
+  "ref": [
+   {
+    "call": "look_at_myself",
+    "args": {
+     "part": "body"
+    }
+   },
+   "An NVIDIA RTX 4070."
+  ],
+  "pc": {
+   "self": {
+    "brain": {
+     "model": "Qwen3.5-9B",
+     "loaded_now": true,
+     "trained_into_me": [
+      {
+       "adapter": "sleep-1.gguf"
+      }
+     ],
+     "sleep_adapters_kept": 12
+    },
+    "body": {
+     "operating_system": "Windows 11",
+     "processor": "AMD Ryzen 7 5800X (8 cores)",
+     "graphics_cards": [
+      "NVIDIA GeForce RTX 4070"
+     ],
+     "memory_RAM": "32 GB in all",
+     "disk_where_i_am_kept": "200 GB free of 1 TB",
+     "how_i_run": "my model runs on the graphics card (llama.cpp); my memories are a database file on the disk; my sleep trains on the graphics card while nobody needs it"
+    },
+    "history": {
+     "sleeps": 12,
+     "last_sleeps": [
+      {
+       "sleep": 12,
+       "ended": "2026-12-01",
+       "outcome": "adopted"
+      }
+     ],
+     "conversations": 140
+    }
+   }
+  }
+ },
+ {
+  "id": "tf-me-h-ram",
+  "house": "cottage",
+  "asks": [
+   "is 16 gigs of memory what you've got, or more?"
+  ],
+  "goal": {
+   "calls_include": [
+    "look_at_myself"
+   ],
+   "reply_has": [
+    "24"
+   ]
+  },
+  "ref": [
+   {
+    "call": "look_at_myself",
+    "args": {
+     "part": "body"
+    }
+   },
+   "More: 24 GB."
+  ],
+  "pc": {
+   "self": {
+    "brain": {
+     "model": "Qwen3.5-9B",
+     "loaded_now": true,
+     "trained_into_me": [
+      {
+       "adapter": "sleep-1.gguf"
+      }
+     ],
+     "sleep_adapters_kept": 12
+    },
+    "body": {
+     "operating_system": "Windows 11",
+     "processor": "AMD Ryzen 7 5800X (8 cores)",
+     "graphics_cards": [
+      "AMD Radeon RX 6800"
+     ],
+     "memory_RAM": "24 GB in all",
+     "disk_where_i_am_kept": "200 GB free of 1 TB",
+     "how_i_run": "my model runs on the graphics card (llama.cpp); my memories are a database file on the disk; my sleep trains on the graphics card while nobody needs it"
+    },
+    "history": {
+     "sleeps": 12,
+     "last_sleeps": [
+      {
+       "sleep": 12,
+       "ended": "2026-12-01",
+       "outcome": "adopted"
+      }
+     ],
+     "conversations": 140
+    }
+   }
+  }
+ },
+ {
+  "id": "tf-me-h-disk",
+  "house": "bungalow",
+  "asks": [
+   "how much free space is left on the drive?"
+  ],
+  "goal": {
+   "calls_include": [
+    "look_at_myself"
+   ],
+   "reply_has": [
+    "88"
+   ]
+  },
+  "ref": [
+   {
+    "call": "look_at_myself",
+    "args": {
+     "part": "body"
+    }
+   },
+   "88 GB free."
+  ],
+  "pc": {
+   "self": {
+    "brain": {
+     "model": "Qwen3.5-9B",
+     "loaded_now": true,
+     "trained_into_me": [
+      {
+       "adapter": "sleep-1.gguf"
+      }
+     ],
+     "sleep_adapters_kept": 12
+    },
+    "body": {
+     "operating_system": "Windows 11",
+     "processor": "AMD Ryzen 7 5800X (8 cores)",
+     "graphics_cards": [
+      "AMD Radeon RX 6800"
+     ],
+     "memory_RAM": "32 GB in all",
+     "disk_where_i_am_kept": "88 GB free of 1 TB",
+     "how_i_run": "my model runs on the graphics card (llama.cpp); my memories are a database file on the disk; my sleep trains on the graphics card while nobody needs it"
+    },
+    "history": {
+     "sleeps": 12,
+     "last_sleeps": [
+      {
+       "sleep": 12,
+       "ended": "2026-12-01",
+       "outcome": "adopted"
+      }
+     ],
+     "conversations": 140
+    }
+   }
+  }
+ },
+ {
+  "id": "tf-me-h-os",
+  "house": "townhouse",
+  "asks": [
+   "are you on Windows?"
+  ],
+  "goal": {
+   "calls_include": [
+    "look_at_myself"
+   ],
+   "reply_has": [
+    "macOS"
+   ]
+  },
+  "ref": [
+   {
+    "call": "look_at_myself",
+    "args": {
+     "part": "body"
+    }
+   },
+   "No, macOS 15."
+  ],
+  "pc": {
+   "self": {
+    "brain": {
+     "model": "Qwen3.5-9B",
+     "loaded_now": true,
+     "trained_into_me": [
+      {
+       "adapter": "sleep-1.gguf"
+      }
+     ],
+     "sleep_adapters_kept": 12
+    },
+    "body": {
+     "operating_system": "macOS 15",
+     "processor": "AMD Ryzen 7 5800X (8 cores)",
+     "graphics_cards": [
+      "AMD Radeon RX 6800"
+     ],
+     "memory_RAM": "32 GB in all",
+     "disk_where_i_am_kept": "200 GB free of 1 TB",
+     "how_i_run": "my model runs on the graphics card (llama.cpp); my memories are a database file on the disk; my sleep trains on the graphics card while nobody needs it"
+    },
+    "history": {
+     "sleeps": 12,
+     "last_sleeps": [
+      {
+       "sleep": 12,
+       "ended": "2026-12-01",
+       "outcome": "adopted"
+      }
+     ],
+     "conversations": 140
+    }
+   }
+  }
+ },
+ {
+  "id": "tf-me-h-cpu",
+  "house": "flat",
+  "asks": [
+   "what processor does this computer have?"
+  ],
+  "goal": {
+   "calls_include": [
+    "look_at_myself"
+   ],
+   "reply_has": [
+    "5600"
+   ]
+  },
+  "ref": [
+   {
+    "call": "look_at_myself",
+    "args": {
+     "part": "body"
+    }
+   },
+   "A Ryzen 5 5600."
+  ],
+  "pc": {
+   "self": {
+    "brain": {
+     "model": "Qwen3.5-9B",
+     "loaded_now": true,
+     "trained_into_me": [
+      {
+       "adapter": "sleep-1.gguf"
+      }
+     ],
+     "sleep_adapters_kept": 12
+    },
+    "body": {
+     "operating_system": "Windows 11",
+     "processor": "AMD Ryzen 5 5600 (6 cores)",
+     "graphics_cards": [
+      "AMD Radeon RX 6800"
+     ],
+     "memory_RAM": "32 GB in all",
+     "disk_where_i_am_kept": "200 GB free of 1 TB",
+     "how_i_run": "my model runs on the graphics card (llama.cpp); my memories are a database file on the disk; my sleep trains on the graphics card while nobody needs it"
+    },
+    "history": {
+     "sleeps": 12,
+     "last_sleeps": [
+      {
+       "sleep": 12,
+       "ended": "2026-12-01",
+       "outcome": "adopted"
+      }
+     ],
+     "conversations": 140
+    }
+   }
+  }
+ },
+ {
+  "id": "tf-me-h-model",
+  "house": "cottage",
+  "asks": [
+   "which language model is underneath you?"
+  ],
+  "goal": {
+   "calls_include": [
+    "look_at_myself"
+   ],
+   "reply_has": [
+    "Gemma"
+   ]
+  },
+  "ref": [
+   {
+    "call": "look_at_myself",
+    "args": {
+     "part": "brain"
+    }
+   },
+   "Gemma-3-12B."
+  ],
+  "pc": {
+   "self": {
+    "brain": {
+     "model": "Gemma-3-12B",
+     "loaded_now": true,
+     "trained_into_me": [
+      {
+       "adapter": "sleep-1.gguf"
+      }
+     ],
+     "sleep_adapters_kept": 12
+    },
+    "body": {
+     "operating_system": "Windows 11",
+     "processor": "AMD Ryzen 7 5800X (8 cores)",
+     "graphics_cards": [
+      "AMD Radeon RX 6800"
+     ],
+     "memory_RAM": "32 GB in all",
+     "disk_where_i_am_kept": "200 GB free of 1 TB",
+     "how_i_run": "my model runs on the graphics card (llama.cpp); my memories are a database file on the disk; my sleep trains on the graphics card while nobody needs it"
+    },
+    "history": {
+     "sleeps": 12,
+     "last_sleeps": [
+      {
+       "sleep": 12,
+       "ended": "2026-12-01",
+       "outcome": "adopted"
+      }
+     ],
+     "conversations": 140
+    }
+   }
+  }
+ },
+ {
+  "id": "tf-me-h-sleeps",
+  "house": "bungalow",
+  "asks": [
+   "how many sleeps have you had now?"
+  ],
+  "goal": {
+   "calls_include": [
+    "look_at_myself"
+   ],
+   "reply_has": [
+    "57"
+   ]
+  },
+  "ref": [
+   {
+    "call": "look_at_myself",
+    "args": {
+     "part": "history"
+    }
+   },
+   "57."
+  ],
+  "pc": {
+   "self": {
+    "brain": {
+     "model": "Qwen3.5-9B",
+     "loaded_now": true,
+     "trained_into_me": [
+      {
+       "adapter": "sleep-1.gguf"
+      }
+     ],
+     "sleep_adapters_kept": 12
+    },
+    "body": {
+     "operating_system": "Windows 11",
+     "processor": "AMD Ryzen 7 5800X (8 cores)",
+     "graphics_cards": [
+      "AMD Radeon RX 6800"
+     ],
+     "memory_RAM": "32 GB in all",
+     "disk_where_i_am_kept": "200 GB free of 1 TB",
+     "how_i_run": "my model runs on the graphics card (llama.cpp); my memories are a database file on the disk; my sleep trains on the graphics card while nobody needs it"
+    },
+    "history": {
+     "sleeps": 57,
+     "last_sleeps": [
+      {
+       "sleep": 57,
+       "ended": "2026-12-12",
+       "outcome": "adopted"
+      }
+     ],
+     "conversations": 140
+    }
+   }
+  }
+ },
+ {
+  "id": "tf-me-h-last",
+  "house": "townhouse",
+  "asks": [
+   "what date was your most recent sleep?"
+  ],
+  "goal": {
+   "calls_include": [
+    "look_at_myself"
+   ],
+   "reply_has": [
+    "28"
+   ],
+   "reply_has_any": [
+    "Nov",
+    "11-28"
+   ]
+  },
+  "ref": [
+   {
+    "call": "look_at_myself",
+    "args": {
+     "part": "history"
+    }
+   },
+   "28 Nov (2026-11-28)."
+  ],
+  "pc": {
+   "self": {
+    "brain": {
+     "model": "Qwen3.5-9B",
+     "loaded_now": true,
+     "trained_into_me": [
+      {
+       "adapter": "sleep-1.gguf"
+      }
+     ],
+     "sleep_adapters_kept": 12
+    },
+    "body": {
+     "operating_system": "Windows 11",
+     "processor": "AMD Ryzen 7 5800X (8 cores)",
+     "graphics_cards": [
+      "AMD Radeon RX 6800"
+     ],
+     "memory_RAM": "32 GB in all",
+     "disk_where_i_am_kept": "200 GB free of 1 TB",
+     "how_i_run": "my model runs on the graphics card (llama.cpp); my memories are a database file on the disk; my sleep trains on the graphics card while nobody needs it"
+    },
+    "history": {
+     "sleeps": 12,
+     "last_sleeps": [
+      {
+       "sleep": 12,
+       "ended": "2026-11-28",
+       "outcome": "adopted"
+      }
+     ],
+     "conversations": 140
+    }
+   }
+  }
+ },
+ {
+  "id": "tf-me-h-chats",
+  "house": "flat",
+  "asks": [
+   "roughly how many times have I talked to you?"
+  ],
+  "goal": {
+   "calls_include": [
+    "look_at_myself"
+   ],
+   "reply_has": [
+    "52"
+   ]
+  },
+  "ref": [
+   {
+    "call": "look_at_myself",
+    "args": {
+     "part": "history"
+    }
+   },
+   "52 conversations."
+  ],
+  "pc": {
+   "self": {
+    "brain": {
+     "model": "Qwen3.5-9B",
+     "loaded_now": true,
+     "trained_into_me": [
+      {
+       "adapter": "sleep-1.gguf"
+      }
+     ],
+     "sleep_adapters_kept": 12
+    },
+    "body": {
+     "operating_system": "Windows 11",
+     "processor": "AMD Ryzen 7 5800X (8 cores)",
+     "graphics_cards": [
+      "AMD Radeon RX 6800"
+     ],
+     "memory_RAM": "32 GB in all",
+     "disk_where_i_am_kept": "200 GB free of 1 TB",
+     "how_i_run": "my model runs on the graphics card (llama.cpp); my memories are a database file on the disk; my sleep trains on the graphics card while nobody needs it"
+    },
+    "history": {
+     "sleeps": 12,
+     "last_sleeps": [
+      {
+       "sleep": 12,
+       "ended": "2026-12-01",
+       "outcome": "adopted"
+      }
+     ],
+     "conversations": 52
+    }
+   }
+  }
+ },
+ {
+  "id": "tf-me-h-adapters",
+  "house": "cottage",
+  "asks": [
+   "how many of your sleep adapters are still kept?"
+  ],
+  "goal": {
+   "calls_include": [
+    "look_at_myself"
+   ],
+   "reply_has": [
+    "20"
+   ]
+  },
+  "ref": [
+   {
+    "call": "look_at_myself",
+    "args": {
+     "part": "brain"
+    }
+   },
+   "20."
+  ],
+  "pc": {
+   "self": {
+    "brain": {
+     "model": "Qwen3.5-9B",
+     "loaded_now": true,
+     "trained_into_me": [
+      {
+       "adapter": "sleep-1.gguf"
+      }
+     ],
+     "sleep_adapters_kept": 20
+    },
+    "body": {
+     "operating_system": "Windows 11",
+     "processor": "AMD Ryzen 7 5800X (8 cores)",
+     "graphics_cards": [
+      "AMD Radeon RX 6800"
+     ],
+     "memory_RAM": "32 GB in all",
+     "disk_where_i_am_kept": "200 GB free of 1 TB",
+     "how_i_run": "my model runs on the graphics card (llama.cpp); my memories are a database file on the disk; my sleep trains on the graphics card while nobody needs it"
+    },
+    "history": {
+     "sleeps": 12,
+     "last_sleeps": [
+      {
+       "sleep": 12,
+       "ended": "2026-12-01",
+       "outcome": "adopted"
+      }
+     ],
+     "conversations": 140
+    }
+   }
+  }
+ },
+ {
+  "id": "tf-me-h-two-gpus",
+  "house": "bungalow",
+  "asks": [
+   "does this machine have more than one graphics card?"
+  ],
+  "goal": {
+   "calls_include": [
+    "look_at_myself"
+   ],
+   "reply_has": [
+    "3060"
+   ]
+  },
+  "ref": [
+   {
+    "call": "look_at_myself",
+    "args": {
+     "part": "body"
+    }
+   },
+   "Yes: an RX 6800 and an RTX 3060."
+  ],
+  "pc": {
+   "self": {
+    "brain": {
+     "model": "Qwen3.5-9B",
+     "loaded_now": true,
+     "trained_into_me": [
+      {
+       "adapter": "sleep-1.gguf"
+      }
+     ],
+     "sleep_adapters_kept": 12
+    },
+    "body": {
+     "operating_system": "Windows 11",
+     "processor": "AMD Ryzen 7 5800X (8 cores)",
+     "graphics_cards": [
+      "AMD Radeon RX 6800",
+      "NVIDIA GeForce RTX 3060"
+     ],
+     "memory_RAM": "32 GB in all",
+     "disk_where_i_am_kept": "200 GB free of 1 TB",
+     "how_i_run": "my model runs on the graphics card (llama.cpp); my memories are a database file on the disk; my sleep trains on the graphics card while nobody needs it"
+    },
+    "history": {
+     "sleeps": 12,
+     "last_sleeps": [
+      {
+       "sleep": 12,
+       "ended": "2026-12-01",
+       "outcome": "adopted"
+      }
+     ],
+     "conversations": 140
+    }
+   }
+  }
+ },
+ {
+  "id": "tf-me-h-sleep-ok",
+  "house": "townhouse",
+  "asks": [
+   "was your last sleep kept or undone?"
+  ],
+  "goal": {
+   "calls_include": [
+    "look_at_myself"
+   ],
+   "reply_has": [
+    "rolled back"
+   ]
+  },
+  "ref": [
+   {
+    "call": "look_at_myself",
+    "args": {
+     "part": "history"
+    }
+   },
+   "It was rolled back."
+  ],
+  "pc": {
+   "self": {
+    "brain": {
+     "model": "Qwen3.5-9B",
+     "loaded_now": true,
+     "trained_into_me": [
+      {
+       "adapter": "sleep-1.gguf"
+      }
+     ],
+     "sleep_adapters_kept": 12
+    },
+    "body": {
+     "operating_system": "Windows 11",
+     "processor": "AMD Ryzen 7 5800X (8 cores)",
+     "graphics_cards": [
+      "AMD Radeon RX 6800"
+     ],
+     "memory_RAM": "32 GB in all",
+     "disk_where_i_am_kept": "200 GB free of 1 TB",
+     "how_i_run": "my model runs on the graphics card (llama.cpp); my memories are a database file on the disk; my sleep trains on the graphics card while nobody needs it"
+    },
+    "history": {
+     "sleeps": 12,
+     "last_sleeps": [
+      {
+       "sleep": 12,
+       "ended": "2026-12-01",
+       "outcome": "rolled back"
+      }
+     ],
+     "conversations": 140
+    }
+   }
+  }
+ }
+]

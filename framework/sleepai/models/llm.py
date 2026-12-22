@@ -42,7 +42,13 @@ def chat(url: str, messages: list[dict], temperature: float = 0.2, max_tokens: i
          timeout: int = 600, model: str = "") -> str:
     """One chat completion. `model` is required by LM Studio (its model identifier, e.g. from
     `lms ls`); llama-server ignores it."""
-    payload = {"messages": messages, "temperature": temperature, "max_tokens": max_tokens}
+    # No hidden thinking (2026-12-17): the teacher's jobs are short, structured replies (questions, JSON, a one-line
+    # answer with the memory in front of it). A thinking model (Qwen3.5-9B, the self-teacher since 12-12) spent ~885
+    # tokens a reply thinking: the checks took 2+ h, and a 192-token answer check got an empty answer, so most probes
+    # were thrown out as unpassable. Qwen's own advice is non-thinking for simple tasks; the student's answers are
+    # graded without thinking too (an empty think block). Servers that do not know the setting ignore it.
+    payload = {"messages": messages, "temperature": temperature, "max_tokens": max_tokens,
+               "chat_template_kwargs": {"enable_thinking": False}}
     if model:
         payload["model"] = model
     body = json.dumps(payload).encode()
@@ -64,6 +70,32 @@ def _json_block(text: str):
             except json.JSONDecodeError:
                 continue
     return None
+
+
+
+# Who is speaking (2026-12-19): memories are the assistant's own notes ("The user wants me to build a game"), and
+# without this the teacher sometimes wrote the question in the assistant's voice ("What exactly do you want me to
+# build?"), which the trained model then failed: 2 of the 9 memories in sleep 12's facts test. The same prompt
+# writes training and dream questions, so it shapes what is learned too, not only the checks. Sentence memories
+# (answer = the whole sentence) also got questions that recited it; the leak filter rightly dropped them and the key
+# template was trained instead (24 of sleep 12's 222 rows, e.g. "What is the wants me to build of user?"). Rules
+# alone did not fix either with the 9B; one good/bad example (few-shot) is the standard remedy.
+SPEAKERS = ("The fact is what the assistant knows; 'I'/'me' in it is the assistant, 'the user' is the person it "
+            "helps. Each question is said BY THE USER TO THE ASSISTANT, and asks for the fact without saying it. "
+            "Example. Fact: 'The user wants me to water the plants on Sunday.' Good: 'What did I ask you to do on "
+            "Sunday?', 'When do my plants need watering?'. Bad: 'Do you want me to water the plants?' (the "
+            "assistant speaking), 'Should you water the plants on Sunday?' (says the answer).")
+
+# Generate, then check (2026-12-19): even with SPEAKERS the 9B wrote some questions in the assistant's voice ("What is
+# the name you prefer me to call you by?" -> "sir", which would teach Somni that its own name is sir). Judging is
+# easier for a small model than writing: on 19 hand-labelled questions it caught 5 of the 7 wrong-voice ones (all 3
+# of the "sir" ones) and dropped 6 of 12 good ones, a cheap loss since several are written per memory.
+FITS_PROMPT = """A user is chatting with their AI assistant. The assistant knows this fact: {fact!r}
+('I'/'me' in the fact is the assistant; 'the user' is the person chatting.)
+For each message below, the USER sends it to the assistant ('you' = the assistant, 'I'/'my' = the user).
+Is the fact the correct answer to it? Answer "yes" or "no" for each, in order, as a JSON list.
+Messages:
+{qs}"""
 
 
 class LLMStudent:
@@ -292,7 +324,9 @@ SELF_SUBJECTS = {"somni", "user", "the-user", "assistant", "lesson", "how"}
 def about_subject(question: str, memory) -> bool:
     """The question must name the memory's subject (its distinctive words), or it may be about
     something the teacher made up ("the orchard depicted in the traditional painting...")."""
-    if memory.key.split("/")[0] in SELF_SUBJECTS:
+    # "the-assistant"/"the-user" (the split step's subjects, 2026-12-17) are the same self-subjects (2026-12-19: every
+    # question about "the-assistant/ability" was dropped as off-subject, so the key template was trained).
+    if memory.key.split("/")[0].removeprefix("the-") in SELF_SUBJECTS:
         # A memory about the assistant itself or about the user: a plain question says "you" or "I",
         # never "Somni" or "the user" (2026-11-22: every natural question about somni/how-to/routine was
         # dropped, so its training and its probes were the key template "What is the routine of somni how to?").
@@ -304,12 +338,26 @@ def about_subject(question: str, memory) -> bool:
     return not words or any(w in q for w in words)
 
 
+SPLIT_PROMPT = """A user told an assistant this, in one sentence: "{text}"
+
+List every separate detail in it, one per line of a JSON list. For each detail give:
+  "subject": what the detail is about, WITHOUT that thing's own name (say "the user's dog", not "the user's dog Rex")
+  "attribute": a short label for the detail (name, age, home town, job, fear, hiding place, ...)
+  "value": the detail itself, copied word for word from the sentence
+A name is its own detail (attribute "name"). Example for "The user's sister Ana lives in Dover and works as a nurse.":
+[{{"subject": "the user's sister", "attribute": "name", "value": "Ana"}},
+ {{"subject": "the user's sister", "attribute": "home town", "value": "Dover"}},
+ {{"subject": "the user's sister", "attribute": "job", "value": "nurse"}}]
+Return only the JSON list."""
+
+
 PAIRS_PROMPT = """Fact: {summary}
 The exact answer value is: {value}
 Write {n} DIFFERENT question-answer pairs that teach this fact deeply. Mix: plain paraphrases,
 questions asked from the other direction, questions that USE the fact in a short reasoning step,
 and casual phrasings a user might type. Every answer is one short sentence that contains the exact
-value {value!r}. Return a JSON list of objects {{"q": "...", "a": "..."}}."""
+value {value!r}. """ + SPEAKERS.replace("{", "{{").replace("}", "}}") + """ Each answer is the assistant's reply to
+the user. Return a JSON list of objects {{"q": "...", "a": "..."}}."""
 
 
 TAGS_PROMPT = """These facts come from one source{title}:
@@ -409,6 +457,17 @@ class LLMTeacher:
         with ThreadPoolExecutor(workers) as pool:
             return list(pool.map(one, zip(questions, contexts)))
 
+    def split_details(self, memory) -> list[tuple[str, str, str]]:
+        """(subject, attribute, value) for each detail of a sentence memory (sleep/splitting.py checks them)."""
+        items = _json_block(self._chat([{"role": "user", "content": SPLIT_PROMPT.format(text=memory.value)}],
+                                       temperature=0.0, max_tokens=800))
+        out = []
+        for it in items if isinstance(items, list) else []:
+            if isinstance(it, dict) and all(isinstance(it.get(k), str) and it.get(k).strip()
+                                            for k in ("subject", "attribute", "value")):
+                out.append((it["subject"].strip(), it["attribute"].strip(), it["value"].strip()))
+        return out
+
     def training_pairs(self, memory, n: int) -> list[tuple[str, str]]:
         """Rich training data (the "implications" idea of SEAL / Google's dreams): varied
         questions with answers that contain the value. Pairs whose answer lacks the value are
@@ -421,6 +480,7 @@ class LLMTeacher:
         for it in items if isinstance(items, list) else []:
             if isinstance(it, dict) and it.get("q") and memory.value.lower() in str(it.get("a", "")).lower():
                 out.append((str(it["q"]), str(it["a"])))
+        out = [qa for qa, ok in zip(out, self._fits(memory, [q for q, _ in out])) if ok]
         return out[:n]
 
     def source_tags(self, memories, vocab: list, title: str = "") -> tuple[str, str]:
@@ -550,15 +610,32 @@ class LLMTeacher:
 
     def _questions(self, memory, n: int, style: str, tries: int = 2) -> list[str]:
         prompt = (f"Write {n} different questions whose answer is exactly: {memory.value!r}, "
-                  f"based on this fact: {memory.summary!r}. Style: {style}. Return a JSON list of strings.")
+                  f"based on this fact: {memory.summary!r}. {SPEAKERS} Style: {style}. "
+                  "Return a JSON list of strings.")
         for _ in range(tries):                   # small teachers often break the JSON: retry once
             items = _json_block(self._chat([{"role": "user", "content": prompt}], temperature=0.9))
             qs = [str(q) for q in items if isinstance(q, str) and q.strip()] if isinstance(items, list) else []
             # drop questions that give the answer away or are about something made up
             qs = [q for q in qs if self._fair(q, memory)]
+            qs = [q for q, ok in zip(qs, self._fits(memory, qs)) if ok]
             if qs:
                 return qs[:n]
         return [self.plain_question(memory)]
+
+    def _fits(self, memory, questions: list[str]) -> list[bool]:
+        """Whether the memory answers each question asked by the user (FITS_PROMPT). If the check itself fails,
+        every question is kept, as before it existed."""
+        if not questions:
+            return []
+        qs = "\n".join(f"{i + 1}. {q}" for i, q in enumerate(questions))
+        try:
+            got = _json_block(self._chat([{"role": "user", "content": FITS_PROMPT.format(fact=memory.summary, qs=qs)}],
+                                         temperature=0.0, max_tokens=200))
+        except Exception:  # noqa: BLE001
+            got = None
+        if not isinstance(got, list) or len(got) != len(questions):
+            return [True] * len(questions)
+        return [not str(g).strip().lower().startswith("no") for g in got]
 
     def _fair(self, q: str, memory) -> bool:
         return not leaks_answer(q, memory.value, memory.key) and about_subject(q, memory)
@@ -566,14 +643,16 @@ class LLMTeacher:
     def plain_question(self, memory) -> str:
         """One question in everyday English when the teacher's batch was all filtered out; the
         key template ("What is the room lights of somni how to?") only as the last resort."""
-        prompt = (f"Fact: {memory.summary!r}\nWrite ONE short question, in plain everyday English, that "
-                  "a person would ask to get this fact. Do not put the answer in the question. "
+        prompt = (f"Fact: {memory.summary!r}\n{SPEAKERS}\nWrite ONE short question, in plain everyday English, that "
+                  "the user would ask to get this fact. Do not put the answer in the question. "
                   "Return a JSON list with one string.")
         for _ in range(2):
             items = _json_block(self._chat([{"role": "user", "content": prompt}], temperature=0.7))
-            for q in items if isinstance(items, list) else []:
-                if isinstance(q, str) and q.strip() and self._fair(q.strip(), memory):
-                    return q.strip()
+            qs = [q.strip() for q in (items if isinstance(items, list) else [])
+                  if isinstance(q, str) and q.strip() and self._fair(q.strip(), memory)]
+            for q, ok in zip(qs, self._fits(memory, qs)):
+                if ok:
+                    return q
         return fallback_question(memory)
 
     def training_questions(self, memory, n: int) -> list[str]:
@@ -605,10 +684,35 @@ class LLMTeacher:
                                        "condensed", ",".join(m.id for m in ms[:12])))
         return out
 
+    ABSTAIN_KINDS = ["vault", "server", "orchard", "ship", "project", "cafe", "band", "boat", "bridge", "garden",
+                     "repo", "printer", "station", "workshop", "club", "cabin", "dog", "car", "shop", "studio"]
+    ABSTAIN_ATTRS = ["name", "owner", "access code", "colour", "location", "year founded", "version", "port",
+                     "door code", "home town", "nickname", "street"]
+    ABSTAIN_SYLLABLES = ["kel", "zor", "vex", "mira", "quon", "drash", "plum", "tel", "varn", "osk", "brin", "yel"]
+
     def abstain_questions(self, memories, n: int) -> list[str]:
-        """Questions about invented things (calibration training: answer "I'm not sure")."""
-        examples = "; ".join(m.summary for m in list(memories)[:5])
-        prompt = (f"Here are examples of facts a user has told an assistant: {examples}. Invent {n} "
-                  "questions in the same style about people, projects, or things that do NOT exist "
-                  "(use made-up names that include a number). Return a JSON list of strings.")
-        return (_json_block(self._chat([{"role": "user", "content": prompt}], temperature=1.0)) or [])[:n]
+        """Questions about invented things (calibration training: answer "I'm not sure"), built in code, not by the
+        teacher. The proof run (2026-12-07) found both ways the teacher failed: one reply holding a night's 30-120
+        questions ran past its token limit and the cut-off list gave none (rebuilds: calibration 0%), and a 1.7B
+        teacher wrote questions about the user's real kind of facts ("Where does the user's sister work?"), which
+        trains doubt about real memories. Here every subject carries an invented name with a number, so it can be
+        no real memory and no calibration probe; the details asked are the kinds the user's memories hold."""
+        import random
+
+        from ..phrasings import TRAIN_STYLES, parse
+        memories = list(memories)
+        rng = random.Random(1009 * n + len(memories))
+        attrs = sorted({p[0] for m in memories if (p := parse(m))}) or self.ABSTAIN_ATTRS
+        out, seen = [], set()
+        while len(out) < n and len(seen) < 50 * n + 50:
+            name = (rng.choice(self.ABSTAIN_SYLLABLES) + rng.choice(self.ABSTAIN_SYLLABLES)).capitalize()
+            owner = rng.choice(["", "the user's ", "the "])
+            subject = f"{owner}{rng.choice(self.ABSTAIN_KINDS)} {name}-{rng.randint(10, 99)}".strip()
+            attr = rng.choice(attrs if rng.random() < 0.7 else self.ABSTAIN_ATTRS)
+            q = rng.choice(TRAIN_STYLES).format(a=attr, s=subject)
+            q = q[0].upper() + q[1:]
+            if q in seen:
+                continue
+            seen.add(q)
+            out.append(q)
+        return out

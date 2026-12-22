@@ -151,6 +151,14 @@ class EngineWorker:
             finally:
                 self._set(EngineState.ERROR, f"{type(exc).__name__}: {exc}")
             raise
+        # Checked again once loaded: a sleep (or a game) that took the card while the model was loading would
+        # otherwise find it there (2026-12-16: a load already under way when Sleep was clicked finished 10 s
+        # into the sleep and held 9 GB of the card; the trainer then ran out of memory and the sleep failed).
+        taken = self.gpu_taken()
+        if taken:
+            provider.close()
+            self._set(EngineState.UNLOADED, f"let go of the card: {taken}")
+            raise GraphicsCardTaken(f"unloaded the model again: {taken}")
         with self._lock:
             self._provider = provider
         self._set(EngineState.READY, f"loaded in {time.monotonic() - started:.1f}s")
@@ -215,7 +223,13 @@ class EngineWorker:
             with self._lock:
                 self._pending -= 1
 
-    def _run_think(self, messages: list[dict], max_new: int, should_stop) -> str | None:
+    def _run_step(self, messages: list[dict], tools: list[dict], max_new: int, should_stop):
+        """One step of the mind's own turn (mind/own_turn.py): the model's reply with native tool calls, the same
+        form as an answer to the user. One step at a time, so a question waits at most one step. None if a
+        question arrived first, the model is away, or the card is taken."""
+        return self._run_think(messages, max_new, should_stop, tools=tools)
+
+    def _run_think(self, messages: list[dict], max_new: int, should_stop, tools: list[dict] | None = None):
         """One of the mind's thoughts (mind/loop.py): plain text from the loaded model, never an episode,
         no recall, no tools, nothing streamed (mind review A2). None if a question arrived first."""
         stop = lambda: self.busy or bool(should_stop and should_stop())  # noqa: E731
@@ -240,7 +254,12 @@ class EngineWorker:
         except Exception:
             log.exception("could not watch the model while it thinks")
         try:
-            text = backend.complete(messages, max_new, should_stop=stop)
+            if tools is not None:
+                if hasattr(backend, "max_new_tokens"):
+                    backend.max_new_tokens = max(backend.max_new_tokens, max_new)
+                text = backend.step(messages, tools, first=False)
+            else:
+                text = backend.complete(messages, max_new, should_stop=stop)
         finally:
             try:
                 provider._after_answer()
@@ -251,6 +270,10 @@ class EngineWorker:
         return None if stop() else text
 
     # ------------------------------------------------------------ public API (any thread)
+    def step(self, messages: list[dict], tools: list[dict], max_new: int, should_stop=None) -> Future:
+        """One tool-calling step of the mind's own turn, behind any question already waiting."""
+        return self._pool.submit(self._run_step, messages, tools, max_new, should_stop)
+
     def think(self, messages: list[dict], max_new: int, should_stop=None) -> Future:
         """Run a thought on the engine thread, behind any question already waiting. It ends early (None)
         when a question arrives, so the user never waits long for the mind."""

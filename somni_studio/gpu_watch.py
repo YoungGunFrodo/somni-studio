@@ -23,6 +23,12 @@ log = logging.getLogger(__name__)
 
 ENGINE_COUNTER = r"\GPU Engine(*)\Utilization Percentage"
 INSTANCE = re.compile(r"pid_(\d+)_.*engtype_(\w+)", re.I)
+# Card memory each program holds. A game in its lobby or menu barely uses the engines (Fortnite 2026-12-20: 7%, under
+# busy_percent) but holds gigabytes of card memory; a sleep that kept training next to it lost the card ("device
+# lost"). Measured on this PC: browsers and Discord hold under 0.2 GB, the desktop compositor ~2 GB (always ignored).
+MEMORY_COUNTER = r"\GPU Process Memory(*)\Dedicated Usage"
+MEMORY_INSTANCE = re.compile(r"pid_(\d+)_", re.I)
+LISTED_GB = 0.2                                     # below this a program is not listed at all
 WORK_ENGINES = ("3d", "compute", "graphics")      # where games and renderers show up
 PDH_FMT_DOUBLE = 0x00000200
 PDH_MORE_DATA = 0x800007D2
@@ -42,6 +48,12 @@ class GpuUser:
     pid: int
     name: str
     percent: float                   # 3D engine utilization, 0-100
+    memory_gb: float = 0.0           # dedicated card memory it holds
+
+
+def needs_gpu(user: "GpuUser", busy_percent: float, busy_memory_gb: float) -> bool:
+    """Another program needs the card: busy on it, or holding a lot of its memory (busy_memory_gb 0 = off)."""
+    return user.percent >= busy_percent or (busy_memory_gb > 0 and user.memory_gb >= busy_memory_gb)
 
 
 @dataclass
@@ -49,6 +61,7 @@ class _Pdh:
     dll: object = None
     query: ctypes.c_void_p = field(default_factory=ctypes.c_void_p)
     counter: ctypes.c_void_p = field(default_factory=ctypes.c_void_p)
+    memory: ctypes.c_void_p | None = None
 
 
 class GpuMonitor:
@@ -66,6 +79,9 @@ class GpuMonitor:
             if pdh.dll.PdhAddEnglishCounterW(pdh.query, ENGINE_COUNTER, None, ctypes.byref(pdh.counter)) \
                     != ERROR_SUCCESS:
                 return
+            memory = ctypes.c_void_p()
+            if pdh.dll.PdhAddEnglishCounterW(pdh.query, MEMORY_COUNTER, None, ctypes.byref(memory)) == ERROR_SUCCESS:
+                pdh.memory = memory               # optional: older Windows has no per-process memory counter
             pdh.dll.PdhCollectQueryData(pdh.query)   # rate counters need two collections
             self._pdh = pdh
         except OSError as exc:
@@ -84,13 +100,8 @@ class GpuMonitor:
                 self._names[pid] = f"pid {pid}"
         return self._names[pid]
 
-    def sample(self) -> list[GpuUser]:
-        """Processes using the 3D engine since the last sample, busiest first."""
-        if self._pdh is None:
-            return []
-        dll, counter = self._pdh.dll, self._pdh.counter
-        if dll.PdhCollectQueryData(self._pdh.query) != ERROR_SUCCESS:
-            return []
+    def _array(self, counter) -> list[tuple[str, float]]:
+        dll = self._pdh.dll
         size, count = ctypes.c_uint32(0), ctypes.c_uint32(0)
         status = dll.PdhGetFormattedCounterArrayW(counter, PDH_FMT_DOUBLE, ctypes.byref(size), ctypes.byref(count),
                                                   None)
@@ -101,19 +112,36 @@ class GpuMonitor:
                                             buffer) != ERROR_SUCCESS:
             return []
         items = ctypes.cast(buffer, ctypes.POINTER(_Item))
+        return [(items[i].szName or "", items[i].FmtValue.doubleValue) for i in range(count.value)
+                if items[i].FmtValue.CStatus in (0, 1)]
+
+    def sample(self) -> list[GpuUser]:
+        """Processes using the 3D engine since the last sample, or holding card memory, busiest first."""
+        if self._pdh is None:
+            return []
+        if self._pdh.dll.PdhCollectQueryData(self._pdh.query) != ERROR_SUCCESS:
+            return []
         per_engine: dict[tuple[int, str], float] = defaultdict(float)
-        for i in range(count.value):
-            match = INSTANCE.search(items[i].szName or "")
-            if not match or items[i].FmtValue.CStatus not in (0, 1):
+        for name, value in self._array(self._pdh.counter):
+            match = INSTANCE.search(name)
+            if not match:
                 continue
             engine = match.group(2).lower()
             if engine.startswith(WORK_ENGINES):
-                per_engine[(int(match.group(1)), engine)] += items[i].FmtValue.doubleValue
+                per_engine[(int(match.group(1)), engine)] += value
         per_pid: dict[int, float] = defaultdict(float)
         for (pid, _engine), pct in per_engine.items():          # a process's busiest engine, not the
             per_pid[pid] = max(per_pid[pid], pct)                # sum: one job can show on two engines
-        users = [GpuUser(pid, self._name(pid), round(min(100.0, pct), 1)) for pid, pct in per_pid.items() if pct > 0.5]
-        return sorted(users, key=lambda u: -u.percent)
+        memory: dict[int, float] = defaultdict(float)
+        if self._pdh.memory is not None:
+            for name, value in self._array(self._pdh.memory):
+                match = MEMORY_INSTANCE.search(name)
+                if match:
+                    memory[int(match.group(1))] += value / 2**30
+        pids = {pid for pid, pct in per_pid.items() if pct > 0.5} | {pid for pid, gb in memory.items() if gb >= LISTED_GB}
+        users = [GpuUser(pid, self._name(pid), round(min(100.0, per_pid.get(pid, 0.0)), 1), round(memory.get(pid, 0.0), 2))
+                 for pid in pids]
+        return sorted(users, key=lambda u: (-u.percent, -u.memory_gb))
 
     def close(self) -> None:
         if self._pdh is not None:
@@ -132,13 +160,15 @@ class Verdict:
 
 
 class GpuPolicy:
-    """Decides when someone else needs the GPU: one other program above `busy_percent` for
+    """Decides when someone else needs the GPU: one other program above `busy_percent` (or holding
+    `busy_memory_gb` of card memory) for
     `busy_samples` samples in a row. Free again after `free_seconds` with nobody above it.
     Programs in `ignore` (and this studio's own processes) never count."""
 
     def __init__(self, busy_percent: float, busy_samples: int, free_seconds: float, ignore: set[str],
-                 own_pids: set[int] | None = None) -> None:
+                 own_pids: set[int] | None = None, busy_memory_gb: float = 0.0) -> None:
         self.busy_percent, self.busy_samples, self.free_seconds = busy_percent, busy_samples, free_seconds
+        self.busy_memory_gb = busy_memory_gb
         self.ignore = {n.lower() for n in ignore} | ALWAYS_IGNORED
         self.own_pids = own_pids if own_pids is not None else {os.getpid()}
         self._streak = 0
@@ -154,7 +184,7 @@ class GpuPolicy:
 
     def update(self, users: list[GpuUser], now: float | None = None) -> Verdict:
         now = time.monotonic() if now is None else now
-        heavy = [u for u in self.others(users) if u.percent >= self.busy_percent]
+        heavy = [u for u in self.others(users) if needs_gpu(u, self.busy_percent, self.busy_memory_gb)]
         if heavy:
             self._streak += 1
             self._free_since = None

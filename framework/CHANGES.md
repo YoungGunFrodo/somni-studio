@@ -96,3 +96,45 @@ after a failure", for anyone's model. The ladder, cheapest last:
   outputs and gradients, through the expert layers too). Turned on only when measured to fit on the worst examples
   (the longest, and the one with the longest answer part); one example at a time. Off with routing.
 - **Trim retrieved memories, then skip**, as before, for what still does not fit.
+
+## 2026-12-04: KL anchor on rehearsal (off by default)
+
+- **`sleep.kl_anchor`** (`ExpertTrainer.kl_anchor`, default 0 = unchanged). On stay-out (rehearsal) examples the
+  model's whole next-word distribution is also kept close to the model as it was before tonight's expert (older
+  experts on, the new one off: `ctx["skip_new"]`), as KL(before || now) at the answer positions, not only the
+  base model's top answer as cross-entropy does. Why: the design review (2026-12-04) and published continual-learning
+  work (HYPNOS and others) anchor with KL; rehearsal alone kept the top answer but not the rest of the
+  distribution. The reference is one extra forward without gradients, for the stay-out rows only; the KL is made
+  128 tokens at a time and remade in backward (`chunked_kl`, same as the chunked vocabulary loss). Tests:
+  `tests/test_kl_anchor.py` (values and gradients equal to all-at-once, zero when nothing moved, skip_new equals
+  the model without tonight's expert, a tiny night trains and logs it). Measured before any home turns it on:
+  Studio's `scripts/many_nights.py --kl` against the same run without it.
+
+## 2026-12-12: Training backends; the sleep picks the one that suits the machine
+
+The user: "somni should be able to sleep no matter who is using it which means it should adapt to the hardware. keep
+the old sleep and add the new training method and have it choose based on the gpu. that way other people who fork
+the repo can add more training support in the future."
+
+- **`models/backends.py`**: a registry of training backends. Each says whether it can run here (`available`), how
+  well it suits this machine and model (`suits`: a score and why), and builds its trainer and the student the
+  sleep evaluates with. `trainer: "auto"` takes the best available one; a named trainer is used as asked. The
+  choice and every alternative's score are printed and kept as `system.training_backend`. Forks add one with
+  `register(TrainingBackend(...))`.
+- **Built in**: `experts` (PyTorch, unchanged) suits NVIDIA/CUDA (100) and AMD ROCm on Linux (90), not AMD ROCm on
+  Windows for a model with linear-attention layers on RDNA2 (0: that combination took the PC down five times,
+  2026-12-03..11); `llamacpp` (new) suits any GPU with Vulkan (95; 60 on NVIDIA); `peft` only when named.
+- **`models/llamacpp_trainer.py`**: LoRA training with llama.cpp's trainer (Tether's QVAC Fabric fork plus Somni's
+  patch: per-example weights, -w log p; Studio `scripts/vulkan/fabric-somni.patch`). Same prompts as the other
+  trainers (`chat_prompt`/`fit_context`), the loss on the answer only, goes on from the student's adapter unless
+  the night is a rebuild, writes `<adapter>/lora.gguf`, stops on `stop_file` (ResumableStop) and resumes from its
+  last checkpoint. Trained 9 hours stable on an RX 6800 (Studio, 2026-12-11).
+- **`models/llamacpp_student.py`**: answers through llama-server on the model's GGUF with the checkpoint's
+  `lora.gguf` (the way the model runs at wake); same prompts and post-processing as HFStudent; takes GPU turns.
+- With the llamacpp backend the teacher is the same model served by llama-server (`TeacherServer` + `LLMTeacher`),
+  and rehearsal answers come from the backend's student: on such a machine the model never runs in PyTorch.
+- Config: `llamacpp_trainer`, `llamacpp_server`, `gguf_model`, `llamacpp_device`; empty = backend not set up.
+- Tests: `tests/test_backends.py` (choice per machine, a fork's backend, the trainer's command, weights, going on
+  from last night's adapter, a rebuild from the base).
+- Known gap (from the 2026-12-11 run): with `-ub` smaller than the example, attn_k/attn_v get no LoRA gradient.
+  Short sleep examples fit one micro-batch; long ones do not.

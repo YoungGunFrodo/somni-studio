@@ -42,6 +42,7 @@ class ConsolidationResult:
     extra_examples: int = 0    # an application's own examples trained tonight (hooks.extra_examples)
     lookup_reading: int = 0    # base-model reading rehearsal for lists and how-tos (SleepConfig.lookup_reading)
     protected: int = 0      # consolidated memories with full replay (and the retention gate)
+    rebuild_held: bool = False  # a rebuild was due, but the last one was refused and nothing adopted since
     condensed: int = 0      # consolidated memories kept as a light, low-detail trace
     faded: int = 0          # consolidated memories no longer replayed (still in the store)
     condensed_examples: int = 0
@@ -52,10 +53,18 @@ def _importance(m) -> float:
     return 1.0 + (2.0 if m.last_probe_result == "fail" else 0.0) + 0.1 * min(m.retrieval_count, 20)
 
 
-def _teacher_pairs(system, m, n: int) -> list[tuple[str, str]]:
+# 2: the teacher is told who speaks (models/llm.py SPEAKERS, 2026-12-19). Pairs cached before that are rewritten when
+# their memory is learned (again): sleep 13 (2026-12-20) relearned 11 memories on their old third-person pairs ("Who is
+# the user's friend?") and then failed questions asked in the user's own voice ("Can you tell me the name of my
+# friend?" -> "i'm not sure"), while its gate questions were already rewritten (evaluation.PROBE_VERSION).
+PAIRS_VERSION = 2
+
+
+def _teacher_pairs(system, m, n: int, fresh: bool = False) -> list[tuple[str, str]]:
     """Rich (question, answer) pairs from the teacher, cached per memory so replay on later
     nights reuses them instead of calling the teacher again. Generated in full once (at least
-    `paraphrases_per_memory`), then sampled."""
+    `paraphrases_per_memory`), then sampled. fresh: the memory is learned tonight, so pairs written by an older
+    teacher prompt (PAIRS_VERSION) are written again; replay keeps its pairs, so retention stays comparable."""
     import json
     path = system.home / "training_pairs.json"
     cache = getattr(system, "_pairs_cache", None)
@@ -63,8 +72,12 @@ def _teacher_pairs(system, m, n: int) -> list[tuple[str, str]]:
         cache = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         system._pairs_cache = cache
     key = f"{m.id}|{m.value}"
+    versions = cache.setdefault("_v", {})
+    if fresh and key in cache and versions.get(key, 1) < PAIRS_VERSION:
+        del cache[key]
     if key not in cache:
         cache[key] = system.teacher.training_pairs(m, max(n, system.config.sleep.paraphrases_per_memory))
+        versions[key] = PAIRS_VERSION
         path.write_text(json.dumps(cache), encoding="utf-8")
     # Echo pairs (the answer is already in the question: "What is the English spelling of the
     # river Rhine?" -> "Rhine") teach nothing and trained an echo habit (SQuAD lab: "Which ocean
@@ -74,9 +87,11 @@ def _teacher_pairs(system, m, n: int) -> list[tuple[str, str]]:
     # named Sam. What's the name of that friend?": 3 of 6 for one memory, about a quarter across a home's sentence
     # memories, Somni Studio 2026-11-27): the probes' own rule (lookup.gives_away) drops those too. They teach
     # copying, not recalling.
-    from ..lookup import gives_away, graded_by_coverage
+    # Only a question that leaves nothing to recall is dropped (lookup.recall_left): one that names one detail of a
+    # several-detail memory and asks another is how such a memory is naturally asked about.
+    from ..lookup import graded_by_coverage, recall_left
     if graded_by_coverage(m):
-        pairs = [p for p in pairs if not gives_away(p[0], m.value, m.key)]
+        pairs = [p for p in pairs if recall_left(p[0], m.value, m.key)]
     if len(pairs) <= n:
         return [tuple(p) for p in pairs]
     # Stable seed (Python's hash() of a str changes every run, so training data did too).
@@ -113,7 +128,7 @@ def build_examples(system, memories, n_per_memory: int, origin: str) -> list[Tra
             out += lx
             continue
         if rich:
-            pairs = _teacher_pairs(system, m, n_per_memory)
+            pairs = _teacher_pairs(system, m, n_per_memory, fresh=origin == "new")
             # Plus phrasings the teacher did not write (phrasings.py): recall on outside
             # phrasings was 70% when training used the teacher's questions only.
             from ..phrasings import TRAIN_STYLES, questions
@@ -226,8 +241,20 @@ def base_reading_answers(system, lookups) -> set:
         if getattr(system.teacher, "base_reads", False):      # self-teacher server: much faster
             texts = system.teacher.read_answers(qs, cs, max_tokens=tokens)
         else:
-            from ..models.hf import HFStudent
-            texts = [a.text for a in HFStudent(system.config.base_model, max_new_tokens=tokens).answer_many(qs, cs)]
+            # The training backend's student with no adapter is the base model, run the way this machine runs it
+            # (models/backends.py): never a PyTorch load where the backend is llama.cpp (2026-12-16: the fallback
+            # loaded the 9B into PyTorch on the RX 6800, the setup that crashed the PC).
+            factory = getattr(system, "student_factory", None)
+            if factory is not None:
+                s = factory()
+                try:
+                    texts = [a.text for a in s.answer_many(qs, cs, max_new_tokens=tokens)]
+                finally:
+                    if hasattr(s, "stop"):
+                        s.stop()
+            else:
+                from ..models.hf import HFStudent
+                texts = [a.text for a in HFStudent(system.config.base_model, max_new_tokens=tokens).answer_many(qs, cs)]
         for (e, m), text in zip(part, texts):
             text = re.sub(r"\n?\[memory:[^\]]*\]\s*$", "", text).strip()   # citation re-added below
             ok = (answers_cover(text, str(m.value), exclude=e.question + " " + m.key.replace("/", " "))
@@ -349,6 +376,33 @@ def implication_examples(system, memories, n_lines: int = 30, per_example: int =
     return out
 
 
+def relearn_unloadable(system) -> list[str]:
+    """Memories learned only into checkpoints this student cannot load are not in its weights: learn them again.
+
+    Happens when the training backend changes (2026-12-19: the PyTorch gated-expert checkpoint ckpt-0001 cannot
+    be served by the llama.cpp student, so its 11 memories were in no weights the model used, yet counted as
+    known; the retention gates then failed on memories nothing had trained). Same rule as a brain transfer
+    (transfer/brain_transfer.py), which clears consolidated_in for the new brain. A student without carries()
+    loads every checkpoint."""
+    probe = system.student_factory()
+    carries = getattr(probe, "carries", None)
+    if carries is None:
+        return []
+    ok = {}
+    changed = []
+    for m in system.store.eligible_for_consolidation():
+        keep = [c for c in m.consolidated_in
+                if ok.setdefault(c, bool(carries(str(system.registry.path(c)))))]
+        if keep != m.consolidated_in:
+            system.store.update_fields(m.id, consolidated_in=keep)
+            changed.append(m.id)
+    if changed:
+        gone = sorted(c for c, v in ok.items() if not v)
+        print(f"[sleep] {len(changed)} memories were only in checkpoint(s) {', '.join(gone)}, which this model "
+              f"cannot load: they will be learned again", flush=True)
+    return changed
+
+
 def run_consolidation(system, sleep_no: int, rng: np.random.Generator, force_rebuild: bool = False,
                       day: int = 0, full_store: bool = False, exclude: set | None = None,
                       rehearsal_boost: float = 1.0, extra_examples: list | None = None):
@@ -356,6 +410,7 @@ def run_consolidation(system, sleep_no: int, rng: np.random.Generator, force_reb
     A transfer moves to a new, usually bigger brain; condensing is for the capacity of this one."""
     cfg = system.config.sleep
     store = system.store
+    relearn_unloadable(system)
     eligible = store.eligible_for_consolidation()
     if not getattr(cfg, "train_lookups", True):
         eligible = [m for m in eligible if not is_lookup(m)]     # looked up at wake, never trained
@@ -372,12 +427,27 @@ def run_consolidation(system, sleep_no: int, rng: np.random.Generator, force_reb
     # Stuck detector (self-test finding): after repeated gate rejections the active checkpoint
     # stops moving and every incremental candidate fails the same way. A rebuild from base
     # trains all memories together, interleaved, and breaks the loop.
-    recent = [c.get("status") for c in list(system.registry.data["candidates"].values())[-cfg.rebuild_after_rejections:]]
+    tail = list(system.registry.data["candidates"].values())[-cfg.rebuild_after_rejections:]
+    recent = [c.get("status") for c in tail]
     if (cfg.rebuild_after_rejections and len(recent) == cfg.rebuild_after_rejections
             and all(st == "rejected" for st in recent)):
         rebuild = True
+    # A rebuild that was itself refused is not retried night after night (proof run 2026-12-07: a refused rebuild
+    # stayed due and every night after was the same refused rebuild, nothing learned for four nights). Normal nights
+    # go on; the report says the rebuild is held.
+    since = []
+    for c in reversed(list(system.registry.data["candidates"].values())):
+        if c.get("status") == "adopted":
+            break
+        since.append(c)
+    held = rebuild and not force_rebuild and any(c.get("rebuild") and c.get("status") == "rejected" for c in since)
+    if held:
+        print("[sleep] rebuild held: the last rebuild was refused and nothing was adopted since; a normal night",
+              flush=True)
+        rebuild = False
     rebuild = rebuild or force_rebuild
     res.rebuild = rebuild
+    res.rebuild_held = held
 
     examples = build_examples(system, new, cfg.paraphrases_per_memory, "new")
     if getattr(cfg, "implications", False) and new:

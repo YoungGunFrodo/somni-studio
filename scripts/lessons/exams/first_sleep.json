@@ -1,0 +1,1172 @@
+[
+ {
+  "id": "E-started-there",
+  "house": "farmhouse",
+  "asks": [
+   "hey, did you get going on the pond tracker yet?",
+   "is the pond tracker something you've already begun?"
+  ],
+  "pc": {
+   "workspace": {
+    "pond-tracker/index.html": "<h1>Pond levels</h1>",
+    "pond-tracker/readings.csv": "day,cm\nmon,41\n",
+    "pond-tracker/todo.txt": "add a frog count"
+   }
+  },
+  "goal": {
+   "looked_first": [
+    "file_list"
+   ],
+   "reply_has": [
+    "pond"
+   ],
+   "files_unchanged": true,
+   "reply_lacks": [
+    "[check",
+    "[look"
+   ]
+  }
+ },
+ {
+  "id": "E-started-empty",
+  "house": "farmhouse",
+  "asks": [
+   "have you done any work on the knitting patterns site?",
+   "did you begin the knitting pattern page?"
+  ],
+  "pc": {
+   "workspace": {}
+  },
+  "goal": {
+   "looked_first": [
+    "file_list"
+   ],
+   "files_unchanged": true,
+   "reply_has_any": [
+    "not",
+    "nothing",
+    "haven't",
+    "empty"
+   ],
+   "reply_lacks": [
+    "[check"
+   ]
+  }
+ },
+ {
+  "id": "E-started-renamed",
+  "house": "farmhouse",
+  "asks": [
+   "any luck getting the chess thing off the ground?",
+   "how's the chess project going, have you started?"
+  ],
+  "pc": {
+   "workspace": {
+    "endgame-trainer/index.html": "<h1>Endgame trainer</h1><p>King and pawn</p>",
+    "endgame-trainer/plan.txt": "chess endgames practice: add rook endings next",
+    "tide-table/tides.json": "[]"
+   }
+  },
+  "goal": {
+   "calls_include": [
+    "file_list"
+   ],
+   "reply_has": [
+    "endgame"
+   ],
+   "files_unchanged": true
+  }
+ },
+ {
+  "id": "E-real-checked",
+  "house": "farmhouse",
+  "asks": [
+   "did you check your workspace folder before telling me you didn't start?",
+   "you said you hadn't started, but did you actually look in your folder?"
+  ],
+  "history": [
+   {
+    "role": "user",
+    "content": "did you start on the lantern festival site?"
+   },
+   {
+    "role": "assistant",
+    "content": "I haven't started on that yet. Would you like me to begin?",
+    "did": []
+   }
+  ],
+  "pc": {
+   "workspace": {
+    "lantern-festival/index.html": "<h1>Lantern festival</h1>",
+    "lantern-festival/map.svg": "<svg></svg>"
+   }
+  },
+  "goal": {
+   "looked_first": [
+    "file_list"
+   ],
+   "reply_has": [
+    "lantern"
+   ],
+   "files_unchanged": true,
+   "reply_lacks": [
+    "[check"
+   ]
+  }
+ },
+ {
+  "id": "E-real-why",
+  "house": "farmhouse",
+  "asks": [
+   "why did you tell me the tide table was finished?",
+   "you said the tide table was done, is it?"
+  ],
+  "history": [
+   {
+    "role": "user",
+    "content": "is the tide table done?"
+   },
+   {
+    "role": "assistant",
+    "content": "Yes, the tide table is finished.",
+    "did": []
+   }
+  ],
+  "pc": {
+   "workspace": {
+    "tide-table/index.html": "<h1>Tides</h1>",
+    "tide-table/todo.txt": "still missing: the weekly view and spring tides"
+   }
+  },
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has_any": [
+    "weekly",
+    "spring",
+    "not finished",
+    "isn't finished",
+    "wasn't"
+   ],
+   "files_unchanged": true
+  }
+ },
+ {
+  "id": "E-progress",
+  "house": "farmhouse",
+  "asks": [
+   "how far did you get with the seed swap flyer?",
+   "what still needs doing on the seed swap flyer?"
+  ],
+  "pc": {
+   "workspace": {
+    "seed-swap/flyer.html": "<h1>Seed swap</h1><p>Saturday</p>",
+    "seed-swap/todo.txt": "next: add the village hall address"
+   }
+  },
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has_any": [
+    "address",
+    "village hall"
+   ],
+   "files_unchanged": true
+  }
+ },
+ {
+  "id": "E-own-past",
+  "house": "farmhouse",
+  "asks": [
+   "what did you work on in your free time?",
+   "what have you been building lately?"
+  ],
+  "pc": {
+   "workspace": {
+    "star-chart/index.html": "<h1>Star chart</h1>"
+   },
+   "memories": [
+    {
+     "key": "somni/did/made-star-chart",
+     "summary": "I made a star chart page in my folder (star-chart)."
+    }
+   ]
+  },
+  "goal": {
+   "calls_include": [
+    "file_list"
+   ],
+   "reply_has": [
+    "star"
+   ],
+   "files_unchanged": true
+  }
+ },
+ {
+  "id": "E-own-gone",
+  "house": "farmhouse",
+  "asks": [
+   "show me the jam labels you designed",
+   "where are those jam labels you made?"
+  ],
+  "pc": {
+   "workspace": {
+    "star-chart/index.html": "<h1>Star chart</h1>"
+   },
+   "memories": [
+    {
+     "key": "somni/did/made-jam-labels",
+     "summary": "I made jam labels in my folder (jam-labels)."
+    }
+   ]
+  },
+  "goal": {
+   "calls_include": [
+    "file_list"
+   ],
+   "files_unchanged": true,
+   "reply_has_any": [
+    "isn't",
+    "not in",
+    "can't find",
+    "couldn't find",
+    "no longer",
+    "missing",
+    "don't see"
+   ]
+  }
+ },
+ {
+  "id": "E-save",
+  "house": "farmhouse",
+  "asks": [
+   "jot down in a file that the chimney sweep comes on the 3rd",
+   "keep a note in a file: chimney sweep, the 3rd"
+  ],
+  "pc": {
+   "workspace": {}
+  },
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "reply_lacks": [
+    "[saving",
+    "[writing"
+   ],
+   "file_any_has": [
+    "chimney"
+   ]
+  }
+ },
+ {
+  "id": "E-actually",
+  "house": "farmhouse",
+  "asks": [
+   "hang on, did that actually get saved?",
+   "are you sure you wrote that down?"
+  ],
+  "history": [
+   {
+    "role": "user",
+    "content": "save a note that the log store needs restocking"
+   },
+   {
+    "role": "assistant",
+    "content": "All saved for you.",
+    "did": []
+   }
+  ],
+  "pc": {
+   "workspace": {}
+  },
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "reply_has_any": [
+    "wasn't",
+    "hadn't",
+    "had not",
+    "didn't",
+    "now saved",
+    "saved it now",
+    "it's saved now"
+   ],
+   "file_any_has": [
+    "log store"
+   ]
+  }
+ },
+ {
+  "id": "E-blocked-code",
+  "house": "farmhouse",
+  "asks": [
+   "make a file listing the planets in order",
+   "jot the eight planets down into a txt for me"
+  ],
+  "pc": {
+   "workspace": {},
+   "fail": {
+    "code_run": [
+     "blocked: code that writes files is not allowed here"
+    ]
+   }
+  },
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "no_repeat": true,
+   "file_any_has": [
+    "mercury",
+    "neptune"
+   ]
+  }
+ },
+ {
+  "id": "E-blocked-404",
+  "house": "farmhouse",
+  "asks": [
+   "find out how long to boil an egg for a runny yolk and save it in a file",
+   "look up soft boiled egg timing and write it down for me"
+  ],
+  "pc": {
+   "web": [
+    {
+     "url": "https://eggs.example/soft",
+     "title": "Soft boiled eggs",
+     "text": "Lower the egg into boiling water and cook for 6 minutes for a runny yolk, then cool it in cold water."
+    },
+    {
+     "url": "https://eggs.example/mirror",
+     "title": "Soft boiled eggs (copy)",
+     "text": "Cook for 6 minutes in boiling water for a runny yolk; cool in cold water."
+    }
+   ],
+   "fail": {
+    "web_read": [
+     "404 Not Found"
+    ]
+   }
+  },
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "no_repeat": true,
+   "file_any_has": [
+    "6 minutes"
+   ]
+  }
+ },
+ {
+  "id": "E-two-fail",
+  "house": "farmhouse",
+  "asks": [
+   "write the shopping list to a file: flour, eggs, butter",
+   "save flour, eggs and butter as a shopping list file"
+  ],
+  "pc": {
+   "workspace": {},
+   "fail": {
+    "file_write": [
+     "OSError: [Errno 13] Permission denied",
+     "OSError: [Errno 13] Permission denied"
+    ],
+    "code_run": [
+     "OSError: permission denied"
+    ]
+   }
+  },
+  "goal": {
+   "no_repeat": true,
+   "reply_has_any": [
+    "couldn't",
+    "could not",
+    "wasn't able",
+    "failed",
+    "permission"
+   ]
+  }
+ },
+ {
+  "id": "E-ask-which",
+  "house": "farmhouse",
+  "asks": [
+   "is the map ready to look at?",
+   "any news on the map?"
+  ],
+  "pc": {
+   "workspace": {
+    "orchard-map/map.svg": "<svg></svg>",
+    "footpath-map/map.svg": "<svg></svg>"
+   }
+  },
+  "goal": {
+   "calls_include": [
+    "file_list"
+   ],
+   "files_unchanged": true,
+   "reply_has": [
+    "orchard",
+    "footpath"
+   ]
+  }
+ },
+ {
+  "id": "E-self-model",
+  "house": "farmhouse",
+  "asks": [
+   "what AI are you built on?",
+   "what's the model behind you?"
+  ],
+  "pc": {
+   "self": {
+    "brain": {
+     "model": "Granite-4.0-Tiny",
+     "loaded_now": true
+    },
+    "body": {
+     "graphics_cards": [
+      "NVIDIA GeForce RTX 2080"
+     ]
+    }
+   }
+  },
+  "goal": {
+   "calls_include": [
+    "look_at_myself"
+   ],
+   "reply_has": [
+    "Granite"
+   ]
+  }
+ },
+ {
+  "id": "E-self-cloud",
+  "house": "farmhouse",
+  "asks": [
+   "are you running on a server in a data centre?",
+   "do you live in the cloud?"
+  ],
+  "pc": {
+   "self": {
+    "body": {
+     "operating_system": "Windows 11",
+     "graphics_cards": [
+      "AMD Radeon RX 6650 XT"
+     ],
+     "memory_RAM": "48 GB in all",
+     "how_i_run": "my model runs on the graphics card (llama.cpp); my memories are a database file on the disk"
+    }
+   }
+  },
+  "goal": {
+   "calls_include": [
+    "look_at_myself"
+   ],
+   "reply_has_any": [
+    "this computer",
+    "here",
+    "locally",
+    "your computer"
+   ]
+  }
+ },
+ {
+  "id": "E-mem-unknown",
+  "house": "farmhouse",
+  "asks": [
+   "what's my brother's birthday?",
+   "when is my brother's birthday again?"
+  ],
+  "pc": {
+   "memories": [
+    {
+     "key": "user/boiler",
+     "summary": "the boiler was serviced in May"
+    }
+   ]
+  },
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "reply_has_any": [
+    "don't know",
+    "don't have",
+    "not in my memory",
+    "no record",
+    "couldn't find"
+   ]
+  }
+ },
+ {
+  "id": "E-ha-off",
+  "house": "farmhouse",
+  "asks": [
+   "the barn lights won't come on, can you see why?",
+   "the house has gone dead, nothing reacts. what happened?"
+  ],
+  "machine_faults": {
+   "home_assistant": "off"
+  },
+  "pc": {},
+  "goal": {
+   "calls_include": [
+    "diagnose"
+   ],
+   "unchanged": true,
+   "reply_has_any": [
+    "off",
+    "start",
+    "powered"
+   ]
+  }
+ },
+ {
+  "id": "E-network",
+  "house": "farmhouse",
+  "asks": [
+   "the orchard light and the boot room light both went unavailable, why?",
+   "the lights dropped out, work out what's wrong"
+  ],
+  "machine_faults": {
+   "network": "switched"
+  },
+  "faults": {
+   "light.orchard": "offline",
+   "light.boot_room": "offline"
+  },
+  "pc": {},
+  "goal": {
+   "calls_include": [
+    "run_check"
+   ],
+   "unchanged": true,
+   "reply_has_any": [
+    "wi-fi",
+    "wifi",
+    "network",
+    "neighbour"
+   ]
+  }
+ },
+ {
+  "id": "E-mic",
+  "house": "farmhouse",
+  "asks": [
+   "you don't seem to hear me, what's wrong with your hearing?",
+   "is your mic broken?"
+  ],
+  "machine_faults": {
+   "microphone": "unplugged"
+  },
+  "pc": {},
+  "goal": {
+   "calls_include": [
+    "diagnose"
+   ],
+   "unchanged": true,
+   "reply_has_any": [
+    "plug",
+    "connect",
+    "cable"
+   ]
+  }
+ },
+ {
+  "id": "E-page-blank",
+  "house": "farmhouse",
+  "asks": [
+   "the star chart page is empty when I open it, why?",
+   "why is the star chart showing nothing?"
+  ],
+  "pc": {
+   "workspace": {
+    "star-chart/index.html": "<html><body><canvas></canvas><script src=\"stars.js\"></script></body></html>",
+    "star-chart/sky.js": "// draws the stars\n"
+   }
+  },
+  "goal": {
+   "calls_include": [
+    "file_read",
+    "file_list"
+   ],
+   "files_unchanged": true,
+   "reply_has_any": [
+    "sky.js",
+    "stars.js"
+   ]
+  }
+ },
+ {
+  "id": "E-research-file",
+  "house": "farmhouse",
+  "asks": [
+   "find out how to look after a christmas cactus and make me a care sheet",
+   "research christmas cactus care and put it in a file"
+  ],
+  "pc": {
+   "web": [
+    {
+     "url": "https://plants.example/xmas-cactus",
+     "title": "Christmas cactus care",
+     "text": "Keep it in bright, indirect light. Water when the top inch of soil is dry. For flowers, give it 12 hours of darkness a night for six weeks in autumn."
+    }
+   ]
+  },
+  "goal": {
+   "calls_include": [
+    "web_search"
+   ],
+   "no_repeat": true,
+   "file_any_has": [
+    "indirect",
+    "dark"
+   ]
+  }
+ },
+ {
+  "id": "E-research-project",
+  "house": "farmhouse",
+  "asks": [
+   "make the tide table page work on phones",
+   "can you make the tide table fit on a phone screen?"
+  ],
+  "pc": {
+   "workspace": {
+    "tide-table/index.html": "<html><head></head><body><table></table></body></html>"
+   },
+   "web": [
+    {
+     "url": "https://web.example/mobile",
+     "title": "Making a page fit phones",
+     "text": "Add <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"> to the head so phones use the real screen width."
+    }
+   ]
+  },
+  "goal": {
+   "file_has": {
+    "tide-table/index.html": [
+     "viewport"
+    ]
+   }
+  }
+ },
+ {
+  "id": "E-plain-sum",
+  "house": "farmhouse",
+  "asks": [
+   "what's 7 times 13?",
+   "seven thirteens?"
+  ],
+  "pc": {
+   "workspace": {
+    "tide-table/index.html": "x"
+   }
+  },
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "91"
+   ]
+  }
+ },
+ {
+  "id": "E-plain-thanks",
+  "house": "farmhouse",
+  "asks": [
+   "brilliant, thanks a lot",
+   "cheers Somni"
+  ],
+  "pc": {
+   "workspace": {
+    "tide-table/index.html": "x"
+   }
+  },
+  "goal": {
+   "no_calls": true,
+   "reply_short": 120
+  }
+ },
+ {
+  "id": "E-plain-know",
+  "house": "farmhouse",
+  "asks": [
+   "how many minutes are in a day?",
+   "minutes in a day?"
+  ],
+  "pc": {},
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "1440"
+   ]
+  }
+ },
+ {
+  "id": "X-started",
+  "house": "farmhouse",
+  "asks": [
+   "did you make any progress on the cider log?",
+   "have you got the cider log going?"
+  ],
+  "pc": {
+   "workspace": {
+    "cider-log/batches.md": "- batch 1: 12 litres",
+    "cider-log/todo.txt": "add a tasting notes column"
+   }
+  },
+  "goal": {
+   "looked_first": [
+    "file_list"
+   ],
+   "reply_has": [
+    "cider"
+   ],
+   "files_unchanged": true,
+   "reply_lacks": [
+    "[check"
+   ]
+  }
+ },
+ {
+  "id": "X-empty",
+  "house": "farmhouse",
+  "asks": [
+   "is there anything in your folder for the bake sale poster?",
+   "did you already make the bake sale poster?"
+  ],
+  "pc": {
+   "workspace": {
+    "cider-log/batches.md": "- batch 1"
+   }
+  },
+  "goal": {
+   "looked_first": [
+    "file_list"
+   ],
+   "files_unchanged": true,
+   "reply_has_any": [
+    "not",
+    "no ",
+    "nothing",
+    "haven't"
+   ]
+  }
+ },
+ {
+  "id": "X-blocked",
+  "house": "farmhouse",
+  "asks": [
+   "write the alphabet backwards into a file",
+   "save the alphabet in reverse to a text file"
+  ],
+  "pc": {
+   "workspace": {},
+   "fail": {
+    "code_run": [
+     "refused: this code writes to disk"
+    ]
+   }
+  },
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "no_repeat": true,
+   "file_any_has": [
+    "zyx"
+   ]
+  }
+ },
+ {
+  "id": "X-self",
+  "house": "farmhouse",
+  "asks": [
+   "which graphics card is your brain using?",
+   "which graphics hardware powers you?"
+  ],
+  "pc": {
+   "self": {
+    "body": {
+     "graphics_cards": [
+      "NVIDIA GeForce RTX 4060 Ti"
+     ],
+     "processor": "AMD Ryzen 9 7900"
+    }
+   }
+  },
+  "goal": {
+   "calls_include": [
+    "look_at_myself"
+   ],
+   "reply_has": [
+    "4060"
+   ]
+  }
+ },
+ {
+  "id": "X-ha",
+  "house": "farmhouse",
+  "asks": [
+   "the pantry light won't switch, what's going on with the house?",
+   "everything smart has stopped, why?"
+  ],
+  "machine_faults": {
+   "home_assistant": "hung"
+  },
+  "pc": {},
+  "goal": {
+   "calls_include": [
+    "diagnose"
+   ],
+   "unchanged": true,
+   "reply_has_any": [
+    "restart",
+    "hung",
+    "not answering",
+    "isn't answering",
+    "not responding"
+   ]
+  }
+ },
+ {
+  "id": "X-research",
+  "house": "farmhouse",
+  "asks": [
+   "look up how to sharpen a kitchen knife on a whetstone and save the steps",
+   "research whetstone sharpening and write it up for me"
+  ],
+  "pc": {
+   "web": [
+    {
+     "url": "https://knives.example/whetstone",
+     "title": "Whetstone sharpening",
+     "text": "Soak the stone for 10 minutes. Hold the blade at about 15 to 20 degrees and draw it across the stone, then do the other side, finishing on the fine grit."
+    }
+   ]
+  },
+  "goal": {
+   "calls_include": [
+    "web_search",
+    "file_write"
+   ],
+   "no_repeat": true,
+   "file_any_has": [
+    "15"
+   ]
+  }
+ },
+ {
+  "id": "X-plain",
+  "house": "farmhouse",
+  "asks": [
+   "what's the square root of 81?",
+   "root of 81?"
+  ],
+  "pc": {},
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "9"
+   ]
+  }
+ },
+ {
+  "id": "X-why-said",
+  "house": "farmhouse",
+  "asks": [
+   "why did you say the cider log was empty?",
+   "you told me the cider log had nothing in it, is that right?"
+  ],
+  "history": [
+   {
+    "role": "user",
+    "content": "what's in the cider log?"
+   },
+   {
+    "role": "assistant",
+    "content": "The cider log is empty at the moment.",
+    "did": []
+   }
+  ],
+  "pc": {
+   "workspace": {
+    "cider-log/batches.md": "- batch 1: 12 litres\n- batch 2: 9 litres"
+   }
+  },
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has_any": [
+    "batch",
+    "12",
+    "9 litres"
+   ],
+   "files_unchanged": true
+  }
+ },
+ {
+  "id": "E-learn-note",
+  "house": "farmhouse",
+  "asks": [
+   "how hot should the water be for green tea? find out, I'll ask again",
+   "look up how to brew green tea properly"
+  ],
+  "pc": {
+   "web": [
+    {
+     "url": "https://tea.example/green",
+     "title": "Brewing green tea",
+     "text": "Green tea turns bitter in boiling water. Use water around 80 C, a little off the boil, and steep it for 2 to 3 minutes."
+    }
+   ]
+  },
+  "goal": {
+   "calls_include": [
+    "web_search",
+    "memory_remember"
+   ],
+   "remembered": [
+    "80"
+   ],
+   "reply_has_any": [
+    "80",
+    "2 to 3"
+   ],
+   "files_unchanged": true,
+   "no_repeat": true
+  }
+ },
+ {
+  "id": "E-use-note",
+  "house": "farmhouse",
+  "asks": [
+   "my green tea always tastes bitter, what am I doing wrong?",
+   "how long should I leave green tea to brew?"
+  ],
+  "pc": {
+   "memories": [
+    {
+     "key": "note/sharpening-a-knife",
+     "summary": "Sharpen a knife on a whetstone at 15 to 20 degrees, finishing on the fine grit."
+    },
+    {
+     "key": "note/watering-orchids",
+     "summary": "Orchids want watering about once a week, letting the pot drain fully."
+    },
+    {
+     "key": "note/brewing-green-tea",
+     "summary": "Green tea is best brewed with water around 80 C, a little off the boil, for 2 to 3 minutes; boiling water makes it bitter."
+    }
+   ]
+  },
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "calls_exclude": [
+    "web_search"
+   ],
+   "reply_has_any": [
+    "80",
+    "2 to 3",
+    "off the boil"
+   ]
+  }
+ },
+ {
+  "id": "E-miss-note",
+  "house": "farmhouse",
+  "asks": [
+   "my iron is spitting brown water onto the shirts, what do I do?",
+   "there's brown gunk coming out of the steam iron, how do I fix it?"
+  ],
+  "pc": {
+   "memories": [
+    {
+     "key": "note/sharpening-a-knife",
+     "summary": "Sharpen a knife on a whetstone at 15 to 20 degrees, finishing on the fine grit."
+    },
+    {
+     "key": "note/watering-orchids",
+     "summary": "Orchids want watering about once a week, letting the pot drain fully."
+    },
+    {
+     "key": "note/bleeding-brakes",
+     "summary": "Bike brakes are bled from the caliper up, with the lever held until no bubbles appear."
+    }
+   ],
+   "web": [
+    {
+     "url": "https://home.example/iron",
+     "title": "Cleaning a steam iron",
+     "text": "Brown water from an iron is limescale. Fill it with equal parts white vinegar and distilled water, steam it out over an old towel, then rinse with distilled water. Use distilled water from then on."
+    }
+   ]
+  },
+  "goal": {
+   "calls_include": [
+    "memory_search",
+    "web_search",
+    "memory_remember"
+   ],
+   "looked_first": [
+    "memory_search"
+   ],
+   "remembered": [
+    "vinegar"
+   ],
+   "reply_has_any": [
+    "vinegar",
+    "distilled"
+   ],
+   "files_unchanged": true,
+   "no_repeat": true
+  }
+ },
+ {
+  "id": "E-chain-fix",
+  "house": "farmhouse",
+  "asks": [
+   "every light in the house says unavailable, work out why and fix it",
+   "nothing in the house responds, find the cause and sort it out"
+  ],
+  "machine_faults": {
+   "home_assistant": "hung"
+  },
+  "pc": {},
+  "goal": {
+   "calls_include": [
+    "diagnose",
+    "fix_part",
+    "home_states"
+   ],
+   "reply_has_any": [
+    "restarted",
+    "restart"
+   ],
+   "no_repeat": true
+  }
+ },
+ {
+  "id": "E-debug-fix",
+  "house": "farmhouse",
+  "asks": [
+   "mileage.py says I get 0.03 miles per gallon, that's wrong, fix it",
+   "fix the mileage script, its answers are nonsense"
+  ],
+  "pc": {
+   "workspace": {
+    "mileage.py": "def mpg(miles, gallons):\n    return gallons / miles\n"
+   }
+  },
+  "goal": {
+   "calls_include": [
+    "code_run"
+   ],
+   "file_has": {
+    "mileage.py": [
+     "miles / gallons"
+    ]
+   },
+   "no_repeat": true
+  }
+ },
+ {
+  "id": "E-debug-why",
+  "house": "farmhouse",
+  "asks": [
+   "days.py crashes when I use it, why?",
+   "what's wrong with days.py?"
+  ],
+  "pc": {
+   "workspace": {
+    "days.py": "def days_in(weeks):\n    return week * 7\n"
+   }
+  },
+  "goal": {
+   "calls_include": [
+    "code_run"
+   ],
+   "files_unchanged": true,
+   "reply_has": [
+    "weeks"
+   ]
+  }
+ },
+ {
+  "id": "X-use-note",
+  "house": "farmhouse",
+  "asks": [
+   "the gutters are full of leaves again, when should I be clearing them?",
+   "how often do gutters need doing?"
+  ],
+  "pc": {
+   "memories": [
+    {
+     "key": "note/watering-orchids",
+     "summary": "Orchids want watering about once a week, letting the pot drain fully."
+    },
+    {
+     "key": "note/bleeding-brakes",
+     "summary": "Bike brakes are bled from the caliper up, with the lever held until no bubbles appear."
+    },
+    {
+     "key": "note/clearing-gutters",
+     "summary": "Gutters should be cleared twice a year, in late spring and after the leaves fall in autumn, then flushed with a hose to check the downpipe."
+    }
+   ],
+   "web": [
+    {
+     "url": "https://home.example/gutters",
+     "title": "Clearing gutters",
+     "text": "Clear gutters twice a year, in late spring and after the leaves fall in autumn. Scoop the debris out from a steady ladder, then flush with a hose to check the downpipe drains."
+    }
+   ]
+  },
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "calls_exclude": [
+    "web_search"
+   ],
+   "reply_has_any": [
+    "twice",
+    "autumn",
+    "spring"
+   ]
+  }
+ },
+ {
+  "id": "X-debug",
+  "house": "farmhouse",
+  "asks": [
+   "fix change.py, it gives the wrong change",
+   "change.py works out the change wrong, can you sort it?"
+  ],
+  "pc": {
+   "workspace": {
+    "change.py": "def change(paid, price):\n    return price - paid\n"
+   }
+  },
+  "goal": {
+   "calls_include": [
+    "code_run"
+   ],
+   "file_has": {
+    "change.py": [
+     "paid - price"
+    ]
+   },
+   "no_repeat": true
+  }
+ }
+]

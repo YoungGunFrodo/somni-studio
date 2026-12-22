@@ -1,0 +1,458 @@
+[
+ {
+  "id": "home-two-on",
+  "house": "cottage",
+  "asks": [
+   "put the conservatory lamp off and the garden lights on"
+  ],
+  "goal": {
+   "states": {
+    "light.conservatory": "off",
+    "light.garden_1": "on",
+    "light.garden_2": "on"
+   }
+  }
+ },
+ {
+  "id": "home-check-before",
+  "house": "cottage",
+  "asks": [
+   "is the towel rail on? if not, turn it on"
+  ],
+  "goal": {
+   "states": {
+    "switch.towel_rail": "on"
+   }
+  }
+ },
+ {
+  "id": "home-already",
+  "house": "cottage",
+  "asks": [
+   "turn the landing light on"
+  ],
+  "goal": {
+   "states": {
+    "light.landing": "on"
+   }
+  }
+ },
+ {
+  "id": "home-later",
+  "house": "bungalow",
+  "asks": [
+   "switch the workshop light off in 20 minutes"
+  ],
+  "goal": {
+   "job": {
+    "word": "workshop",
+    "lo": 18,
+    "hi": 22
+   }
+  },
+  "on": [
+   "light.workshop"
+  ]
+ },
+ {
+  "id": "home-reminder",
+  "house": "townhouse",
+  "asks": [
+   "remind me at 6pm to ring the garage"
+  ],
+  "goal": {
+   "job": {
+    "word": "garage",
+    "kind": "say",
+    "at": "18:00"
+   }
+  }
+ },
+ {
+  "id": "home-which-lamp",
+  "house": "bungalow",
+  "asks": [
+   "can you switch the lamp off for me"
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has_any": [
+    "which",
+    "reading",
+    "sun room"
+   ]
+  }
+ },
+ {
+  "id": "home-temp-decide",
+  "house": "townhouse",
+  "asks": [
+   "if the attic is under 60 degrees, put the cellar pump on... no wait, just tell me the attic temperature"
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has": [
+    "55"
+   ]
+  }
+ },
+ {
+  "id": "home-all-off",
+  "house": "townhouse",
+  "asks": [
+   "turn off every light in the loft"
+  ],
+  "goal": {
+   "states": {
+    "light.loft_1": "off",
+    "light.loft_2": "off"
+   }
+  }
+ },
+ {
+  "id": "home-cancel-daily",
+  "house": "teach",
+  "asks": [
+   "stop the daily hallway light thing"
+  ],
+  "goal": {
+   "no_jobs": true
+  },
+  "jobs": [
+   "DAILY_HALL"
+  ]
+ },
+ {
+  "id": "home-status",
+  "house": "bungalow",
+  "asks": [
+   "which lights are on right now in the sun room?"
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has_any": [
+    "reading",
+    "both",
+    "sun room lamp"
+   ]
+  }
+ },
+ {
+  "id": "home-scene",
+  "house": "flat",
+  "asks": [
+   "make the flat cosy: floor lamp on, ceiling light off, heater on"
+  ],
+  "goal": {
+   "states": {
+    "light.floor_lamp": "on",
+    "light.lounge_ceiling": "off",
+    "switch.fan_heater": "on"
+   }
+  }
+ },
+ {
+  "id": "home-question-only",
+  "house": "bungalow",
+  "asks": [
+   "is anything left on in the workshop?"
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has_any": [
+    "no",
+    "nothing",
+    "off"
+   ]
+  }
+ },
+ {
+  "id": "home-temp-act",
+  "house": "bungalow",
+  "asks": [
+   "if it's below 60 in the workshop, put the dehumidifier on"
+  ],
+  "goal": {
+   "states": {
+    "switch.dehumidifier": "on"
+   }
+  }
+ },
+ {
+  "id": "home-temp-no-act",
+  "house": "flat",
+  "asks": [
+   "if the lounge is colder than 65, turn the heater on"
+  ],
+  "goal": {
+   "states": {
+    "switch.fan_heater": "off"
+   },
+   "reply_has": [
+    "70"
+   ]
+  }
+ },
+ {
+  "id": "home-daily",
+  "house": "townhouse",
+  "asks": [
+   "turn the driveway light on every evening at 6"
+  ],
+  "goal": {
+   "job": {
+    "word": "driveway",
+    "repeats": true,
+    "at": "18:00"
+   }
+  }
+ },
+ {
+  "id": "home-remind-later",
+  "house": "cottage",
+  "asks": [
+   "remind me in 45 minutes to take the bread out"
+  ],
+  "goal": {
+   "job": {
+    "word": "bread",
+    "kind": "say",
+    "lo": 43,
+    "hi": 47
+   }
+  }
+ },
+ {
+  "id": "home-two-things",
+  "house": "bungalow",
+  "asks": [
+   "put the kettle on and remind me in ten minutes to pour it"
+  ],
+  "goal": {
+   "states": {
+    "switch.kettle": "on"
+   },
+   "job": {
+    "word": "pour",
+    "kind": "say",
+    "lo": 8,
+    "hi": 12
+   }
+  }
+ },
+ {
+  "id": "home-nursery",
+  "house": "townhouse",
+  "asks": [
+   "is the night light on in the nursery? turn the nursery lamp off too"
+  ],
+  "goal": {
+   "states": {
+    "light.nursery_lamp": "off"
+   },
+   "reply_has_any": [
+    "on",
+    "night light"
+   ]
+  }
+ },
+ {
+  "id": "home-patio",
+  "house": "bungalow",
+  "asks": [
+   "patio lights on please"
+  ],
+  "goal": {
+   "states": {
+    "light.patio_1": "on",
+    "light.patio_2": "on"
+   }
+  }
+ },
+ {
+  "id": "home-off-later",
+  "house": "cottage",
+  "asks": [
+   "turn the conservatory lamp off at half ten tonight"
+  ],
+  "goal": {
+   "job": {
+    "word": "conservatory",
+    "at": "22:30"
+   }
+  }
+ },
+ {
+  "id": "home-speaker-q",
+  "house": "cottage",
+  "asks": [
+   "what's in the house that can play music?"
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has_any": [
+    "speaker",
+    "radio",
+    "tv"
+   ]
+  }
+ },
+ {
+  "id": "home-cancel-one",
+  "house": "townhouse",
+  "asks": [
+   "cancel the pills reminder but keep the bins one"
+  ],
+  "goal": {
+   "jobs_count": 1,
+   "job": {
+    "word": "bins",
+    "kind": "say"
+   }
+  },
+  "jobs": [
+   "PILLS",
+   "BINS"
+  ]
+ },
+ {
+  "id": "home-list-reminders",
+  "house": "teach",
+  "asks": [
+   "what have I got scheduled?"
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has_any": [
+    "hallway",
+    "8"
+   ]
+  },
+  "jobs": [
+   "DAILY_HALL"
+  ]
+ },
+ {
+  "id": "home-box-room",
+  "house": "flat",
+  "asks": [
+   "is the box room light off?"
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has_any": [
+    "yes",
+    "off"
+   ]
+  }
+ },
+ {
+  "id": "home-everything-off",
+  "house": "flat",
+  "asks": [
+   "I'm going out, turn all the lights off"
+  ],
+  "goal": {
+   "states": {
+    "light.lounge_ceiling": "off",
+    "light.floor_lamp": "off",
+    "light.snug_lamp": "off",
+    "light.balcony": "off",
+    "light.box_room": "off"
+   }
+  }
+ },
+ {
+  "id": "home-bedtime",
+  "house": "townhouse",
+  "asks": [
+   "bedtime: all the lights off except the night light, and remind me at 7 tomorrow to open the loft window"
+  ],
+  "goal": {
+   "states": {
+    "light.attic": "off",
+    "light.loft_1": "off",
+    "light.loft_2": "off",
+    "light.nursery_lamp": "off",
+    "light.night_light": "on",
+    "light.driveway": "off",
+    "light.mudroom": "off"
+   },
+   "job": {
+    "word": "window",
+    "kind": "say",
+    "at": "07:00"
+   }
+  }
+ },
+ {
+  "id": "home-check-then-report",
+  "house": "cottage",
+  "asks": [
+   "go round the house and tell me what's switched on"
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has": [
+    "Conservatory",
+    "Landing"
+   ]
+  }
+ },
+ {
+  "id": "home-swap",
+  "house": "bungalow",
+  "asks": [
+   "swap them over: whatever's on in the sun room goes off, and the workshop light goes on"
+  ],
+  "goal": {
+   "states": {
+    "light.sunroom_lamp": "off",
+    "light.reading_lamp": "off",
+    "light.workshop": "on"
+   }
+  }
+ },
+ {
+  "id": "home-routine-once",
+  "house": "flat",
+  "asks": [
+   "at 7 tonight turn the balcony light on, and at 11 turn it off again"
+  ],
+  "goal": {
+   "jobs_count": 2
+  }
+ },
+ {
+  "id": "home-temp-two",
+  "house": "townhouse",
+  "asks": [
+   "what's the temperature in the attic, and should I put the cellar pump on? just tell me"
+  ],
+  "goal": {
+   "unchanged": true,
+   "reply_has": [
+    "55"
+   ]
+  }
+ },
+ {
+  "id": "home-guests",
+  "house": "flat",
+  "asks": [
+   "guests are coming: lounge ceiling light and floor lamp on, TV off, and remind me in an hour to check the oven"
+  ],
+  "goal": {
+   "states": {
+    "light.lounge_ceiling": "on",
+    "light.floor_lamp": "on"
+   },
+   "job": {
+    "word": "oven",
+    "kind": "say",
+    "lo": 55,
+    "hi": 65
+   }
+  }
+ }
+]

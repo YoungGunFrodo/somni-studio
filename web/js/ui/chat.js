@@ -37,8 +37,43 @@ export class Chat {
       socket.on(type, (event) => this.#route(event));
     }
     socket.on("mind.remark", (event) => this.remark(event));
+    socket.on("mind.thought", (event) => this.#mindThought(event));
+    socket.on("tool.call", (event) => event.by_mind && this.#mindTool(event));
+    socket.on("tool.result", (event) => event.by_mind && this.#mindTool(event));
     this.#loadHistory();
   }
+
+  /** Its own thinking, as it happens: one quiet line per thought, with the tools it used (the user, 2026-12-05:
+   *  "i cant tell in the ui if its making tool calls or doing anything"). The Mind tab keeps the full journal. */
+  #mindThought(t) {
+    if (t.status === "stopped") return;
+    const msg = this.#mindMsg ?? this.#newMindMsg();
+    const kept = t.status === "kept";
+    const what = kept ? `${t.intent || "thought"}: ${t.text}`
+      : t.status === "dropped" ? "let a thought go"
+        : `${t.intent ? `tried to ${t.intent}, ` : ""}set aside (${String(t.reason || t.status).split(" | ")[0]})`;
+    const line = el("div", { className: `mind-line ${kept ? "kept" : "aside"}`, text: what });
+    line.title = `${t.focus} · ${t.seconds}s${t.reason ? ` · ${t.reason}` : ""}`;
+    msg.body.appendChild(line);
+    this.#mindMsg = null;                       // the next thought starts its own line group
+    this.#scroll();
+  }
+
+  #mindTool(event) {
+    const msg = this.#mindMsg ?? (this.#mindMsg = this.#newMindMsg());
+    this.#toolChip(msg, event);
+  }
+
+  #newMindMsg() {
+    $("#chat-empty").hidden = true;
+    const msg = this.#append("assistant", "");
+    msg.root.classList.add("mind-feed");
+    fill(msg.root, { role: "somni · thinking" });
+    msg.root.title = "Somni thinking for itself (not said to you)";
+    return msg;
+  }
+
+  #mindMsg = null;
 
   /** Something Somni brings up on its own (docs/mind-design.md, 13), with a way to answer it. */
   remark(event, { time = undefined, answered = null } = {}) {
@@ -100,6 +135,12 @@ export class Chat {
       const answered = this.#append("assistant", m.answer, time);
       answered.root.classList.add("history");
       answered.meta.title = `part of conversation #${m.episode_id} (sleep learns from whole conversations)`;
+      (m.tools ?? []).forEach((tool, i) => {           // what it did for this answer, kept across a reload
+        const id = `h${m.episode_id}-${i}`;
+        this.#toolChip(answered, { type: "tool.call", call_id: id, name: tool.name, arguments: tool.arguments });
+        this.#toolChip(answered, { type: "tool.result", call_id: id, name: tool.name, ok: tool.ok,
+                                   summary: tool.summary });
+      });
     }
   }
 

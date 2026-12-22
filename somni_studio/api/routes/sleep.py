@@ -7,6 +7,7 @@ import sys
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from ...engine.llama import tools_dir
 from ...somni import sleep_runner
 from ...somni.sleep_runner import SleepError
 from ..state import Studio, get_studio, require_gpu, require_writable
@@ -43,7 +44,7 @@ async def begin_sleep(studio: Studio) -> None:
     await asyncio.to_thread(check_the_house, studio)
     await asyncio.wrap_future(studio.engine.unload())
     studio.sleep.start(studio.settings.somni.framework_path, studio.paths, python=sys.executable,
-                       tools=studio.settings.somni.repo_path / "tools")
+                       tools=tools_dir(studio.settings.somni.repo_path))
 
 
 async def sleep_when_idle(studio: Studio, wait_s: float = 120.0) -> None:

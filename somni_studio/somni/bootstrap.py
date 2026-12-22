@@ -20,7 +20,8 @@ from .home import DEFAULT_BASE_MODEL, HomePaths, base_model, find_experts, read_
 # llama.cpp can run them), subject tags after memory formation (they shape the memory graph).
 NEW_HOME_CONFIG = {
     "backend": "llamacpp",          # Somni's switch for "the real system" (not the toy brain)
-    "trainer": "experts",
+    "trainer": "auto",             # the training backend that suits this machine (framework models/backends.py):
+    #                                PyTorch experts where it trains safely, llama.cpp over Vulkan where it does not
     "expert_route": False,         # plain adapters (llama.cpp runs them); routed lost at scale (docs/experiments.md)
     "wake": "hf",
     # Epochs for a real model: Somni's defaults (12 a night, 30 a rebuild) are tuned on its toy self-test; its own

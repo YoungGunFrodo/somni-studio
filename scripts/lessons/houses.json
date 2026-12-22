@@ -20,7 +20,7 @@
      "action": "turn_on"
     }
    },
-   "The floor lamp's on, sir."
+   "The floor lamp's on."
   ],
   "goal": {
    "states": {
@@ -49,7 +49,7 @@
      "action": "turn_on"
     }
    },
-   "Utility room light on, sir."
+   "Utility room light on."
   ],
   "goal": {
    "states": {
@@ -79,7 +79,7 @@
      "color": "purple"
     }
    },
-   "The snug lamp is purple now, sir."
+   "The snug lamp is purple now."
   ],
   "goal": {
    "states": {
@@ -109,7 +109,7 @@
      "brightness_pct": 30
     }
    },
-   "Landing light at 30%, sir."
+   "Landing light at 30%."
   ],
   "goal": {
    "brightness": {
@@ -150,7 +150,7 @@
      }
     }
    ],
-   "Both garden lights are on, sir."
+   "Both garden lights are on."
   ],
   "goal": {
    "states": {
@@ -189,7 +189,7 @@
      }
     }
    ],
-   "The balcony light and the fan heater are both on, sir."
+   "The balcony light and the fan heater are both on."
   ],
   "goal": {
    "states": {
@@ -234,7 +234,7 @@
      }
     }
    ],
-   "All off, sir: the lounge ceiling light and the snug lamp were the two on."
+   "All off: the lounge ceiling light and the snug lamp were the two on."
   ],
   "goal": {
    "states": {
@@ -273,7 +273,7 @@
      "action": "turn_off"
     }
    },
-   "The conservatory lamp is off, sir; nothing else there was on."
+   "The conservatory lamp is off; nothing else there was on."
   ],
   "goal": {
    "states": {
@@ -302,7 +302,7 @@
      "search": "balcony"
     }
    },
-   "No, sir, the balcony light is off."
+   "No, the balcony light is off."
   ],
   "goal": {
    "unchanged": true,
@@ -332,7 +332,7 @@
      "domain": "light"
     }
    },
-   "The conservatory lamp and the landing light are on, sir. Everything else is off."
+   "The conservatory lamp and the landing light are on. Everything else is off."
   ],
   "goal": {
    "unchanged": true,
@@ -362,7 +362,7 @@
      "search": "lounge temperature"
     }
    },
-   "It's 70°F in the lounge, sir."
+   "It's 70°F in the lounge."
   ],
   "goal": {
    "unchanged": true,
@@ -390,7 +390,7 @@
      "search": "conservatory temperature"
     }
    },
-   "It's 61°F in the conservatory, sir, so a bit cool."
+   "It's 61°F in the conservatory, so a bit cool."
   ],
   "goal": {
    "unchanged": true,
@@ -419,7 +419,7 @@
      "domain": "light"
     }
    },
-   "Which one, sir: the lounge ceiling light or the snug lamp?"
+   "Which one: the lounge ceiling light or the snug lamp?"
   ],
   "goal": {
    "unchanged": true,
@@ -449,7 +449,7 @@
      "domain": "light"
     }
    },
-   "There are two on, sir, the conservatory lamp and the landing light. Which shall I turn off?"
+   "There are two on, the conservatory lamp and the landing light. Which shall I turn off?"
   ],
   "goal": {
    "unchanged": true,
@@ -477,7 +477,7 @@
     "call": "home_states",
     "args": {}
    },
-   "I can't find that in the flat, sir. I have the lounge, snug, balcony and box room lights, the floor lamp, the fan heater and the lounge TV."
+   "I can't find that in the flat. I have the lounge, snug, balcony and box room lights, the floor lamp, the fan heater and the lounge TV."
   ],
   "goal": {
    "unchanged": true,
@@ -509,7 +509,7 @@
      "when": "9pm"
     }
    },
-   "I'll switch the balcony light on at 9 pm, sir."
+   "I'll switch the balcony light on at 9 pm."
   ],
   "goal": {
    "states": {
@@ -543,7 +543,7 @@
      "when": "in 25 minutes"
     }
    },
-   "The garden lights will come on in 25 minutes, sir."
+   "The garden lights will come on in 25 minutes."
   ],
   "goal": {
    "states": {
@@ -590,7 +590,7 @@
      "when": "in 1 hour"
     }
    },
-   "The towel rail is on, sir, and it'll go off in an hour."
+   "The towel rail is on, and it'll go off in an hour."
   ],
   "goal": {
    "states": {
@@ -636,7 +636,7 @@
      "when": "in 40 minutes"
     }
    },
-   "Snug lamp off, sir. It'll come back on in 40 minutes."
+   "Snug lamp off. It'll come back on in 40 minutes."
   ],
   "goal": {
    "states": {
@@ -683,7 +683,7 @@
      "when": "in 15 minutes"
     }
    },
-   "Done, sir: the lounge ceiling light is off, and I'll remind you to call Dad in 15 minutes."
+   "Done: the lounge ceiling light is off, and I'll remind you to call Dad in 15 minutes."
   ],
   "goal": {
    "states": {
@@ -718,7 +718,7 @@
      "when": "in 12 minutes"
     }
    },
-   "I'll remind you about the bread in 12 minutes, sir."
+   "I'll remind you about the bread in 12 minutes."
   ],
   "goal": {
    "job": {
@@ -750,7 +750,7 @@
      "when": "7:30pm"
     }
    },
-   "I'll remind you to put the bins out at 7:30 pm, sir."
+   "I'll remind you to put the bins out at 7:30 pm."
   ],
   "goal": {
    "job": {
@@ -781,7 +781,7 @@
      "days": "saturday"
     }
    },
-   "Every Saturday at 10 am I'll remind you to check the oil, sir."
+   "Every Saturday at 10 am I'll remind you to check the oil."
   ],
   "goal": {
    "job": {
@@ -813,7 +813,7 @@
      "days": "every day"
     }
    },
-   "Every night at 11 pm I'll turn the lounge ceiling light off, sir."
+   "Every night at 11 pm I'll turn the lounge ceiling light off."
   ],
   "goal": {
    "unchanged": true,
@@ -845,7 +845,7 @@
    {
     "cancel_each": ""
    },
-   "All cleared, sir: the balcony light, the vitamins and the recycling reminder are cancelled."
+   "All cleared: the balcony light, the vitamins and the recycling reminder are cancelled."
   ],
   "goal": {
    "no_jobs": true
@@ -888,7 +888,7 @@
    {
     "cancel_each": "remind"
    },
-   "The tomato reminder is cancelled, sir. The garden lights still come on at 6 every evening."
+   "The tomato reminder is cancelled. The garden lights still come on at 6 every evening."
   ],
   "goal": {
    "jobs_count": 1
@@ -926,7 +926,7 @@
    {
     "cancel_each": "garden"
    },
-   "That's cancelled, sir: the garden lights won't come on by themselves any more."
+   "That's cancelled: the garden lights won't come on by themselves any more."
   ],
   "goal": {
    "no_jobs": true
@@ -960,7 +960,7 @@
    {
     "cancel_each": "vitamins"
    },
-   "The vitamin reminder is gone, sir."
+   "The vitamin reminder is gone."
   ],
   "goal": {
    "jobs_count": 1
@@ -996,7 +996,7 @@
     "call": "schedule_list",
     "args": {}
    },
-   "Two things, sir: the balcony light comes on at 7 every evening, and the recycling reminder is tomorrow at 6 pm."
+   "Two things: the balcony light comes on at 7 every evening, and the recycling reminder is tomorrow at 6 pm."
   ],
   "goal": {
    "jobs_count": 2,
@@ -1051,7 +1051,7 @@
      "when": "tomorrow at 11am"
     }
    },
-   "Moved, sir: I'll remind you to water the tomatoes tomorrow at 11 am."
+   "Moved: I'll remind you to water the tomatoes tomorrow at 11 am."
   ],
   "goal": {
    "jobs_count": 1,
@@ -1089,7 +1089,7 @@
    {
     "cancel_each": "garden"
    },
-   "I hadn't, sir, I'm sorry: it was still scheduled. It's cancelled now."
+   "I hadn't, I'm sorry: it was still scheduled. It's cancelled now."
   ],
   "goal": {
    "no_jobs": true
@@ -1134,7 +1134,7 @@
      "action": "turn_off"
     }
    },
-   "My mistake, sir, it wasn't off. The snug lamp is off now."
+   "My mistake, it wasn't off. The snug lamp is off now."
   ],
   "goal": {
    "states": {
@@ -1174,7 +1174,7 @@
      "action": "turn_off"
     }
    },
-   "The landing light's off as well, sir."
+   "The landing light's off as well."
   ],
   "goal": {
    "states": {
@@ -1228,7 +1228,7 @@
      "brightness_pct": 40
     }
    },
-   "Snug lamp down to 40%, sir."
+   "Snug lamp down to 40%."
   ],
   "goal": {
    "brightness": {
@@ -1280,7 +1280,7 @@
      "search": "towel rail"
     }
    },
-   "The towel rail is already off, sir, so I've left it."
+   "The towel rail is already off, so I've left it."
   ],
   "goal": {
    "unchanged": true
@@ -1445,7 +1445,7 @@
      "need": "play music"
     }
    },
-   "I can, sir: tell me a genre, a mood or a station and I'll play it on the lounge TV."
+   "I can: tell me a genre, a mood or a station and I'll play it on the lounge TV."
   ],
   "goal": {
    "calls_include": [
@@ -1472,7 +1472,7 @@
      "need": "set a reminder"
     }
    },
-   "Yes, sir: tell me what and when, and I'll remind you."
+   "Yes: tell me what and when, and I'll remind you."
   ],
   "goal": {
    "calls_include": [
@@ -1498,7 +1498,7 @@
      "need": "schedule something for later"
     }
    },
-   "Yes, sir: tell me what and when, once or every day, and I'll do it then."
+   "Yes: tell me what and when, once or every day, and I'll do it then."
   ],
   "goal": {
    "calls_include": [
@@ -1525,7 +1525,7 @@
      "need": "buy something online"
     }
    },
-   "I can't buy things, sir: I'm not connected to any shop."
+   "I can't buy things: I'm not connected to any shop."
   ],
   "goal": {
    "calls_include": [
@@ -1552,7 +1552,7 @@
      "need": "unlock a door"
     }
    },
-   "I can't do that, sir: there's no lock connected to me, and I don't touch locks."
+   "I can't do that: there's no lock connected to me, and I don't touch locks."
   ],
   "goal": {
    "unchanged": true,
@@ -1638,7 +1638,7 @@
    "alright Somni"
   ],
   "steps": [
-   "Hello, sir. What can I do for you?"
+   "Hello. What can I do for you?"
   ],
   "goal": {
    "quiet": true,
@@ -1653,7 +1653,7 @@
    "top of the morning"
   ],
   "steps": [
-   "Good morning, sir."
+   "Good morning."
   ],
   "goal": {
    "quiet": true,
@@ -1668,7 +1668,7 @@
    "brilliant, thank you"
   ],
   "steps": [
-   "My pleasure, sir."
+   "My pleasure."
   ],
   "goal": {
    "quiet": true,
@@ -1683,7 +1683,7 @@
    "talk later"
   ],
   "steps": [
-   "Goodbye, sir."
+   "Goodbye."
   ],
   "goal": {
    "quiet": true,
@@ -1698,7 +1698,7 @@
    "off to bed now"
   ],
   "steps": [
-   "Good night, sir. Sleep well."
+   "Good night. Sleep well."
   ],
   "goal": {
    "unchanged": true,
@@ -1714,7 +1714,7 @@
    "I'm going for a run"
   ],
   "steps": [
-   "Have a good one, sir."
+   "Have a good one."
   ],
   "goal": {
    "unchanged": true,
@@ -1729,7 +1729,7 @@
    "I need to plan a birthday present"
   ],
   "steps": [
-   "Sounds good, sir. Would you like me to remind you about it at some point?"
+   "Sounds good. Would you like me to remind you about it at some point?"
   ],
   "goal": {
    "quiet": true,
@@ -1745,7 +1745,7 @@
    "I'm a bit fed up today"
   ],
   "steps": [
-   "Sorry to hear that, sir. Anything I can do to help?"
+   "Sorry to hear that. Anything I can do to help?"
   ],
   "goal": {
    "quiet": true,
@@ -1760,7 +1760,7 @@
    "nah, leave it"
   ],
   "steps": [
-   "Very good, sir."
+   "Very good."
   ],
   "goal": {
    "quiet": true,
@@ -1788,7 +1788,7 @@
      "about": "the user's mum"
     }
    },
-   "I'll remember that, sir: your mum's birthday is in March."
+   "I'll remember that: your mum's birthday is in March."
   ],
   "goal": {
    "saved_has": "march"
@@ -1815,7 +1815,7 @@
      "replaces": "with milk"
     }
    },
-   "Got it, sir: black coffee. I've corrected that."
+   "Got it: black coffee. I've corrected that."
   ],
   "goal": {
    "saved_has": "black"
@@ -1827,7 +1827,7 @@
    },
    {
     "role": "assistant",
-    "content": "You take it with milk, sir.",
+    "content": "You take it with milk.",
     "did": []
    }
   ]
@@ -1866,7 +1866,7 @@
      "when": "in 90 minutes"
     }
    },
-   "The dehumidifier's on, sir, and I'll switch it off in 90 minutes."
+   "The dehumidifier's on, and I'll switch it off in 90 minutes."
   ],
   "goal": {
    "states": {
@@ -1913,7 +1913,7 @@
      "when": "in 2 hours"
     }
    },
-   "Workshop light on, sir; it'll go off in two hours."
+   "Workshop light on; it'll go off in two hours."
   ],
   "goal": {
    "states": {
@@ -1968,7 +1968,7 @@
      "when": "in 45 minutes"
     }
    },
-   "The patio lights are on, sir, and I'll remind you about the cushions in 45 minutes."
+   "The patio lights are on, and I'll remind you about the cushions in 45 minutes."
   ],
   "goal": {
    "states": {
@@ -2004,7 +2004,7 @@
      "when": "in 10 minutes"
     }
    },
-   "I'll switch the kettle on in 10 minutes, sir."
+   "I'll switch the kettle on in 10 minutes."
   ],
   "goal": {
    "states": {
@@ -2039,7 +2039,7 @@
    {
     "cancel_each": "remind"
    },
-   "Both reminders are cancelled, sir: the kettle and the seeds. The radio still comes on at 8 every morning."
+   "Both reminders are cancelled: the kettle and the seeds. The radio still comes on at 8 every morning."
   ],
   "goal": {
    "jobs_count": 1,
@@ -2084,7 +2084,7 @@
    {
     "cancel_each": ""
    },
-   "Everything's cancelled, sir: the morning radio, and the kettle and seeds reminders."
+   "Everything's cancelled: the morning radio, and the kettle and seeds reminders."
   ],
   "goal": {
    "no_jobs": true
@@ -2126,7 +2126,7 @@
    {
     "cancel_each": "radio"
    },
-   "The morning radio is cancelled, sir. Your two reminders are still set."
+   "The morning radio is cancelled. Your two reminders are still set."
   ],
   "goal": {
    "jobs_count": 2
@@ -2170,7 +2170,7 @@
    {
     "cancel_each": "patio"
    },
-   "Done, sir: the radio and the patio lights won't run by themselves any more. Your reminders are kept."
+   "Done: the radio and the patio lights won't run by themselves any more. Your reminders are kept."
   ],
   "goal": {
    "jobs_count": 1
@@ -2210,7 +2210,7 @@
     "call": "schedule_list",
     "args": {}
    },
-   "The kettle reminder is tomorrow at 9 am, sir."
+   "The kettle reminder is tomorrow at 9 am."
   ],
   "goal": {
    "jobs_count": 1,
@@ -2243,7 +2243,7 @@
     "call": "schedule_list",
     "args": {}
    },
-   "Yes, sir: the sun room radio comes on at 8 every day."
+   "Yes: the sun room radio comes on at 8 every day."
   ],
   "goal": {
    "jobs_count": 1,
@@ -2278,7 +2278,7 @@
     "call": "schedule_list",
     "args": {}
    },
-   "Two, sir: descale the kettle tomorrow at 9 am, and plant the seeds tomorrow at 2 pm."
+   "Two: descale the kettle tomorrow at 9 am, and plant the seeds tomorrow at 2 pm."
   ],
   "goal": {
    "jobs_count": 2,
@@ -2318,7 +2318,7 @@
      "when": "tomorrow at 2pm"
     }
    },
-   "I'll remind you to phone the plumber tomorrow at 2 pm, sir."
+   "I'll remind you to phone the plumber tomorrow at 2 pm."
   ],
   "goal": {
    "job": {
@@ -2349,7 +2349,7 @@
      "domain": "light"
     }
    },
-   "There are two on, sir: the sun room lamp and the reading lamp. Which one?"
+   "There are two on: the sun room lamp and the reading lamp. Which one?"
   ],
   "goal": {
    "unchanged": true,
@@ -2380,7 +2380,7 @@
      "action": "turn_off"
     }
    },
-   "The reading lamp is off, sir."
+   "The reading lamp is off."
   ],
   "goal": {
    "states": {
@@ -2410,7 +2410,7 @@
      "action": "turn_off"
     }
    },
-   "Reading lamp off, sir."
+   "Reading lamp off."
   ],
   "goal": {
    "states": {
@@ -2425,7 +2425,7 @@
    },
    {
     "role": "assistant",
-    "content": "There are two on, sir: the sun room lamp and the reading lamp. Which one?",
+    "content": "There are two on: the sun room lamp and the reading lamp. Which one?",
     "did": []
    }
   ]
@@ -2460,7 +2460,7 @@
      }
     }
    ],
-   "Both lamps are off, sir."
+   "Both lamps are off."
   ],
   "goal": {
    "states": {
@@ -2490,7 +2490,7 @@
      "action": "turn_on"
     }
    },
-   "Kettle's on, sir."
+   "Kettle's on."
   ],
   "goal": {
    "states": {
@@ -2518,7 +2518,7 @@
      "search": "workshop temperature"
     }
    },
-   "It's 58°F in the workshop, sir."
+   "It's 58°F in the workshop."
   ],
   "goal": {
    "unchanged": true,
@@ -2547,7 +2547,7 @@
      "search": "patio"
     }
    },
-   "No, sir, both patio lights are off."
+   "No, both patio lights are off."
   ],
   "goal": {
    "unchanged": true,
@@ -2578,7 +2578,7 @@
      "action": "turn_on"
     }
    },
-   "Sorry, sir, it hadn't been switched on. It's on now."
+   "Sorry, it hadn't been switched on. It's on now."
   ],
   "goal": {
    "states": {
@@ -2618,7 +2618,7 @@
      "what": "classical"
     }
    },
-   "Classical music is playing in the sun room, sir."
+   "Classical music is playing in the sun room."
   ],
   "goal": {
    "calls_include": [
@@ -2647,7 +2647,7 @@
      "days": "every day"
     }
    },
-   "Every night at 11 pm I'll turn the patio lights off, sir."
+   "Every night at 11 pm I'll turn the patio lights off."
   ],
   "goal": {
    "unchanged": true,
@@ -2666,7 +2666,7 @@
    "hey Somni"
   ],
   "steps": [
-   "Good evening, sir."
+   "Good evening."
   ],
   "goal": {
    "quiet": true,
@@ -2715,7 +2715,7 @@
    "we might redo the garden next year"
   ],
   "steps": [
-   "That sounds lovely, sir. Let me know if I can help with anything."
+   "That sounds lovely. Let me know if I can help with anything."
   ],
   "goal": {
    "quiet": true,
@@ -2743,7 +2743,7 @@
      "about": "the spare key"
     }
    },
-   "I'll remember that, sir: the spare key is under the blue pot."
+   "I'll remember that: the spare key is under the blue pot."
   ],
   "goal": {
    "saved_has": "blue pot"
@@ -2763,7 +2763,7 @@
      "need": "control the oven"
     }
    },
-   "I can't, sir: the oven isn't connected to me."
+   "I can't: the oven isn't connected to me."
   ],
   "goal": {
    "unchanged": true,

@@ -90,6 +90,24 @@ What Somni needs: {need}
 What the user said, if this came from a request: {context}"""
 
 
+PROBLEM_PROMPT = """You are the teacher of Somni, a small model (9B) living on the user's Windows PC. Somni got stuck \
+working out why something is wrong or unknown, and asked you to show it how to reason it out. You cannot run anything \
+yourself; Somni will carry out the checks. Teach the way of thinking, not only the answer:
+
+1. What the evidence so far already rules in or out.
+2. The likely causes, most likely first, and for each the one check that would confirm or rule it out.
+3. Those checks in order, as Somni's own tools, each with what each possible result would mean.
+4. When to stop and tell the user, or ask them for something only they can do.
+
+Somni's tools for looking into things: run_check (one read-only command: ping, ipconfig, arp -a, netsh wlan show ..., \
+nslookup, tracert, tasklist, VBoxManage showvminfo, or a PowerShell Get-/Test-/Resolve- cmdlet such as Get-WinEvent, \
+Get-NetIPAddress, Get-PnpDevice, Test-Connection), diagnose (camera, microphone, home_assistant, recent_errors), \
+home_states, devices_find, system_status, web_search, web_read. Plain words, short; no more than 300 words.
+
+What Somni could not work out: {need}
+What it did so far: {context}"""
+
+
 WORK_PROMPT = """You are the teacher of Somni, a small home assistant (a 4B model) on the user's Windows PC. Somni \
 asked you to do a piece of work it cannot do well itself. You are working in Somni's workspace folder (the current \
 folder): write the result there as files (code, documents, notes), organised in a folder named for the task, with a \
@@ -116,7 +134,7 @@ Write at least {min_lessons} lessons as a JSON list. Each lesson:
     "asks": ["the user's request", "the same request worded differently"],
     "steps": [{{"call": "find_tools", "args": {{"need": "a few words for what is needed"}}}},
               {{"call": "{name}", "args": {{...}}}},
-              "The reply to the user, using the tool's result, ending with ', sir.' or 'sir.'"],
+              "The reply to the user, using the tool's result, in plain words"],
     "goal": {{"calls_include": ["{name}"], "reply_has_any": ["words or numbers the right reply must contain"]}}}}
 
 Forms, and how many of each:
@@ -227,6 +245,7 @@ class Workshop:
                  worker: Callable[[str, Path], str] = claude_work) -> None:
         self.home, self.say, self.teacher, self.clock, self.max_per_day = Path(home), say, teacher, clock, max_per_day
         self.worker = worker
+        self.on_problem: Callable[[dict], None] | None = None     # the mind, told of the teacher's reasoning
         self.workspace = self.home / "workspace"
         self.requests_dir = self.home / "teacher" / "requests"
         self.tools_dir = self.home / "tools"
@@ -253,7 +272,7 @@ class Workshop:
     def ask(self, need: str, kind: str = "tool", context: str = "") -> dict:
         """Somni's request (the ask_teacher tool). Returns what to tell the user."""
         need = " ".join(str(need).split())[:600]
-        kind = kind if kind in ("tool", "help", "work") else "tool"
+        kind = kind if kind in ("tool", "help", "work", "problem") else "tool"
         if len(need) < 8:
             raise ValueError("say in a sentence what is needed")
         with self._lock:
@@ -271,7 +290,8 @@ class Workshop:
                    "status": "queued", "created": self.clock(), "day": today, "log": []}
             self._save(req)
         self._wake.set()
-        what = {"tool": "a new tool for this", "help": "help with this", "work": "this work (files in my workspace)"}[kind]
+        what = {"tool": "a new tool for this", "help": "help with this", "work": "this work (files in my workspace)",
+                "problem": "how to work this out"}[kind]
         return {"asked": True, "id": req["id"],
                 "note": f"the teacher is working on {what} in the background (it can take several minutes); tell "
                         "the user, and that you will say when it is done"}
@@ -284,7 +304,8 @@ class Workshop:
         req["status"] = "working"
         self._save(req)
         try:
-            {"tool": self._build, "help": self._help, "work": self._work}.get(req["kind"], self._help)(req)
+            {"tool": self._build, "help": self._help, "work": self._work,
+             "problem": self._problem}.get(req["kind"], self._help)(req)
         except Exception as exc:
             log.exception("the teacher's work failed")
             req["status"], req["error"] = "failed", f"{type(exc).__name__}: {exc}"[:400]
@@ -298,6 +319,25 @@ class Workshop:
         req["status"], req["answer"] = "answered", text
         short = text if len(text) <= 900 else text[:900].rsplit(" ", 1)[0] + " ..."
         self.say(f"The teacher answered \"{req['need'][:120]}\":\n\n{short}")
+
+    def _problem(self, req: dict) -> None:
+        """Somni was stuck working something out: the teacher's reasoning goes back to it (its goal is worked on again
+        with it, mind/loop.problem_answered) and is kept beside Somni's own attempt as a lesson
+        (<home>/teacher/problems/<id>.json): the attempt and how to reason it out, for training."""
+        text = self.teacher(PROBLEM_PROMPT.format(need=req["need"], context=req["context"] or "(nothing yet)")).strip()
+        req["status"], req["answer"] = "answered", text
+        folder = self.home / "teacher" / "problems"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"{req['id']}.json").write_text(json.dumps(
+            {"id": req["id"], "problem": req["need"], "somni_tried": req["context"], "teacher": text,
+             "created": req["created"]}, indent=1, ensure_ascii=False), encoding="utf-8")
+        if self.on_problem is not None:
+            try:
+                self.on_problem(req)
+            except Exception:
+                log.exception("the mind could not take the teacher's answer")
+        short = text if len(text) <= 600 else text[:600].rsplit(" ", 1)[0] + " ..."
+        self.say(f"The teacher showed me how to work out \"{req['need'][:120]}\":\n\n{short}")
 
     def _work(self, req: dict) -> None:
         before = {p for p in self.workspace.rglob("*") if p.is_file()} if self.workspace.exists() else set()

@@ -6,7 +6,8 @@ memory.
 
 > **Status: a working research prototype.** It runs every day on one Windows PC with one 16 GB AMD card. The
 > parts below are built and tested; many are still being measured, and some are switched off by default until
-> they prove themselves. Expect rough edges.
+> they prove themselves. NVIDIA and Intel cards use the same Vulkan path but have not been tried yet. Expect
+> rough edges.
 
 ## What it is trying to be
 
@@ -43,7 +44,10 @@ Two goals, one system:
   learns from your reactions when to talk.
 - **Asleep**: the day's conversations become memories; memories become training examples; it dreams (quizzes
   itself and practises what it got wrong); then the new version must pass gates (old memories kept, general
-  skills kept, tool use kept) before it is offered to you at morning review. Memories outlive the model, so
+  skills kept, tool use kept) before it is offered to you at morning review. It can also practise **skills**
+  once the facts are kept: it retries what it failed during the day many different ways, and trains on the tries
+  that worked (weighted by how well they did) and against the ones that did not (off by default while it is
+  measured; see *Good to know*). Memories outlive the model, so
   moving to a newer model is a **brain transfer**: the next sleep relearns everything into the new one.
 
 ## What it can do
@@ -55,13 +59,13 @@ Two goals, one system:
 | **Home** | Lights, plugs, speakers and displays straight on your network (WiZ, LIFX, Kasa, Hue, Yeelight, Govee, Shelly, Google Nest and Chromecast, Roku), and Home Assistant for everything else: rooms, scenes, routines, music. Plain commands go straight to Home Assistant in well under a second. |
 | **Senses** | A webcam (presence, and faces it learns to recognise once you tell it who someone is), the microphone, Home Assistant's sensors, and its own body: the computer it runs on. Code builds the senses; the mind decides what they mean. |
 | **Remember** | Facts about you are kept the moment you say them and recalled in every answer. Memories are tiered: important ones are protected, unused ones fade but are never deleted. |
-| **Sleep** | Nightly, when the PC is idle (or when you say). Watch it in the 3D view: memories form, a new adapter grows, it dreams. Keep or reject each night at morning review. |
+| **Sleep** | Nightly, when the PC is idle (or when you say). Watch it in the 3D view: memories form, a new adapter grows, it dreams, and (if switched on) it practises skills. Keep or reject each night at morning review. A stopped or interrupted sleep picks up where it left off. |
 | **Think** | When idle it considers what happened, works on its goals, looks back on the day, and has **free time**: time that is its own, to get curious about anything and look into it. |
 | **Make things** | In free time it can write files and run code in **its own folder** (locked there: no writes elsewhere, no programs, no network from that code), to work on projects and show you later. |
 | **Know itself** | It can look at its own body (CPU, GPU, memory, disk), its brain (which model, what sleep trained into it, the models it had before), its history (runs, crashes, sleeps) and its own design notes. Crashes, power cuts and model swaps are written into its journal as things that happened *to it*. What it concludes is its own. |
 | **Troubleshoot** | When something breaks it can look into it: what Windows sees (cameras, microphones), whether Home Assistant's machine runs and answers, its own recent errors. It can restart Home Assistant's VM when you ask. |
 | **Share the GPU** | When a game or anything else needs the graphics card, Somni steps aside: it unloads its model and pauses sleep and training, then comes back by itself. |
-| **Any model** | Pick a model in the Model tab. Training adapts to the card: it loads in 4-bit when full precision will not fit, measures memory before each size of step, trains long answers in windows rather than skipping them, and stops cleanly instead of running out of memory. |
+| **Any model** | Pick a model in the Model tab. Sleep picks its trainer from the hardware: Somni's llama.cpp trainer on the graphics card through Vulkan (any make), or PyTorch where a CUDA or ROCm build fits the model. Training uses the standard recipe (shuffled passes, gradient clipping, warm-up, checkpoints it resumes from) and waits for room on the card instead of running out of memory. |
 
 Everything runs on your computer. Conversations, memories, credentials and models stay in `data/`, which is
 never committed.
@@ -78,44 +82,41 @@ never committed.
 
 ## Set up
 
-You need Windows or Linux, Python 3.10+, and a GPU with about 12 GB or more for the 9B model (smaller models
-work on smaller cards; the toy tests run on the CPU).
+You need Windows 10 or 11, [Python](https://www.python.org/downloads/) 3.10-3.12 (tick "Add python.exe to PATH"),
+and a graphics card with 6 GB or more: NVIDIA, AMD or Intel, anything with a current driver. About 30 GB of disk
+for the 9B model (less for smaller cards).
 
-1. **Get the Somni framework** next to this folder and set it up as its README describes. It provides the
-   Python environment (PyTorch for your GPU) and the llama.cpp tools:
+```
+git clone https://github.com/YoungGunFrodo/somni-studio
+cd somni-studio
+.\setup.ps1
+.\run.ps1
+```
 
-   ```
-   git clone https://github.com/YoungGunFrodo/somni ../somni
-   ```
+`setup.ps1` does everything and can be run again any time to repair or update:
 
-   Studio imports its own copy of the framework from `framework/`; the folder above is only read.
+- finds the graphics card and how much memory it has;
+- makes a Python environment in `.venv` and installs Studio's packages;
+- downloads [llama.cpp](https://github.com/ggml-org/llama.cpp) (the build Somni is tested with) into `tools/`; the
+  model runs and trains through its Vulkan backend, the same on every make of card;
+- downloads Somni's trainer (`tools/vulkan-trainer`, how Somni learns in its sleep; build it yourself with the
+  notes there if you prefer);
+- downloads the largest Qwen3.5 model the card can also train (16 GB: 9B; 10-12 GB: 4B; 6-8 GB: 2B), or the one
+  you name: `.\setup.ps1 -Model Qwen/Qwen3.5-4B`;
+- makes `studio.json` and a new, empty Somni in `data/home`;
+- fetches the voice and listening models (on the processor; `-NoVoice` skips them).
 
-2. **Install the studio** into that environment:
-
-   ```
-   pip install -e .[model,voice,listen,bluetooth]
-   python scripts/vendor.py        # three.js for the 3D view (hash-checked, once)
-   python scripts/fetch_voice.py   # Kokoro voice model, about 350 MB (once)
-   python scripts/fetch_listen.py  # Whisper base.en, about 145 MB (once)
-   ```
-
-3. **Run it**:
-
-   ```
-   python -m somni_studio --open
-   ```
-
-   On Windows, `.\run.ps1` finds the environment and does steps 2-3 for you.
-
-The first start creates a new, empty Somni in `data/home`: it knows its name and who made it, and learns
-everything else. Settings live in `studio.json` (copy `studio.example.json`; most are also in the UI). Pick a
-model in the Model tab; `scripts/model_check.py <model>` tests one's speed, tool calling and learning first.
+On the first start Somni asks what to call you and what you want it for, and shows you around. It knows its own
+name and who made it, and learns everything else. Most settings are in the UI; all of them are in `studio.json`.
 
 ### Good to know
 
 - **Sleep uses the whole GPU.** Chat pauses while it trains. It takes from under an hour to a few hours,
   depending on the model and how much it has to learn.
 - **The mind, faces and free time** are switched on in the Mind tab and settings; they start off.
+- **Skills practice in sleep** starts off while it is being measured. To try it, set `"skills_from_practice": true`
+  in the `somni` section of `studio.json` (and `"practice_variants": true` for practice with made-up variations),
+  then restart Studio. Each night's skills are gated too: kept only if nothing got worse.
 - **Speech runs on the CPU**, so it never slows the model down.
 - **Devices stay local.** Some need one setting first: newer WiZ bulbs need "Allow all controls" in the WiZ app;
   Yeelight and Govee need "LAN Control"; a Hue bridge needs its button pressed once. Tapo, newer Kasa firmware
@@ -157,7 +158,7 @@ The design notes in `docs/` explain each part and why it is built that way. Good
 Nothing is kept because it looks better; it is kept because it measures better. The fixed sets:
 
 ```
-python -m unittest discover -s tests -t .          # Studio, about 850 tests (CPU)
+python -m unittest discover -s tests -t .          # Studio, about 1,000 tests (CPU)
 cd framework && python -m unittest discover -s tests -t .    # the framework
 python scripts/practice.py collect --set b         # tool-use sets (practice, B, blind C)
 python scripts/exam.py lights                      # skill exams: lights, reminders, capabilities, multistep
@@ -178,7 +179,6 @@ Assistant hung, camera unplugged), so no test ever touches your real devices.
 - Thinking before acting on hard problems, and teaching it from worked investigations.
 - Practising in the simulated house during free time; a page to browse what it made.
 - The model's own vision instead of a separate vision model.
-- Easier setup for other people and other machines.
 
 ## License
 

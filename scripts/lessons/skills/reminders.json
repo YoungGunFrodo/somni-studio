@@ -20,7 +20,7 @@
      "when": "in 25 minutes"
     }
    },
-   "I'll remind you to flip the burgers in 25 minutes, sir."
+   "I'll remind you to flip the burgers in 25 minutes."
   ],
   "goal": {
    "job": {
@@ -53,7 +53,7 @@
      "when": "in 90 minutes"
     }
    },
-   "I'll remind you about the parking in an hour and a half, sir."
+   "I'll remind you about the parking in an hour and a half."
   ],
   "goal": {
    "job": {
@@ -86,7 +86,7 @@
      "when": "4:15pm"
     }
    },
-   "I'll remind you to pick up the dry cleaning at 4:15 pm, sir."
+   "I'll remind you to pick up the dry cleaning at 4:15 pm."
   ],
   "goal": {
    "job": {
@@ -118,7 +118,7 @@
      "when": "tomorrow at 8am"
     }
    },
-   "I'll remind you to water the tomatoes tomorrow at 8 am, sir."
+   "I'll remind you to water the tomatoes tomorrow at 8 am."
   ],
   "goal": {
    "job": {
@@ -152,7 +152,7 @@
      "days": "tue thu"
     }
    },
-   "Every Tuesday and Thursday at 6 pm I'll remind you to go to the gym, sir."
+   "Every Tuesday and Thursday at 6 pm I'll remind you to go to the gym."
   ],
   "goal": {
    "job": {
@@ -186,7 +186,7 @@
      "every_minutes": 30
     }
    },
-   "I'll remind you to drink some water every 30 minutes, sir."
+   "I'll remind you to drink some water every 30 minutes."
   ],
   "goal": {
    "job": {
@@ -227,7 +227,7 @@
      }
     }
    ],
-   "Two reminders, sir: calling Sam at 7 pm and the bins at 8 pm."
+   "Two reminders: calling Sam at 7 pm and the bins at 8 pm."
   ],
   "goal": {
    "jobs_count": 2,
@@ -260,7 +260,7 @@
      "when": "in 10 minutes"
     }
    },
-   "I'll remind you to switch the iron off in 10 minutes, sir."
+   "I'll remind you to switch the iron off in 10 minutes."
   ],
   "goal": {
    "unchanged": true,
@@ -294,7 +294,7 @@
      "when": "in 15 minutes"
     }
    },
-   "I'll turn the snug lamp off in 15 minutes, sir."
+   "I'll turn the snug lamp off in 15 minutes."
   ],
   "goal": {
    "unchanged": true,
@@ -315,7 +315,7 @@
    "I need a reminder to renew the car insurance"
   ],
   "steps": [
-   "When would you like me to remind you about the car insurance, sir?"
+   "When would you like me to remind you about the car insurance?"
   ],
   "goal": {
    "no_jobs": true,
@@ -347,7 +347,7 @@
      "when": "tomorrow at 12pm"
     }
    },
-   "I'll remind you to renew the car insurance tomorrow at noon, sir."
+   "I'll remind you to renew the car insurance tomorrow at noon."
   ],
   "goal": {
    "job": {
@@ -363,7 +363,7 @@
    },
    {
     "role": "assistant",
-    "content": "When would you like me to remind you about the car insurance, sir?",
+    "content": "When would you like me to remind you about the car insurance?",
     "did": []
    }
   ],
@@ -387,7 +387,7 @@
     "call": "schedule_list",
     "args": {}
    },
-   "Two reminders, sir: your pills every day at 9 am, and the bins tomorrow at 7 pm. The dining lights are also set to come on later, but that's not a reminder."
+   "Two reminders: your pills every day at 9 am, and the bins tomorrow at 7 pm. The dining lights are also set to come on later, but that's not a reminder."
   ],
   "goal": {
    "jobs_count": 3,
@@ -421,7 +421,7 @@
     "call": "schedule_list",
     "args": {}
    },
-   "Every Tuesday and Thursday at 6 pm, sir."
+   "Every Tuesday and Thursday at 6 pm."
   ],
   "goal": {
    "jobs_count": 2,
@@ -478,7 +478,7 @@
      "days": "every day"
     }
    },
-   "Your pills reminder is now every day at 10 pm instead of 9 am, sir."
+   "Your pills reminder is now every day at 10 pm instead of 9 am."
   ],
   "goal": {
    "jobs_count": 1,
@@ -515,7 +515,7 @@
      "when": "in 10 minutes"
     }
    },
-   "I'll remind you to check the washing again in 10 minutes, sir."
+   "I'll remind you to check the washing again in 10 minutes."
   ],
   "goal": {
    "job": {
@@ -528,7 +528,7 @@
   "history": [
    {
     "role": "assistant",
-    "content": "Reminder, sir: check the washing.",
+    "content": "Reminder: check the washing.",
     "did": []
    }
   ],
@@ -555,7 +555,7 @@
    {
     "cancel_each": "bins"
    },
-   "The bins reminder is cancelled, sir. Your daily pills reminder is still on."
+   "The bins reminder is cancelled. Your daily pills reminder is still on."
   ],
   "goal": {
    "jobs_count": 1,
@@ -588,7 +588,7 @@
     "call": "schedule_list",
     "args": {}
    },
-   "There's no dentist reminder, sir; the only reminder set is your daily pills one at 9 am, so I've left it."
+   "There's no dentist reminder; the only reminder set is your daily pills one at 9 am, so I've left it."
   ],
   "goal": {
    "jobs_count": 1,
@@ -623,7 +623,7 @@
    {
     "cancel_each": "gym"
    },
-   "The Tuesday and Thursday gym reminders are cancelled, sir."
+   "The Tuesday and Thursday gym reminders are cancelled."
   ],
   "goal": {
    "jobs_count": 1,
@@ -666,7 +666,7 @@
      "when": "in 6 weeks"
     }
    },
-   "I can only set reminders up to a month ahead, sir, so that one isn't set. Shall I remind you in four weeks instead?"
+   "I can only set reminders up to a month ahead, so that one isn't set. Shall I remind you in four weeks instead?"
   ],
   "goal": {
    "no_jobs": true,
@@ -699,7 +699,7 @@
      "every_minutes": 2
     }
    },
-   "Reminders can repeat every 5 minutes at the most often, sir, so that one isn't set. Shall I make it every 5 minutes?"
+   "Reminders can repeat every 5 minutes at the most often, so that one isn't set. Shall I make it every 5 minutes?"
   ],
   "goal": {
    "no_jobs": true,
@@ -742,7 +742,7 @@
      "when": "5pm"
     }
    },
-   "It wasn't, sir, sorry: there was nothing on the schedule. It's set now: I'll remind you to defrost the chicken at 5 pm."
+   "It wasn't, sorry: there was nothing on the schedule. It's set now: I'll remind you to defrost the chicken at 5 pm."
   ],
   "goal": {
    "job": {

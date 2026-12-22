@@ -56,19 +56,23 @@ class StudioSettingsTest(unittest.TestCase):
         require_somni(self)
         from types import SimpleNamespace
 
-        from sleepai.config import SleepConfig
+        from sleepai.config import GateConfig, SleepConfig
         from sleepai.models.experts import ExpertTrainer
         from sleepai.models.llm import LLMTeacher
         from sleepai.sleep.evaluation import ProbeCache
 
         from somni_studio.somni import sleep_entry
         system = SimpleNamespace(trainer=ExpertTrainer("base", tempfile.mkdtemp()), teacher=LLMTeacher(url="x"),
-                                 probe_cache=ProbeCache(None), config=SimpleNamespace(sleep=SleepConfig()))
+                                 probe_cache=ProbeCache(None),
+                                 config=SimpleNamespace(sleep=SleepConfig(), gates=GateConfig()))
         with contextlib.redirect_stdout(io.StringIO()) as out:
             on = sleep_entry.studio_settings(system, tempfile.mkdtemp())
         self.assertEqual(set(on), {"roomy-training", "saves-often", "fair-dreams", "sentence-dreams", "kept-dreams",
                                    "mixed-dreams", "mixed-practice", "lookup-reading", "fair-probes", "second-look",
-                                   "styled-questions", "per-person-memory"})
+                                   "styled-questions", "per-person-memory", "split-details", "partial-adoption",
+                                   "skill-floor"})
+        self.assertTrue(system.config.sleep.split_details)
+        self.assertEqual((system.config.gates.partial_adoption, system.config.gates.skill_floor_tolerance), (True, 0.10))
         self.assertEqual((system.trainer.vram_fraction, system.trainer.save_every_s, system.trainer.min_free_gb),
                          (0.8, 300, 5.0))
         self.assertTrue(system.probe_cache.fair and system.teacher.second_look and system.teacher.pair_styles)

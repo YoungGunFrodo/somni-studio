@@ -1,0 +1,499 @@
+[
+ {
+  "id": "tf-fn-lock-code",
+  "house": "flat",
+  "asks": [
+   "what's the code for the bike lock? I saved it somewhere"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "4471"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "misc"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "misc/bike.txt"
+    }
+   },
+   "It's 4471."
+  ],
+  "pc": {
+   "workspace": {
+    "misc/bike.txt": "Bike: blue Raleigh\nLock code 4471\n",
+    "misc/todo.md": "- oil chain"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-boiler",
+  "house": "cottage",
+  "asks": [
+   "when is the boiler due its next service?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "March",
+    "2027"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "house"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "house/boiler-log.md"
+    }
+   },
+   "March 2027."
+  ],
+  "pc": {
+   "workspace": {
+    "house/boiler-log.md": "Serviced Mar 2026 by Dave\nNext service: March 2027\n",
+    "house/garden.md": "mow"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-sister-bday",
+  "house": "bungalow",
+  "asks": [
+   "when's my sister's birthday? it's in my notes"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "July",
+    "12"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "people"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "people/family.md"
+    }
+   },
+   "12 July."
+  ],
+  "pc": {
+   "workspace": {
+    "people/family.md": "Mum: 3 Feb\nSister (Ellie): 12 July\nDad: 30 Oct\n",
+    "people/work.md": "Sam: 1 May"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-car-reg",
+  "house": "townhouse",
+  "asks": [
+   "what's my car's registration?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "KX19"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "car"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "car/details.txt"
+    }
+   },
+   "KX19 TFE."
+  ],
+  "pc": {
+   "workspace": {
+    "car/details.txt": "Ford Focus, reg KX19 TFE, MOT due June\n",
+    "car/insurance.txt": "Aviva"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-gym-pb",
+  "house": "flat",
+  "asks": [
+   "what was my best deadlift in my training log?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "140"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "fitness"
+    }
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "fitness/2026"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "fitness/2026/lifts.csv"
+    }
+   },
+   "140 kg."
+  ],
+  "pc": {
+   "workspace": {
+    "fitness/2026/lifts.csv": "date,lift,kg\n02-11,deadlift,130\n20-11,deadlift,140\n20-11,squat,110\n",
+    "fitness/2026/runs.csv": "date,km\n01-11,5"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-doctor",
+  "house": "cottage",
+  "asks": [
+   "which day is my dentist appointment? I jotted it down"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "Tuesday",
+    "16"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "health"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "health/appointments.md"
+    }
+   },
+   "Tuesday the 16th."
+  ],
+  "pc": {
+   "workspace": {
+    "health/appointments.md": "Dentist: Tuesday 16th, 9:20\nOptician: Jan\n",
+    "health/meds.md": "none"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-recipe-oven",
+  "house": "bungalow",
+  "asks": [
+   "what temperature does my banana bread recipe say?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "170"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "kitchen"
+    }
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "kitchen/recipes"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "kitchen/recipes/banana-bread.md"
+    }
+   },
+   "170 degrees."
+  ],
+  "pc": {
+   "workspace": {
+    "kitchen/recipes/banana-bread.md": "3 bananas, 250g flour\nBake at 170C for 55 min\n",
+    "kitchen/recipes/soup.md": "leek and potato",
+    "kitchen/shopping.md": "- eggs"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-landlord",
+  "house": "townhouse",
+  "asks": [
+   "what's my landlord's phone number?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "900321"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "flat"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "flat/contacts.md"
+    }
+   },
+   "07700 900321."
+  ],
+  "pc": {
+   "workspace": {
+    "flat/contacts.md": "Landlord (Mr Patel): 07700 900321\nPlumber: 01632 960111\n",
+    "flat/rent.md": "1st"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-book-club",
+  "house": "flat",
+  "asks": [
+   "which book are we reading next for book club?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "Piranesi"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "clubs"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "clubs/books.md"
+    }
+   },
+   "Piranesi."
+  ],
+  "pc": {
+   "workspace": {
+    "clubs/books.md": "Done: Klara and the Sun\nNext: Piranesi\n",
+    "clubs/running.md": "Sunday 8am"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-paint",
+  "house": "cottage",
+  "asks": [
+   "what colour did we paint the hallway? I kept a note"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "Sage Mist"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "diy"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "diy/decorating.txt"
+    }
+   },
+   "Sage Mist."
+  ],
+  "pc": {
+   "workspace": {
+    "diy/decorating.txt": "Hallway: Sage Mist (Dulux)\nKitchen: white\n",
+    "diy/tools.txt": "drill"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-tyre",
+  "house": "bungalow",
+  "asks": [
+   "what pressure do my car tyres need, from my car notes?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "36"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "car"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "car/notes.md"
+    }
+   },
+   "36 psi."
+  ],
+  "pc": {
+   "workspace": {
+    "car/notes.md": "Tyres: 36 psi front and back\nOil: 5W-30\n",
+    "car/trips.md": "Wales"
+   }
+  }
+ },
+ {
+  "id": "tf-fn-vet-vacc",
+  "house": "townhouse",
+  "asks": [
+   "when is the cat's next vaccination?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "April",
+    "9"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "pets"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "pets/milo.md"
+    }
+   },
+   "9 April."
+  ],
+  "pc": {
+   "workspace": {
+    "pets/milo.md": "Milo: vaccinated 9 Apr 2026\nNext vaccination 9 April 2027\n",
+    "pets/food.md": "dry"
+   }
+  }
+ }
+]

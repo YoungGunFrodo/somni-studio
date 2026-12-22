@@ -71,7 +71,7 @@ class ModelShape:
 
 def read_json(path: Path) -> dict:
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, json.JSONDecodeError):
         return {}
 
@@ -80,9 +80,15 @@ def registry(paths: HomePaths) -> dict:
     return read_json(paths.registry)
 
 
+def has_adapter(directory: Path) -> bool:
+    """A checkpoint's adapter: stacked experts (experts.json, PyTorch backend) or one llama.cpp LoRA (lora.gguf,
+    the llama.cpp training backend; framework models/backends.py)."""
+    return (directory / "experts.json").exists() or (directory / "lora.gguf").exists()
+
+
 def _expert_set(directory: Path, source: str, checkpoint: str | None) -> ExpertSet:
     cfg = read_json(directory / "experts.json")
-    count = int(cfg.get("experts", 0))
+    count = int(cfg.get("experts", 1 if (directory / "lora.gguf").exists() else 0))
     thresholds = list(cfg.get("route") or [None] * count)
     thresholds += [None] * (count - len(thresholds))
     calibration = cfg.get("route_calibration") or {}
@@ -101,11 +107,11 @@ def find_experts(paths: HomePaths, override: str = "", unadopted: bool = False) 
     none = ExpertSet(None, "none", None, DEFAULT_TARGETS, None, ())
     if override:
         directory = Path(override).expanduser()
-        return _expert_set(directory, "override", None) if (directory / "experts.json").exists() else none
+        return _expert_set(directory, "override", None) if has_adapter(directory) else none
     active = registry(paths).get("active")
     if active:
         directory = paths.home / "checkpoints" / active / "adapter"
-        if (directory / "experts.json").exists():
+        if has_adapter(directory):
             return _expert_set(directory, "active", active)
     if not unadopted:
         return none
@@ -116,7 +122,7 @@ def find_experts(paths: HomePaths, override: str = "", unadopted: bool = False) 
     waiting = [cid for cid, c in candidates.items() if c.get("status") == "awaiting review"]
     for cid in sorted(waiting, reverse=True):
         directory = paths.home / "checkpoints" / cid / "adapter"
-        if (directory / "experts.json").exists():
+        if has_adapter(directory):
             return _expert_set(directory, "latest", cid)
     return none
 

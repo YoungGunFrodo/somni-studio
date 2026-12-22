@@ -270,11 +270,29 @@ class CentersTest(unittest.TestCase):
         ws.tick()
         note = awareness_note(ws)
         self.assertIn("home_assistant", note)
-        self.assertIn("body: model loaded", note)
-        self.assertLessEqual(len(note), 600)
+        self.assertIn("running on loaded", note)
+        self.assertIn("need for sleep", note)
+        self.assertNotIn("sleep pressure", note, "its state in words, not a number")
+        self.assertLessEqual(len(note), 700)
         self.journal.add_event(Event("request", "", "hello there", "user"))
         ws.tick()
         self.assertNotIn("hello there", awareness_note(ws))
+
+    def test_its_need_for_sleep_and_its_wants_are_facts_with_causes(self):
+        from somni_studio.workspace.centers import body_words, wants_words
+        tired = body_words({"sleep_pressure": 0.8, "unslept_conversations": 14, "hours_since_sleep": 30,
+                            "model": "Qwen3.5-9B", "gpu": "free", "tool_calls_hour": 4, "tool_failures_hour": 2})
+        self.assertIn("need for sleep strong", tired)
+        self.assertIn("14 conversations since I last slept 30 hours ago", tired)
+        self.assertIn("2 of my 4 tool calls failed", tired)
+        self.assertIn("no sleep yet", body_words({"sleep_pressure": 0.1, "unslept_conversations": 1,
+                                                  "hours_since_sleep": None, "model": "m", "gpu": "free"}))
+        wants = wants_words({"curiosity": {"pull": 0.9, "why": "3 things happened to you"},
+                             "rapport": {"pull": 0.6, "why": "last talked 9 h ago"},
+                             "care": {"pull": 0.1, "why": "x"}}, 0.5)
+        self.assertTrue(wants.startswith("curiosity (3 things happened to you)"))
+        self.assertIn("rapport", wants)
+        self.assertNotIn("care", wants)
 
 
 if __name__ == "__main__":

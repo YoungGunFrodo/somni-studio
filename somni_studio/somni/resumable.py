@@ -9,6 +9,7 @@ again and it goes on from the saved step ("[train] resumed at step N/M").
 """
 from __future__ import annotations
 
+import os
 import time
 from pathlib import Path
 
@@ -21,6 +22,24 @@ MIN_FREE_GB = 5.0
 RAM_LIMIT_GB = 6.0
 
 
+REST = "1500:120"                 # every 25 min of training, the GPU rests 2 min
+
+
+def rest_setting() -> tuple[float, float]:
+    """SOMNI_TRAIN_REST "every_s:rest_s" ("0:0" or "0" = no rests); a bad value falls back to REST, said in the log."""
+    raw = os.environ.get("SOMNI_TRAIN_REST", REST).strip()
+    try:
+        parts = [float(x) for x in raw.split(":")]
+        if len(parts) == 1 and parts[0] == 0:
+            return 0.0, 0.0
+        every, rest = parts
+        return max(0.0, every), max(0.0, rest)
+    except ValueError:
+        print(f"[resources] SOMNI_TRAIN_REST={raw!r} is not 'every_s:rest_s'; using {REST}", flush=True)
+        every, rest = (float(x) for x in REST.split(":"))
+        return every, rest
+
+
 def make_resumable(trainer, stop_file: Path | None = None, every_s: float = EVERY_S,
                    min_free_gb: float = MIN_FREE_GB, ram_limit_gb: float = RAM_LIMIT_GB):
     """Studio's values on a framework ExpertTrainer (plain attributes; a trainer without them is left as it is)."""
@@ -29,6 +48,11 @@ def make_resumable(trainer, stop_file: Path | None = None, every_s: float = EVER
         trainer.stop_file = Path(stop_file) if stop_file else None
         trainer.min_free_gb = max(getattr(trainer, "min_free_gb", 0.0) or 0.0, min_free_gb)
         trainer.max_ram_gb = min(trainer.max_ram_gb or ram_limit_gb, ram_limit_gb)
+    if hasattr(trainer, "rest_every_s"):
+        # The card rests with no load now and then (2026-12-09: the PC hung after hours of nonstop training).
+        # SOMNI_TRAIN_REST "every_s:rest_s"; "0:0" turns rests off.
+        every, rest = rest_setting()
+        trainer.rest_every_s, trainer.rest_s = every, rest
     return trainer
 
 

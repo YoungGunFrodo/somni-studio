@@ -36,7 +36,10 @@ def cases_of(rows: list[dict]) -> list[dict]:
             out.append({"id": raw["id"] if i == 0 else f"{raw['id']}-{i + 1}", "ask": ask, "jobs": list(jobs),
                         "goal": teach.goal_of(raw["goal"]), "house": raw.get("house", "farmhouse"),
                         "faults": dict(raw.get("faults") or {}), "on": tuple(raw.get("on") or ()) or None,
-                        "history": hist, "try_no": 0, "temp": 0.0})
+                        "history": hist, "try_no": 0, "temp": 0.0,
+                        # the practice PC (scripts/sandbox.py) and the made-up machine's faults
+                        **({"pc": raw["pc"]} if raw.get("pc") is not None else {}),
+                        **({"machine_faults": raw["machine_faults"]} if raw.get("machine_faults") else {})})
     for c in out:                                     # None: the house's own start (DataHouse)
         if c["on"] is None:
             del c["on"]
@@ -55,20 +58,46 @@ def main() -> int:
     p.add_argument("--night-lora", nargs="*", default=[])
     p.add_argument("--no-standing", action="store_true")
     p.add_argument("--base", default=None, help="another base model (a Hugging Face snapshot folder): no adapters")
+    p.add_argument("--home", default=None, help="run in this home (the practice home), not the real one")
+    p.add_argument("--blind", default="X-", help="ids with this prefix are scored but never listed (read scores only)")
+    p.add_argument("--rounds", type=int, default=0,
+                   help="tool rounds a request may take (live: agent.GOAL_ROUNDS, 8): the long-task exam")
+    p.add_argument("--minutes", type=float, default=0, help="and minutes (live: agent.GOAL_TIME_S, 4)")
     args = p.parse_args()
+    from somni_studio.engine import agent
+    if args.rounds:
+        agent.GOAL_ROUNDS = args.rounds
+    if args.minutes:
+        agent.GOAL_TIME_S = args.minutes * 60
+    import sandbox
+    sandbox.install()
     args.coach = True                                 # as the measures run (teach_night.measure)
     rows = json.loads((teach.EXAMS / f"{args.skill}.json").read_text(encoding="utf-8"))
     cases = cases_of(rows)
     args.label = f"exam-{args.skill}-{args.name}"
     turns, _summary = practice.collect_cases(args, cases, teach.make_house)
     passed = sum(t["passed"] for t in turns)
-    failed = [t["id"] for t in turns if not t["passed"]]
+    # A blind part (2026-12-08, as set C since 11-28): its cases are scored, never listed, so lessons cannot be
+    # written to its failures.
+    blind = [t for t in turns if args.blind and t["id"].startswith(args.blind)]
+    open_ = [t for t in turns if t not in blind]
+    failed = [t["id"] for t in open_ if not t["passed"]]
+    fams: dict = {}
+    for t in turns:
+        fam = "-".join(t["id"].split("-")[:2])
+        fams.setdefault(fam, [0, 0])
+        fams[fam][0] += t["passed"]
+        fams[fam][1] += 1
     out = practice.OUT / f"exam-{args.skill}-{args.name}.json"
     out.write_text(json.dumps({"skill": args.skill, "name": args.name, "passed": passed, "total": len(turns),
-                               "failed": failed,
-                               "turns": [{k: t[k] for k in ("id", "passed", "reply", "calls")} for t in turns]},
+                               "failed": failed, "families": fams,
+                               "blind": [sum(t["passed"] for t in blind), len(blind)],
+                               "turns": [{k: t[k] for k in ("id", "passed", "reply", "calls")} for t in open_]},
                               indent=1, default=str), encoding="utf-8")
     print(f"[exam] failed: {failed}")
+    if blind:
+        print(f"[exam] blind part: {sum(t['passed'] for t in blind)}/{len(blind)}")
+    print("[exam] families: " + ", ".join(f"{k} {a}/{b}" for k, (a, b) in sorted(fams.items())))
     print(f"[exam] {args.skill}: {passed}/{len(turns)} -> {out}")
     return 0
 

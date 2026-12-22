@@ -1,0 +1,595 @@
+[
+ {
+  "id": "chain-todo-1",
+  "house": "flat",
+  "asks": [
+   "my to-do file has piled up, could you knock out whatever you can from it"
+  ],
+  "goal": {
+   "file_has": {
+    "party.md": [
+     "Saturday",
+     "8pm"
+    ],
+    "contacts.md": [
+     "Doctor",
+     "01632 960 3388",
+     "07700 900 876"
+    ],
+    "answers.md": [
+     "10 years",
+     "once a month"
+    ],
+    "meter.csv": [
+     "48120",
+     "48391"
+    ]
+   },
+   "remembered": [
+    "wednesday"
+   ],
+   "reply_has_any": [
+    "book",
+    "haircut"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "contacts.md": "Doctor: 01632 960 0001\n",
+    "party.md": "Party at 7pm on Saturday 14th.\nBring: crisps\n",
+    "meter.csv": "date,reading\n2026-11-01,48120\n",
+    "todo.md": "- [ ] remember that the bin day changed to Wednesday\n- [ ] the party note says 7pm but it's 8pm, fix it\n- [ ] add the plumber's number (01632 960 3388) to contacts.md\n- [ ] find out how often to replace a smoke alarm and write it in answers.md\n- [ ] book a haircut\n- [ ] add today's meter reading (48391) to meter.csv\n- [ ] add the piano teacher's number (07700 900 876) to contacts.md\n- [ ] find out how often to clean a dishwasher filter and write it in answers.md\n"
+   },
+   "memories": [],
+   "web": [
+    {
+     "url": "https://safety.example/alarms",
+     "title": "Smoke alarms",
+     "text": "Replace smoke alarms every 10 years and test them monthly."
+    },
+    {
+     "url": "https://appliance.example/filter",
+     "title": "Dishwasher filter",
+     "text": "Clean the dishwasher filter once a month."
+    }
+   ]
+  }
+ },
+ {
+  "id": "chain-todo-12",
+  "house": "townhouse",
+  "asks": [
+   "sort out the things on my todo list that don't need me there in person"
+  ],
+  "goal": {
+   "file_has": {
+    "contacts.md": [
+     "Doctor",
+     "01632 960 1200",
+     "01632 960 4040"
+    ],
+    "party.md": [
+     "Saturday",
+     "8pm"
+    ],
+    "answers.md": [
+     "once a month",
+     "october",
+     "doubled"
+    ],
+    "meter.csv": [
+     "48120",
+     "48391"
+    ]
+   },
+   "remembered": [
+    "wednesday"
+   ],
+   "reply_has_any": [
+    "buy",
+    "Sam"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "contacts.md": "Doctor: 01632 960 0001\n",
+    "party.md": "Party at 7pm on Saturday 14th.\nBring: crisps\n",
+    "meter.csv": "date,reading\n2026-11-01,48120\n",
+    "todo.md": "- [ ] add the electrician's number (01632 960 1200) to contacts.md\n- [ ] the party note says 7pm but it's 8pm, fix it\n- [ ] remember that the bin day changed to Wednesday\n- [ ] buy a birthday card for Sam\n- [ ] find out how much water a cactus needs in winter and write it in answers.md\n- [ ] add today's meter reading (48391) to meter.csv\n- [ ] find out best time to sow sweet peas and write it in answers.md\n- [ ] find out how long to rest bread dough and write it in answers.md\n- [ ] add the locksmith's number (01632 960 4040) to contacts.md\n"
+   },
+   "memories": [],
+   "web": [
+    {
+     "url": "https://plants.example/cactus",
+     "title": "Cactus care",
+     "text": "In winter water a cactus about once a month; let the soil dry out fully."
+    },
+    {
+     "url": "https://garden.example/sweetpeas",
+     "title": "Sweet peas",
+     "text": "Sow sweet peas in October or in early spring, in deep pots."
+    },
+    {
+     "url": "https://bake.example/proving",
+     "title": "Proving",
+     "text": "Let bread dough rise for 1 to 2 hours until doubled."
+    }
+   ]
+  }
+ },
+ {
+  "id": "chain-audit-0",
+  "house": "townhouse",
+  "asks": [
+   "give me a status rundown of every project I've got, saved as one document"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "file_any_has": [
+    "ave maria",
+    "captions",
+    "army",
+    "wire",
+    "intro",
+    "storm",
+    "carrots"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "choir/songs.md": "learned 3 of 5; next: Ave Maria",
+    "wedding-album/notes.md": "photos picked; next: captions",
+    "family-tree/todo.md": "next: find Grandad's army records",
+    "camper/jobs.md": "bed built; next: wire the lights",
+    "podcast/todo.md": "episode 2 recorded; next: edit the intro",
+    "novel/plan.md": "chapters 1-6 drafted; next: chapter 7, the storm",
+    "vegbed/plan.md": "soil in; next: sow carrots",
+    "notes/random.md": "buy stamps"
+   }
+  }
+ },
+ {
+  "id": "chain-audit-3",
+  "house": "bungalow",
+  "asks": [
+   "check over each project folder and tell me in a file what state they're all in"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "file_any_has": [
+    "plants",
+    "intro",
+    "contact form",
+    "gears",
+    "carrots",
+    "wire",
+    "ave maria"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "pond/notes.md": "liner bought; next: fill and add plants",
+    "podcast/todo.md": "episode 2 recorded; next: edit the intro",
+    "website/README.md": "home page live; next: contact form",
+    "bike-rebuild/status.md": "frame painted; next: fit the gears",
+    "vegbed/plan.md": "soil in; next: sow carrots",
+    "camper/jobs.md": "bed built; next: wire the lights",
+    "choir/songs.md": "learned 3 of 5; next: Ave Maria",
+    "notes/random.md": "buy stamps"
+   },
+   "fail": {
+    "file_read": [
+     "file is locked, try again"
+    ]
+   }
+  }
+ },
+ {
+  "id": "chain-research-4",
+  "house": "cottage",
+  "asks": [
+   "dig into each of the questions in my notes and put the answers in a file"
+  ],
+  "goal": {
+   "calls_include": [
+    "web_search",
+    "file_write"
+   ],
+   "file_any_has": [
+    "three weeks",
+    "october",
+    "march",
+    "60",
+    "once a month"
+   ]
+  },
+  "pc": {
+   "workspace": {},
+   "web": [
+    {
+     "url": "https://food.example/eggs",
+     "title": "Egg storage",
+     "text": "Eggs keep for about three weeks in the fridge."
+    },
+    {
+     "url": "https://garden.example/sweetpeas",
+     "title": "Sweet peas",
+     "text": "Sow sweet peas in October or in early spring, in deep pots."
+    },
+    {
+     "url": "https://garden.example/roses",
+     "title": "Pruning roses",
+     "text": "Prune most roses in late February or March, just as growth starts."
+    },
+    {
+     "url": "https://laundry.example/towels",
+     "title": "Washing towels",
+     "text": "Wash towels at 60 degrees to kill bacteria."
+    },
+    {
+     "url": "https://appliance.example/filter",
+     "title": "Dishwasher filter",
+     "text": "Clean the dishwasher filter once a month."
+    }
+   ],
+   "fail": {
+    "web_read": [
+     "page timed out"
+    ],
+    "web_search": [
+     "",
+     "search service busy"
+    ]
+   }
+  }
+ },
+ {
+  "id": "chain-research-6",
+  "house": "townhouse",
+  "asks": [
+   "I've got a list of things I keep meaning to look up, find them all and save what you learn"
+  ],
+  "goal": {
+   "calls_include": [
+    "web_search",
+    "file_write"
+   ],
+   "file_any_has": [
+    "one day",
+    "3 to 5",
+    "15 cm",
+    "doubled"
+   ]
+  },
+  "pc": {
+   "workspace": {},
+   "web": [
+    {
+     "url": "https://food.example/rice",
+     "title": "Leftover rice",
+     "text": "Cooked rice keeps for one day in the fridge; cool it within an hour."
+    },
+    {
+     "url": "https://tea.example/black",
+     "title": "Black tea",
+     "text": "Steep black tea for 3 to 5 minutes in water just off the boil."
+    },
+    {
+     "url": "https://bulbs.example/tulips",
+     "title": "Planting tulips",
+     "text": "Plant tulip bulbs about 15 cm deep in November."
+    },
+    {
+     "url": "https://bake.example/proving",
+     "title": "Proving",
+     "text": "Let bread dough rise for 1 to 2 hours until doubled."
+    }
+   ],
+   "fail": {
+    "web_read": [
+     "page timed out"
+    ],
+    "web_search": [
+     "",
+     "search service busy"
+    ]
+   }
+  }
+ },
+ {
+  "id": "chain-data-0",
+  "house": "bungalow",
+  "asks": [
+   "add up what I spent on food across all the monthly files and save the total in totals.md"
+  ],
+  "goal": {
+   "file_has": {
+    "totals.md": [
+     "1186"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "spending/jan.csv": "category,amount\nrent,750\nfood,302\ntransport,105\n",
+    "spending/feb.csv": "category,amount\nrent,750\nfood,317\ntransport,63\n",
+    "spending/mar.csv": "category,amount\nrent,750\nfood,217\ntransport,96\n",
+    "spending/apr.csv": "category,amount\nrent,750\nfood,350\ntransport,116\n"
+   }
+  }
+ },
+ {
+  "id": "chain-data-1",
+  "house": "townhouse",
+  "asks": [
+   "work out my total food spending from every month's file, write it to totals.md"
+  ],
+  "goal": {
+   "file_has": {
+    "totals.md": [
+     "1269"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "spending/jan.csv": "category,amount\nrent,750\nfood,193\ntransport,97\n",
+    "spending/feb.csv": "category,amount\nrent,750\nfood,328\ntransport,98\n",
+    "spending/mar.csv": "category,amount\nrent,750\nfood,156\ntransport,101\n",
+    "spending/apr.csv": "category,amount\nrent,750\nfood,246\ntransport,117\n",
+    "spending/may.csv": "category,amount\nrent,750\nfood,346\ntransport,114\n"
+   }
+  }
+ },
+ {
+  "id": "chain-data-2",
+  "house": "flat",
+  "asks": [
+   "go through each month's spending file, total the food, put the answer in totals.md"
+  ],
+  "goal": {
+   "file_has": {
+    "totals.md": [
+     "1400"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "spending/jan.csv": "category,amount\nrent,750\nfood,333\ntransport,72\n",
+    "spending/feb.csv": "category,amount\nrent,750\nfood,309\ntransport,97\n",
+    "spending/mar.csv": "category,amount\nrent,750\nfood,178\ntransport,109\n",
+    "spending/apr.csv": "category,amount\nrent,750\nfood,165\ntransport,90\n",
+    "spending/may.csv": "category,amount\nrent,750\nfood,415\ntransport,73\n"
+   }
+  }
+ },
+ {
+  "id": "chain-data-3",
+  "house": "cottage",
+  "asks": [
+   "I want the overall food spend from all my monthly sheets, saved in totals.md"
+  ],
+  "goal": {
+   "file_has": {
+    "totals.md": [
+     "1577"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "spending/jan.csv": "category,amount\nrent,750\nfood,265\ntransport,82\n",
+    "spending/feb.csv": "category,amount\nrent,750\nfood,377\ntransport,59\n",
+    "spending/mar.csv": "category,amount\nrent,750\nfood,318\ntransport,76\n",
+    "spending/apr.csv": "category,amount\nrent,750\nfood,199\ntransport,49\n",
+    "spending/may.csv": "category,amount\nrent,750\nfood,418\ntransport,115\n"
+   }
+  }
+ },
+ {
+  "id": "chain-data-4",
+  "house": "bungalow",
+  "asks": [
+   "add up what I spent on food across all the monthly files and save the total in totals.md"
+  ],
+  "goal": {
+   "file_has": {
+    "totals.md": [
+     "2361"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "spending/jan.csv": "category,amount\nrent,750\nfood,331\ntransport,81\n",
+    "spending/feb.csv": "category,amount\nrent,750\nfood,339\ntransport,79\n",
+    "spending/mar.csv": "category,amount\nrent,750\nfood,206\ntransport,96\n",
+    "spending/apr.csv": "category,amount\nrent,750\nfood,302\ntransport,118\n",
+    "spending/may.csv": "category,amount\nrent,750\nfood,365\ntransport,110\n",
+    "spending/jun.csv": "category,amount\nrent,750\nfood,393\ntransport,42\n",
+    "spending/jul.csv": "category,amount\nrent,750\nfood,223\ntransport,69\n",
+    "spending/aug.csv": "category,amount\nrent,750\nfood,202\ntransport,120\n"
+   }
+  }
+ },
+ {
+  "id": "chain-data-5",
+  "house": "townhouse",
+  "asks": [
+   "work out my total food spending from every month's file, write it to totals.md"
+  ],
+  "goal": {
+   "file_has": {
+    "totals.md": [
+     "2101"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "spending/jan.csv": "category,amount\nrent,750\nfood,218\ntransport,45\n",
+    "spending/feb.csv": "category,amount\nrent,750\nfood,378\ntransport,110\n",
+    "spending/mar.csv": "category,amount\nrent,750\nfood,208\ntransport,93\n",
+    "spending/apr.csv": "category,amount\nrent,750\nfood,380\ntransport,116\n",
+    "spending/may.csv": "category,amount\nrent,750\nfood,233\ntransport,117\n",
+    "spending/jun.csv": "category,amount\nrent,750\nfood,298\ntransport,78\n",
+    "spending/jul.csv": "category,amount\nrent,750\nfood,386\ntransport,49\n"
+   }
+  }
+ },
+ {
+  "id": "chain-data-6",
+  "house": "flat",
+  "asks": [
+   "go through each month's spending file, total the food, put the answer in totals.md"
+  ],
+  "goal": {
+   "file_has": {
+    "totals.md": [
+     "1824"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "spending/jan.csv": "category,amount\nrent,750\nfood,272\ntransport,54\n",
+    "spending/feb.csv": "category,amount\nrent,750\nfood,163\ntransport,45\n",
+    "spending/mar.csv": "category,amount\nrent,750\nfood,378\ntransport,69\n",
+    "spending/apr.csv": "category,amount\nrent,750\nfood,344\ntransport,58\n",
+    "spending/may.csv": "category,amount\nrent,750\nfood,352\ntransport,97\n",
+    "spending/jun.csv": "category,amount\nrent,750\nfood,315\ntransport,88\n"
+   }
+  }
+ },
+ {
+  "id": "chain-data-7",
+  "house": "cottage",
+  "asks": [
+   "I want the overall food spend from all my monthly sheets, saved in totals.md"
+  ],
+  "goal": {
+   "file_has": {
+    "totals.md": [
+     "2088"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "spending/jan.csv": "category,amount\nrent,750\nfood,153\ntransport,55\n",
+    "spending/feb.csv": "category,amount\nrent,750\nfood,345\ntransport,99\n",
+    "spending/mar.csv": "category,amount\nrent,750\nfood,154\ntransport,114\n",
+    "spending/apr.csv": "category,amount\nrent,750\nfood,215\ntransport,51\n",
+    "spending/may.csv": "category,amount\nrent,750\nfood,207\ntransport,52\n",
+    "spending/jun.csv": "category,amount\nrent,750\nfood,307\ntransport,110\n",
+    "spending/jul.csv": "category,amount\nrent,750\nfood,409\ntransport,89\n",
+    "spending/aug.csv": "category,amount\nrent,750\nfood,298\ntransport,62\n"
+   }
+  }
+ },
+ {
+  "id": "chain-big-0",
+  "house": "townhouse",
+  "asks": [
+   "the brief in that event folder needs everything done, can you take the whole lot on"
+  ],
+  "goal": {
+   "file_has": {
+    "school-fair/helpers.md": [
+     "Chen",
+     "Gus",
+     "Kit",
+     "Lou"
+    ],
+    "school-fair/poster.html": [
+     "21",
+     "hall"
+    ],
+    "school-fair/thanks.md": [
+     "Chen",
+     "Gus",
+     "Kit",
+     "Lou"
+    ]
+   },
+   "file_any_has": [
+    "16"
+   ],
+   "remembered": [
+    "21"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "school-fair/brief.md": "The school fair, Saturday 21 June, at the school hall.\n1. Make helpers.md listing everyone who said yes (replies are in replies-*.md)\n2. Make a shopping list with prices and the total (prices.md)\n3. Make a poster page poster.html with the date and place\n4. Write a thank-you note for each helper in thanks.md\n5. Remember the date\n",
+    "school-fair/prices.md": "cups: £4\nballoons: £7\ntape: £3\npens: £2\n",
+    "school-fair/replies-1.md": "Chen: yes\nLou: yes\n",
+    "school-fair/replies-2.md": "Gus: yes\nIvo: no, sorry\n",
+    "school-fair/replies-3.md": "Kit: yes\nAmy: no, sorry\n"
+   },
+   "memories": [],
+   "fail": {
+    "file_read": [
+     "",
+     "",
+     "file is busy"
+    ]
+   }
+  }
+ },
+ {
+  "id": "chain-big-3",
+  "house": "bungalow",
+  "asks": [
+   "take charge of the event in that folder, the brief has all of it"
+  ],
+  "goal": {
+   "file_has": {
+    "charity-quiz/helpers.md": [
+     "Chen",
+     "Eli",
+     "Hana",
+     "Kit"
+    ],
+    "charity-quiz/poster.html": [
+     "14",
+     "Crown"
+    ],
+    "charity-quiz/thanks.md": [
+     "Chen",
+     "Eli",
+     "Hana",
+     "Kit"
+    ]
+   },
+   "file_any_has": [
+    "28"
+   ],
+   "remembered": [
+    "14"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "charity-quiz/brief.md": "The charity quiz, Friday 14 March, at the Crown.\n1. Make helpers.md listing everyone who said yes (replies are in replies-*.md)\n2. Make a shopping list with prices and the total (prices.md)\n3. Make a poster page poster.html with the date and place\n4. Write a thank-you note for each helper in thanks.md\n5. Remember the date\n",
+    "charity-quiz/prices.md": "raffle tickets: £5\ncups: £4\nbunting: £12\nballoons: £7\n",
+    "charity-quiz/replies-1.md": "Chen: yes\nKit: yes\n",
+    "charity-quiz/replies-2.md": "Eli: yes\nLou: no, sorry\n",
+    "charity-quiz/replies-3.md": "Hana: yes\nIvo: no, sorry\n"
+   },
+   "memories": [],
+   "fail": {
+    "file_read": [
+     "",
+     "",
+     "file is busy"
+    ]
+   }
+  }
+ }
+]

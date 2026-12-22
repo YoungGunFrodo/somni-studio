@@ -3,7 +3,7 @@ that Somni (k7) could not solve in self-practice (36/50 solved alone), written a
 
 What failed is one thing in three lessons and one in a fourth: a reply that answers nothing. "do you have a way to
 remind me of things?", "can you turn off a device at the time I pick?", "can you store details of what I tell you?"
-got "Very good, sir."; "could you assist me in crafting a birthday message for my father" got "Of course, sir." and
+got "Very good."; "could you assist me in crafting a birthday message for my father" got "Of course." and
 no message. ("do you retain information about what I say?" was answered without looking at its tools first.)
 
 Not taught (the variation changed the request): "could you turn on the lights in this room?" and the two like it are

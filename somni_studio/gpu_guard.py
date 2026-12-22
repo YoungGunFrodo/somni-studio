@@ -85,7 +85,7 @@ class GpuGuard:
 
     def _make_policy(self, settings: GpuSettings) -> GpuPolicy:
         return GpuPolicy(settings.busy_percent, BUSY_SAMPLES, settings.resume_after_s, settings.ignored,
-                         own_pids=set())
+                         own_pids=set(), busy_memory_gb=settings.busy_memory_gb)
 
     def configure(self, settings: GpuSettings) -> None:
         self._settings = settings

@@ -28,7 +28,74 @@ def practice_on() -> bool:
         return False
 
 
-def practice_tonight(home: str, run=None) -> bool:
+def own_skills_on() -> bool:
+    """somni.skills_from_practice: practise the day's requests, then a gated skills adapter (scripts/skills_night.py)."""
+    try:
+        from ..settings import load_settings, settings_path
+        return bool(load_settings(settings_path()).somni.skills_from_practice)
+    except Exception:                        # no settings: off
+        return False
+
+
+# A night with carried-over skills: merge, wins, probe, failures (pairs), probe, four held-back sets on both sides,
+# about 7 hours on an RX 6800 (2026-12-16 estimate). skills_night.py keeps its measurements, so a cut-off run
+# picks up where it stopped on the next night.
+SKILLS_TIMEOUT_S = 12 * 3600
+
+
+def facts_failed_tonight(home: str) -> bool:
+    """The newest facts candidate is waiting for review and failed its gates: tonight's skills would be trained
+    to fit facts that are about to be rejected (2026-12-18, the user: skills rely on the new facts, so no skills
+    training when the facts fail). A night with no new facts candidate is not a failure."""
+    import json
+    try:
+        reg = json.loads((Path(home) / "checkpoints" / "registry.json").read_text(encoding="utf-8"))
+        cands = reg.get("candidates") or {}
+        newest = max(cands.values(), key=lambda c: float(c.get("created_at") or 0), default=None)
+    except (OSError, ValueError):
+        return False
+    return bool(newest) and newest.get("status") == "awaiting review" and not newest.get("passed")
+
+
+def skills_after_sleep(home: str, run=None) -> bool:
+    """After the sleep (the facts adapter is done, the card is free): scripts/skills_night.py. Its own process; a
+    failure or a gate that stops it never touches the night's sleep or the standing adapter."""
+    import subprocess
+    studio = Path(__file__).resolve().parents[2]
+    if facts_failed_tonight(home):
+        mark(phase="own-skills", state="skipped", reason="tonight's facts failed their checks")
+        print("[skills] skipped: tonight's facts failed their checks; nothing to build skills on", flush=True)
+        return False
+    mark(phase="own-skills", state="start")
+    run = run or subprocess.run
+    try:
+        # the sleep's model servers still hold the card and ~8 GB of memory; skills_night.py needs both
+        # (2026-12-17: it waited 12 h for memory they held)
+        from sleepai import gpu
+        gpu.release_all()
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        done = run([sys.executable, "-u", str(studio / "scripts" / "skills_night.py"), "--home", home],
+                   cwd=str(studio), capture_output=True, text=True, encoding="utf-8", errors="replace",
+                   timeout=SKILLS_TIMEOUT_S, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+        said = [ln for ln in ((done.stdout or "") + (done.stderr or "")).splitlines() if "[skills]" in ln]
+        mark(phase="own-skills", state="end", ok=done.returncode == 0, said=said[-6:])
+        return done.returncode == 0
+    except Exception as exc:                 # no skills step tonight
+        mark(phase="own-skills", state="failed", reason=f"{type(exc).__name__}: {exc}")
+        return False
+
+
+def wishes_waiting(home: str) -> bool:
+    try:
+        from . import wishes
+        return bool(wishes.pending(Path(home)))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def practice_tonight(home: str, run=None, wishes_only: bool = False, failures: bool = False) -> bool:
     """Before the sleep loads anything: scripts/nightly_practice.py tries the day's requests in a copy of the house
     and writes what the wins teach to <home>/practice/night-<date>.json. Its own process (its own model server),
     so a failure there never touches the sleep; True when it wrote tonight's examples."""
@@ -37,7 +104,8 @@ def practice_tonight(home: str, run=None) -> bool:
     mark(phase="practice", state="start")
     run = run or subprocess.run
     try:
-        done = run([sys.executable, "-u", str(studio / "scripts" / "nightly_practice.py"), "--home", home],
+        done = run([sys.executable, "-u", str(studio / "scripts" / "nightly_practice.py"), "--home", home,
+                    *(["--wishes-only"] if wishes_only else []), *(["--failures"] if failures else [])],
                    cwd=str(studio), capture_output=True, text=True, encoding="utf-8", errors="replace",
                    timeout=PRACTICE_TIMEOUT_S, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
         said = [ln for ln in (done.stdout or "").splitlines() if ln.startswith("[practice]")]

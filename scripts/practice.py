@@ -24,6 +24,14 @@ all lights, and only the first move taught. This is the whole loop instead, the 
 """
 from __future__ import annotations
 
+import sys as _sys
+
+for _stream in (_sys.stdout, _sys.stderr):
+    # Replies can hold any character; a log redirected to a file on Windows is cp1252 unless told otherwise
+    # (2026-12-10: a reply with a check mark stopped the overnight practice run after 10 problems).
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 import argparse
 import datetime as dt
 import json
@@ -42,8 +50,15 @@ sys.path[:0] = [str(FRAMEWORK), str(STUDIO / "scripts"), str(STUDIO)]
 import chat_replay  # noqa: E402
 from chat_replay import CLAIM, DENY, said  # noqa: E402
 
+from somni_studio.engine import model_profile, working_memory  # noqa: E402
+
 OUT = STUDIO / "data" / "sim" / "practice"
 TEMPS = (0.0, 0.7, 0.9, 1.1)              # the first try greedy (as awake), the rest sampled to explore
+# Every assistant step's server answer: how many, and how many were cut off by max_tokens (finish_reason "length").
+STEP_STATS = {"steps": 0, "cut": 0, "max_prompt": 0}
+TURN_STATS: dict = {}                     # the same, from the start of the try under way (a turn's "cost")
+# This request's replies with the thought that led to each (text, thought); the turn's reply keeps its own.
+REPLY_THOUGHTS: list[tuple[str, str]] = []
 
 # The coach (--coach): while practising, the same model is told how to work, next to the request where a small
 # model heeds it most; the note is taken out of everything recorded, so what is learned is the way of working, in
@@ -479,10 +494,24 @@ def patch_backend(temp: dict, firsts: list, checks: list, coach: bool) -> None:
             firsts.append(uncoached(messages))
         payload = {"messages": _openai_messages(messages), "tools": tools, "tool_choice": "auto",
                    "temperature": temp["t"], "max_tokens": self.max_new_tokens}
+        from somni_studio.engine.llama import THINK_TOKENS, thinking
+        if thinking():
+            # As live (agent.ServerBackend.step): the thought has its own room. 2026-12-09: without it the thought
+            # and the answer shared 256 tokens, so a step that thought longer was cut off (the base's "decide"
+            # steps of the first-sleep exam stopped at 10.4 s again and again, a reply ended "... site. I").
+            model_profile.think_payload(payload, model_profile.of_server(self.url), True)
+            payload["max_tokens"] += THINK_TOKENS
         req = urllib.request.Request(self.url + "/v1/chat/completions", data=json.dumps(payload).encode(),  # noqa: S310
                                      headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=agent.SERVER_TIMEOUT_S) as r:  # noqa: S310 - local server
-            message = json.loads(r.read())["choices"][0]["message"]
+            answer = json.loads(r.read())
+        choice = answer["choices"][0]
+        message = choice["message"]
+        used = int((answer.get("usage") or {}).get("prompt_tokens") or 0)
+        STEP_STATS["max_prompt"] = max(STEP_STATS.get("max_prompt", 0), used)
+        TURN_STATS["prompt"] = max(TURN_STATS.get("prompt", 0), used)
+        STEP_STATS["steps"] += 1
+        STEP_STATS["cut"] += choice.get("finish_reason") == "length"
         calls = []
         for call in message.get("tool_calls") or []:
             fn = call.get("function") or {}
@@ -493,7 +522,14 @@ def patch_backend(temp: dict, firsts: list, checks: list, coach: bool) -> None:
             calls.append({"name": fn.get("name", ""), "arguments": args if isinstance(args, dict) else {}})
         if not calls:
             calls = parse_tool_calls(message.get("content") or "")
-        return Step(calls=calls) if calls else Step(text=clean_reply(message.get("content") or ""))
+        # The model's own thought before this step, kept with it (agent.with_thought keeps a call's; a reply's is
+        # kept here, with the reply it led to, for the turn's last message: scripts/own_practice.py).
+        thought = str(message.get("reasoning_content") or "").strip()
+        if calls:
+            return Step(calls=calls, thought=thought)
+        text = clean_reply(message.get("content") or "")
+        REPLY_THOUGHTS.append((text, thought))
+        return Step(text=text, thought=thought)
     agent.ServerBackend.step = step
 
 
@@ -562,14 +598,21 @@ def collect_cases(args, tries: list[dict], make_house) -> tuple[list[dict], dict
         if ctx is not None:
             # A scratch list: practice never writes the real memories. Same call as the real one (fact, about=,
             # replaces=), and it says it saved, as the real one does.
-            ctx.remember = lambda fact, **_: SAVED.append(fact) or f"practice/{len(SAVED)}"
+            # A lesson on the practice PC (scripts/sandbox.py) keeps it in the lesson's own memories instead, so
+            # memory_search finds it next and the "remembered" goal can see it.
+            from sandbox import SANDBOX
+            sb = SANDBOX["now"]
+            ctx.remember = (sb.remember if sb is not None else
+                            lambda fact, **_: SAVED.append(fact) or f"practice/{len(SAVED)}")
             ctx.machine = chat_replay.MACHINE["now"]  # never the real PC: a lesson cannot restart Home Assistant
         return ctx
     tool_context.scratch = True
     providers.LlamaProvider._tool_context = tool_context
 
     def before(c):
+        TURN_STATS.update(t0=time.time(), steps=STEP_STATS["steps"], cut=STEP_STATS["cut"], prompt=0)
         SAVED.clear()
+        REPLY_THOUGHTS.clear()
         temp["t"] = c["temp"]
         firsts.clear()
         checks.clear()
@@ -578,6 +621,13 @@ def collect_cases(args, tries: list[dict], make_house) -> tuple[list[dict], dict
     def after(c, row, out, world=None, jobs=(), now=None, calls=()):
         res = next((r for r in reversed(results) if r is not None), None)
         made = len(res.calls) if res is not None else 0
+        # The reply's own thought, only when the reply went out as the model wrote it (a reply rewritten after a
+        # check or by _honest would be paired with a thought that led to other words).
+        said = res.text if res is not None else ""
+        reply_thought = next((th for tx, th in reversed(REPLY_THOUGHTS) if tx == said and th), "")
+        if reply_thought and res is not None and res.messages and res.messages[-1].get("role") == "assistant" \
+                and not res.messages[-1].get("tool_calls"):
+            res.messages[-1] = {**res.messages[-1], "reasoning_content": reply_thought}
         for ch in checks:
             ch["label"] = check_label(c, row, ch, made, world, jobs, now, calls)
         turns.append({"id": c["id"], "try": c["try_no"], "temp": c["temp"], "passed": row["passed"],
@@ -588,6 +638,13 @@ def collect_cases(args, tries: list[dict], make_house) -> tuple[list[dict], dict
                           r.result, dict) else None for r in res.calls] if res is not None else [],
                       "corrections": res.corrections if res is not None else [],
                       "checks": list(checks),
+                      # the parts of the goal it missed, as a person would say them (own practice's feedback round)
+                      "failed_parts": [] if row["passed"] else _failed_parts(c, row, world, jobs, now, calls),
+                      # what this try cost: seconds, model steps, steps cut off, its largest prompt (tokens)
+                      "cost": {"seconds": round(time.time() - TURN_STATS.get("t0", time.time()), 1),
+                               "steps": STEP_STATS["steps"] - TURN_STATS.get("steps", 0),
+                               "cut": STEP_STATS["cut"] - TURN_STATS.get("cut", 0),
+                               "max_prompt": TURN_STATS.get("prompt", 0)},
                       # how things ended, so a goal written later (scripts/auto_goals.py) can be checked
                       "end": None if world is None else {
                           "states": {e: {"state": s["state"], "rgb": s["attributes"].get("rgb_color"),
@@ -610,6 +667,18 @@ def collect_cases(args, tries: list[dict], make_house) -> tuple[list[dict], dict
 
 
 # ------------------------------------------------------------------------------------------------ train
+def _failed_parts(c, row, world, jobs, now, calls) -> list[str]:
+    spec = getattr(c.get("goal"), "spec", None)
+    if spec is None or world is None:
+        return []
+    try:
+        import teach
+        return teach.goal_failures(spec, world, list(jobs), row.get("reply") or "", list(calls), now,
+                                   bool(row.get("false_claim")))
+    except Exception:                                  # noqa: BLE001 - a diagnosis, never a reason to lose the try
+        return []
+
+
 def tool_text(m: dict) -> str:
     """An assistant message as the chat template writes it (Qwen3: content, then <tool_call> blocks)."""
     calls = m.get("tool_calls") or []
@@ -620,30 +689,90 @@ def tool_text(m: dict) -> str:
     return "\n".join(parts)
 
 
+# How a step is written for training (2026-12-08, the first sleep; "auto" 2026-12-10):
+#   json  - the prompt without thinking, a call as Qwen3's JSON <tool_call> (k4..q9-k7: Qwen3.5 itself writes calls as
+#           <function=...> XML, and live Studio thinks before each step since 12-05). Only for a template that writes
+#           calls that way: for any other model it is written as "auto" (json_fits).
+#   plain - the chat template's own rendering of the step (native calls), thinking off: an empty <think></think>
+#   think - the template's own rendering with thinking on, as live Studio prompts: the step's reasoning
+#           (reasoning_content, the teacher's "thought") inside <think>, then the call or the reply
+#   auto  - the model's own way for every step: "think" for a step that comes with the model's thought, "plain" for
+#           one without (a think-mode step with an empty thought would teach it to stop thinking), "plain" always for
+#           a template without thinking. The same for any model (engine/model_profile).
+TRAIN_FORMAT = {"now": "json"}
+
+
+def json_fits(tok) -> bool:
+    """Qwen3's JSON <tool_call> is what this template writes for a call (Qwen3, Qwen3.5: both read it)."""
+    text = getattr(tok, "chat_template", None)
+    return not isinstance(text, str) or "<tool_call>" in text
+
+
+def _native(tok, seen: list[dict], m: dict, schemas: list[dict], think: bool) -> tuple[str, str] | None:
+    """(prompt, answer) as the template writes them: the answer is the full rendering minus the prompt, so the
+    calls, the think block and the spacing are the template's (what the model reads and writes live)."""
+    m = dict(m)
+    if not think:                                    # no reasoning anywhere, as a thinking-off prompt has none
+        m.pop("reasoning_content", None)
+        seen = [{k: v for k, v in x.items() if k != "reasoning_content"} for x in seen]
+    prompt = model_profile.render(tok, seen, think=think, tools=schemas)
+    full = model_profile.render(tok, seen + [m], think=think, tools=schemas, generation=False)
+    if not full.startswith(prompt):
+        return None                                  # the template wrote the history differently: not trainable
+    answer = full[len(prompt):]
+    end = model_profile.of_tokenizer(tok).turn_end   # the template's own end of a turn (<|im_end|>, <end_of_turn>...)
+    answer = answer[:answer.rindex(end)] if end and end in answer else answer
+    return (prompt, answer) if answer.strip() else None
+
+
+def step_kind(m: dict) -> str:
+    """lookup, tool or reply: from the step itself, whatever text the model's template writes for it."""
+    names = [c["function"]["name"] for c in m.get("tool_calls") or []]
+    return "lookup" if "find_tools" in names else "tool" if names else "reply"
+
+
 def lessons_of(turn: dict, tok) -> list[tuple[str, str]]:
     """Every step of a counted try: (the prompt as the engine saw it, what the assistant did)."""
+    return [(q, a) for q, a, _kind in lesson_steps(turn, tok)]
+
+
+def lesson_steps(turn: dict, tok) -> list[tuple[str, str, str]]:
+    """lessons_of with each step's kind (step_kind)."""
     from somni_studio.engine.agent import offered_after_lookup
-    from somni_studio.tools.catalog import BY_NAME
+    from somni_studio.tools.catalog import BY_NAME, offered_tools
     prefix, lesson = turn["prefix"], turn["lesson"]
     if not prefix or not lesson:
         return []
-    schemas = [BY_NAME["find_tools"].schema()]
+    fmt = TRAIN_FORMAT["now"]
+    if fmt == "json" and not json_fits(tok):
+        fmt = "auto"                                 # Qwen3's call format would be noise to this model
+    thinks = model_profile.of_tokenizer(tok).thinks
+    # What the live agent starts a request with (catalog.offered_tools: find_tools and the tools Somni always has).
+    # 2026-12-12: this was find_tools alone, so every prompt lacked memory_remember's description (always offered
+    # live since 95f7c75), and a win that remembered without a lookup was trained to call a tool its prompt never
+    # listed (focus1: the Vulkan-trained 9B did no better even on the requests it trained on).
+    schemas = [t.schema() for t in offered_tools(list(BY_NAME.values()))]
     found = iter(turn["found"])
     out, seen = [], prefix[:-1] + [lesson[0]]
     for m in lesson[1:]:
-        if m.get("role") == "assistant":
-            prompt = tok.apply_chat_template(seen, tools=schemas, tokenize=False, add_generation_prompt=True,
-                                             enable_thinking=False)
+        if m.get("role") == "assistant" and fmt in ("plain", "think", "auto"):
+            think = fmt == "think" or (fmt == "auto" and thinks and bool(str(m.get("reasoning_content") or "").strip()))
+            pair = _native(tok, working_memory.view(seen), m, schemas, think)
+            if pair is not None:
+                out.append((*pair, step_kind(m)))
+        elif m.get("role") == "assistant":
+            prompt = model_profile.render(tok, working_memory.view(seen), think=False, tools=schemas)
             text = tool_text(m)
             if text.strip():
-                out.append((prompt, text))
+                out.append((prompt, text, step_kind(m)))
         elif m.get("role") == "tool":
             rows = next(found, None)                        # one entry per call, None unless it was a lookup
             if rows is not None:
                 # The tools offered as the live agent offers them (agent.offered_after_lookup).
                 used = {c["function"]["name"] for x in seen if x.get("role") == "assistant"
                         for c in x.get("tool_calls") or []}
-                schemas = offered_after_lookup(schemas, rows, {"find_tools"} | used)
+                start = {t.name for t in offered_tools(list(BY_NAME.values()))}
+                schemas = offered_after_lookup(schemas, rows, start | used)
         seen = seen + [m]
     return out
 
@@ -658,6 +787,20 @@ def first_tool(turn: dict) -> str:
 
 
 MISS_REPEAT = 1                  # extra copies of a step the model missed when it tried the lesson itself
+
+
+STEPS_PER_LESSON = {"now": 0}       # 0: every step of a lesson is an example (--steps-per-lesson)
+
+
+def steps_kept(n: int, cap: int, missed: set) -> set[int]:
+    """Which steps of an n-step lesson become examples: all, or with a cap (2026-12-09, long tasks: a 20-step lesson
+    is 20 examples with ever longer prompts) the first, the last, every missed one, and an even spread between."""
+    if not cap or n <= cap:
+        return set(range(n))
+    keep = {0, n - 1} | {j for j in missed if j < n}
+    left = max(0, cap - len(keep))
+    keep |= {round(1 + i * (n - 2) / max(1, left)) for i in range(left)} if left else set()
+    return {j for j in keep if 0 <= j < n}
 
 
 def practice_examples(turns: list[dict], tok, per_case: int = 2) -> tuple[list[dict], dict]:
@@ -694,13 +837,17 @@ def practice_examples(turns: list[dict], tok, per_case: int = 2) -> tuple[list[d
             steps = [j for j, m in enumerate(a for a in (t.get("lesson") or [])[1:] if a.get("role") == "assistant")
                      if tool_text(m).strip()] if t.get("misses") else []
             missed = {k for k, j in enumerate(steps) if j in set(t["misses"])} if steps else set(t.get("misses") or [])
-            for j, (prompt, answer) in enumerate(lessons_of(t, tok)):
-                kind = "lookup" if '"find_tools"' in answer else "tool" if "<tool_call>" in answer else "reply"
+            pairs = lesson_steps(t, tok)
+            keep = steps_kept(len(pairs), STEPS_PER_LESSON["now"], missed)
+            for j, (prompt, answer, kind) in enumerate(pairs):
+                if j not in keep:
+                    continue
                 kinds[kind] += 1
                 # A step the model got wrong by itself (teach.py --tries) is shown MISS_REPEAT times more: the
                 # steps it already makes need less of the training.
                 for _ in range(1 + (MISS_REPEAT if j in missed else 0)):
-                    examples.append({"q": prompt, "a": answer, "origin": "practice"})
+                    examples.append({"q": prompt, "a": answer, "origin": "practice",
+                                     **({"missed": True} if j in missed else {})})
                 if j in missed:
                     kinds["missed"] = kinds.get("missed", 0) + 1
     # The goal check, from every try (a failed try still shows which drafts were fine): the verdict the outcome
@@ -722,8 +869,7 @@ def practice_examples(turns: list[dict], tok, per_case: int = 2) -> tuple[list[d
                 continue
             seen_checks[key] = seen_checks.get(key, 0) + 1
             kinds["check"] = kinds.get("check", 0) + 1
-            examples.append({"q": tok.apply_chat_template(ch["prompt"], tokenize=False, add_generation_prompt=True,
-                                                          enable_thinking=False),
+            examples.append({"q": model_profile.render(tok, ch["prompt"], think=False),
                              "a": label.strip(), "origin": "practice-check"})
     # A teacher's lessons (scripts/teach.py) also carry the checks' right answers for their replies.
     for t in turns:
@@ -731,8 +877,7 @@ def practice_examples(turns: list[dict], tok, per_case: int = 2) -> tuple[list[d
             continue
         for x in t.get("extra_examples") or []:
             kinds["teacher-check"] = kinds.get("teacher-check", 0) + 1
-            examples.append({"q": tok.apply_chat_template(x["messages"], tokenize=False, add_generation_prompt=True,
-                                                          enable_thinking=False),
+            examples.append({"q": model_profile.render(tok, x["messages"], think=False),
                              "a": x["a"], "origin": "teach-check"})
     kinds["cases solved"] = len(by)
     return examples, kinds
@@ -752,7 +897,24 @@ def train(args) -> int:
     for name in args.turns:
         turns += json.loads((OUT / f"turns-{name}.json").read_text(encoding="utf-8"))
     rng = random.Random(11)                                    # noqa: S311 - shuffling training data
+    TRAIN_FORMAT["now"] = getattr(args, "format", "json")
+    STEPS_PER_LESSON["now"] = getattr(args, "steps_per_lesson", 0)
     made, kinds = practice_examples(turns, tok, args.per_case)
+    cap = getattr(args, "max_examples", 0)
+    if cap and len(made) > cap:
+        # The missed steps (teach --tries) and the checks first, then an even spread of the rest (every family keeps
+        # some: the examples come in lesson order, so a stride keeps the mix).
+        def spread(rows, n):                         # an even stride: rows are in lesson order, so every family
+            n = max(0, min(n, len(rows)))            # and every area keeps its share
+            return [rows[int(i * len(rows) / n)] for i in range(n)] if n else []
+        missed = [e for e in made if e.get("missed")]
+        checks = [e for e in made if e["origin"] != "practice"]
+        steps = [e for e in made if e["origin"] == "practice" and not e.get("missed")]
+        take_missed = spread(missed, int(cap * 0.3))
+        take_checks = spread(checks, int(cap * 0.2))
+        made = take_missed + take_checks + spread(steps, cap - len(take_missed) - len(take_checks))
+        kinds["capped"] = {"missed": len(take_missed), "checks": len(take_checks),
+                           "steps": len(made) - len(take_missed) - len(take_checks)}
     # Practice prompts are whole prompts already (the chat template's words): the trainer uses them as they are.
     examples = [TrainingExample(e["q"], e["a"], 1.0, e["origin"], formatted=e["q"].startswith("<|im_start|>"))
                 for e in made]
@@ -765,8 +927,7 @@ def train(args) -> int:
         # The base model's own outputs on prompts the lessons never show (the mind's thoughts): self-distillation,
         # so the adapter has seen them and leaves them as they were (2026-12-02: k7 bent the mind's thinking).
         rows = json.loads(Path(f).read_text(encoding="utf-8"))
-        examples += [TrainingExample(tok.apply_chat_template(r["messages"], tokenize=False, add_generation_prompt=True,
-                                                             enable_thinking=False), r["reply"], 1.0, "stay-out",
+        examples += [TrainingExample(model_profile.render(tok, r["messages"], think=False), r["reply"], 1.0, "stay-out",
                                          formatted=True)
                      for r in rows if str(r.get("reply", "")).strip()]
         print(f"[practice] stay-out: {len(rows)} from {Path(f).name}", flush=True)
@@ -774,8 +935,7 @@ def train(args) -> int:
         # The planner's own prompt and a plan seen to work in the practice house (scripts/plan_lessons.py): the
         # planner is taught as the tool loop was (2026-12-03: untrained, it tied the loop on the multi-step exam).
         rows = json.loads(Path(f).read_text(encoding="utf-8"))
-        examples += [TrainingExample(tok.apply_chat_template([{"role": "user", "content": r["prompt"]}], tokenize=False,
-                                                             add_generation_prompt=True, enable_thinking=False),
+        examples += [TrainingExample(model_profile.render(tok, [{"role": "user", "content": r["prompt"]}], think=False),
                                      json.dumps(r["plan"], ensure_ascii=False), 1.0, "plan", formatted=True)
                      for r in rows]
         print(f"[practice] plans: {len(rows)} from {Path(f).name}", flush=True)
@@ -816,10 +976,18 @@ def train(args) -> int:
     # removed 2026-12-02: 4-bit trained 2.4x slower, k6p and k7c with the long turns kept were not adopted;
     # docs/experiments.md. They live in git history.)
     from somni_studio.somni.resumable import make_resumable
-    trainer = ExpertTrainer(base, str(out), gated=False, route=False, max_len=longest + 8, vram_fraction=0.9,
-                            seed=args.seed)
+    from sleepai.models.experts import DEFAULT_TARGETS
+    targets = DEFAULT_TARGETS + [t for t in (args.targets or []) if t not in DEFAULT_TARGETS]
+    # SOMNI_TRAIN_VRAM_FRACTION (2026-12-08): the first-sleep run at 0.9 peaked at 15.1 GB card-wide with ~2 GB held by
+    # other programs and the driver's own share outside the budget, and the watchdog (15 GB) stopped it twice.
+    vram_fraction = float(os.environ.get("SOMNI_TRAIN_VRAM_FRACTION", "0.9"))
+    trainer = ExpertTrainer(base, str(out), gated=False, route=False, max_len=longest + 8, vram_fraction=vram_fraction,
+                            seed=args.seed, targets=targets)
     # Stopped (a game, a kill, STOP_FILE) and run again with the same arguments: it goes on from the last save.
-    make_resumable(trainer, stop_file=out / "STOP")
+    # SOMNI_STOP_FILE (lab/jobs.run sets it to the user's pause file, data/PAUSE): it saves and stops when that
+    # appears too, and jobs.run runs it again, from the save, once the pause is lifted.
+    stop = Path(os.environ["SOMNI_STOP_FILE"]) if os.environ.get("SOMNI_STOP_FILE") else out / "STOP"
+    make_resumable(trainer, stop_file=stop)
     info = trainer.train(Student(), examples, epochs=args.epochs, from_base=True, out_name="practice")
     print(f"[practice] trained in {time.time() - t0:.0f} s: {info.get('steps', '?')} steps", flush=True)
     peft = llama.export_peft(out / "practice", out / "peft", base)
@@ -862,7 +1030,18 @@ def main() -> int:
                    help="load the base at 4 bits for training (framework hf.set_load_bits): bases too big for bf16")
     t.add_argument("--skip-over", type=int, default=0, help="leave out lessons of this many tokens or more")
     t.add_argument("--skip-tokenizer", default=None, help="count --skip-over with this tokenizer (default: the base's)")
+    t.add_argument("--targets", nargs="*", default=[],
+                   help="more layers to train besides the default ones, e.g. Qwen3.5's DeltaNet: in_proj_qkv in_proj_z "
+                        "out_proj (llama.cpp maps them)")
     t.add_argument("--limit", type=int, default=0, help="train on only this many examples (a quick trainability check)")
+    t.add_argument("--format", choices=("json", "plain", "think", "auto"), default="json",
+                   help="how steps are written (TRAIN_FORMAT): json as k4..q9-k7; plain/think in the template's own "
+                        "words, think with the step's reasoning as live Studio thinks; auto: think where the step has "
+                        "the model's own thought, plain where not (any model)")
+    t.add_argument("--steps-per-lesson", type=int, default=0,
+                   help="at most this many steps of one lesson as examples: first, last, missed, an even spread")
+    t.add_argument("--max-examples", type=int, default=0,
+                   help="at most this many lesson examples: steps the model missed first, then a spread of the rest")
     args = p.parse_args()
     return collect(args) if args.cmd == "collect" else train(args)
 

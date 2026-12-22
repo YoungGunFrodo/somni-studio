@@ -37,7 +37,7 @@ SITUATIONS = {s.name: s for s in (
               "{who} has just arrived at the camera ({why}). A person greets someone the first time they see them "
               "today, or back after a real absence; not after a few minutes away, and not twice. If you greeted "
               "them recently (see what you said), reply \"drop\". Otherwise greet them as a person would, in about "
-              "ten words, fitting the time of day, for example \"Good evening, sir. Welcome back.\" You may add one "
+              "ten words, fitting the time of day, for example \"Good evening. Welcome back.\" You may add one "
               "light touch about something the happening reports (what they wear or carry), nothing else: never say "
               "what is new, the same or \"again\" (you do not know). Reply "
               "\"tell\"; reply \"drop\" only if you already greeted them in the last few minutes (see what you "
@@ -112,7 +112,9 @@ SITUATIONS = {s.name: s for s in (
     # Free time (2026-12-04; the user: its curiosity should not be guided or limited, "it should be able to get
     # curious about anything ... or something i never mentioned or thought about but somni did"). Nothing is
     # suggested: what it is shown is raw material it came across, not topics.
-    Situation("wonder", ("goal", "learn", "investigate", "note", "drop"),
+    # 2026-12-06: it wrote a whole Pong game into a note and tried to run it with run_check, because free time
+    # had no way to make anything: its own folder (file_write, code_run) belongs here as much as in goal work.
+    Situation("wonder", ("goal", "learn", "investigate", "make", "note", "drop"),
               "This time is yours: nothing needs doing and nobody is waiting for you. If there is anything you "
               "wonder about or would like to do or learn, about anything at all, set it as a goal (\"goal\") or "
               "start on it; if nothing comes to mind, drop it."),

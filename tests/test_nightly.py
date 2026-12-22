@@ -74,5 +74,30 @@ class NightlySleepTest(unittest.TestCase):
         self.assertIn("python.exe", n.record()["not_now"])
 
 
+    def test_a_sleep_started_by_hand_in_the_night_counts(self):
+        home = Path(tempfile.mkdtemp())
+        studio = self.studio(home)
+        by_hand = AT_2 - dt.timedelta(minutes=50)               # 01:10, inside the hours
+        studio.sleep = types.SimpleNamespace(running=False, status=lambda: {"started_at": by_hand.timestamp()})
+
+        async def begin():
+            raise AssertionError("must not start: tonight was slept")
+        n = NightlySleep(studio, begin, clock=lambda: AT_2, idle=lambda: 3600.0, gpu_users=lambda: [])
+        self.assertFalse(asyncio.run(n.check()))
+        self.assertEqual(n.record()["slept_night"], "2026-12-02")
+
+    def test_a_daytime_sleep_does_not_spend_the_night(self):
+        home = Path(tempfile.mkdtemp())
+        studio = self.studio(home)
+        noonish = dt.datetime(2026, 12, 2, 15, 0)
+        studio.sleep = types.SimpleNamespace(running=False, status=lambda: {"started_at": noonish.timestamp()})
+        began = []
+
+        async def begin():
+            began.append(1)
+        n = NightlySleep(studio, begin, clock=lambda: AT_2, idle=lambda: 3600.0, gpu_users=lambda: [])
+        self.assertTrue(asyncio.run(n.check()))
+        self.assertEqual(began, [1])
+
 if __name__ == "__main__":
     unittest.main()

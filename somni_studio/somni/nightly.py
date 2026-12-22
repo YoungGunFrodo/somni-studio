@@ -109,16 +109,33 @@ class NightlySleep:
             users = (lambda: [(u.name, u.percent) for u in monitor.sample()]) if monitor and monitor.available \
                 else (lambda: [])
         gpu = getattr(self.studio, "gpu", None)
-        return dict(enabled=bool(getattr(s, "nightly_sleep", False)),
-                    hours=parse_hours(getattr(s, "nightly_hours", "1-6")),
-                    last_night=self.record().get("slept_night", ""), sleeping=bool(self.studio.sleep.running),
+        hours = parse_hours(getattr(s, "nightly_hours", "1-6"))
+        return dict(enabled=bool(getattr(s, "nightly_sleep", False)), hours=hours,
+                    last_night=self.record().get("slept_night", "") or "", sleeping=bool(self.studio.sleep.running),
                     answering=bool(self.studio.engine.busy), gpu_paused=bool(gpu is not None and gpu.paused),
                     gpu_users=users(), idle_s=idle(), idle_min=float(getattr(s, "nightly_idle_min", IDLE_MIN)))
+
+    def _slept_by_hand(self, hours: tuple[int, int]) -> str:
+        """The night of a sleep started some other way (the user, or the morning review's button) inside the nightly
+        hours: that night is slept. One started at 22:16 by hand did not count, and the nightly one could have started
+        on top of the GPU jobs queued after it (2026-12-04)."""
+        try:
+            started = self.studio.sleep.status().get("started_at")
+        except Exception:  # noqa: BLE001 - no runner status: nothing known
+            return ""
+        if not started:
+            return ""
+        when = dt.datetime.fromtimestamp(float(started))
+        return night_of(when) if in_hours(when.hour, hours) else ""
 
     async def check(self) -> bool:
         """One look: start the night's sleep if nothing stands in the way. True when it started."""
         now = self.clock()
         inputs = await asyncio.to_thread(self._inputs)
+        by_hand = self._slept_by_hand(inputs["hours"])
+        if by_hand and by_hand == night_of(now) and inputs["last_night"] != by_hand:
+            inputs["last_night"] = by_hand
+            self._save(slept_night=by_hand)
         reason = reason_not(now, **inputs)
         if reason != self.last_reason and reason not in ("off", "outside the nightly hours"):
             self._save(last_check=now.isoformat(timespec="minutes"), not_now=reason)

@@ -95,6 +95,17 @@ class Embedder:
             return out.tolist()
 
 
+_SHARED: Embedder | None = None
+
+
+def shared_embedder() -> Embedder:
+    """One bge-small for the process: the workspace and the mind's goal check use the same copy."""
+    global _SHARED
+    if _SHARED is None:
+        _SHARED = Embedder()
+    return _SHARED
+
+
 class SideStore:
     """Per-memory fields Studio keeps beside the framework's store."""
 

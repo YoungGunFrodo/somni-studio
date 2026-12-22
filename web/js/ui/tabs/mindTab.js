@@ -20,7 +20,8 @@ export class MindTab {
   }
 
   async render(body) {
-    const [data, over] = await Promise.all([api.mind(this.showAll ? null : "kept"), api.mindOverview()]);
+    const [data, over, folder] = await Promise.all([api.mind(this.showAll ? null : "kept"), api.mindOverview(),
+      api.folder().catch(() => ({ files: [], total_bytes: 0 }))]);
     body.appendChild(para("When you are away and nothing is using the graphics card, Somni thinks about what has "
       + "been happening, sets itself goals, checks things, learns, and saves things to tell you. It never needs you "
       + "to think; acting on your home it earns one kind of action at a time (Autonomy, below)."));
@@ -31,7 +32,23 @@ export class MindTab {
     body.appendChild(this.#thoughts(data));
     body.appendChild(this.#ladder(over));
     body.appendChild(this.#skills(over));
+    body.appendChild(this.#folder(folder));
     body.appendChild(this.#rest(over));
+  }
+
+  #folder(folder) {
+    const box = card("Its folder", `${folder.files.length} files`);
+    box.body.appendChild(para("What Somni made on its own in free time: notes, pictures, small programs. It can only write "
+      + "here. Files open read-only, with any scripts in them switched off."));
+    if (!folder.files.length) box.body.appendChild(para("Nothing yet."));
+    for (const f of folder.files.slice(0, 60)) {
+      const link = el("a", { text: f.path, attrs: { href: `/api/folder/file?path=${encodeURIComponent(f.path)}`,
+        target: "_blank", rel: "noopener" } });
+      const when = new Date(f.modified * 1000).toLocaleString();
+      const size = f.bytes < 1024 ? `${f.bytes} B` : `${(f.bytes / 1024).toFixed(1)} KB`;
+      box.body.appendChild(row(link, el("span", { className: "muted", text: `${size}, ${when}` })));
+    }
+    return box.root;
   }
 
   #act(btn, action, label) {

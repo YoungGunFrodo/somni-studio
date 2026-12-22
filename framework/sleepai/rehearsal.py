@@ -208,11 +208,13 @@ CODING = [
 ]
 
 
-def build_rehearsal(home: Path, base_model: str, skills: list[str] | None = None) -> list[TrainingExample]:
+def build_rehearsal(home: Path, base_model: str, skills: list[str] | None = None,
+                    student_factory=None) -> list[TrainingExample]:
     """The base model's own answers to every enabled skill pack's rehearsal prompts (made once,
     cached in <home>/rehearsal-<packs>.json). Each example records its pack in `memory_id`
     ("skill:<name>") so replay can sample the packs evenly.
 
+    `student_factory`: how this machine runs the model (models/backends.py); default in-process PyTorch.
     `skills=None` keeps the original general + coding set (cached as rehearsal.json), which the
     forgetting-lab results were measured with."""
     from .skills import get
@@ -228,8 +230,11 @@ def build_rehearsal(home: Path, base_model: str, skills: list[str] | None = None
     if path.exists():
         rows = json.loads(path.read_text(encoding="utf-8"))
     else:
-        from .models.hf import HFStudent
-        s = HFStudent(base_model)
+        if student_factory is not None:      # the training backend's student, with no adapter: the base model
+            s = student_factory()
+        else:
+            from .models.hf import HFStudent
+            s = HFStudent(base_model)
         rows = []
         if packs is None:
             gen = s.answer_many(GENERAL, max_new_tokens=96)

@@ -46,11 +46,15 @@ class ToolContext:
     relocate: Callable[[str], str] | None = None         # integration id -> its new address, if it moved
     tool_index: Any = None                               # tools/lookup.ToolIndex: finds tools, learns from use
     look: Callable[[], tuple[bool, str]] | None = None   # the camera now: who is in view, things in view
+    show: Callable[[Any], None] | None = None            # (path) -> opened on the user's screen (show_user)
+    view_picture: Callable[[bytes, str], str] | None = None   # (png, question) -> words (look_at_my_page)
     teacher: Callable[..., dict] | None = None           # (need, kind, context) -> dict: teacher/workshop.Workshop.ask
     workspace: Any = None                                # Path: Somni's own files (tools/workspace.py); None: none
     tools_dir: Any = None                                # Path: where the tools it writes are kept
     recent: list = field(default_factory=list)           # the conversation before this request (user/assistant)
     look_at_self: Callable[[str, str], dict] | None = None   # (part, name) -> its body/brain/history/design
+    take_on: Callable[[str, str], str] | None = None     # (what, why) -> a goal for its own time (the mind's agenda)
+    log_problem: Callable[[str, str], str] | None = None  # (what, tried) -> logged to look into later
     machine: Any = None                                  # the PC (tools/diagnose.RealMachine, Studio only) or a
                                                          # SimMachine in lessons; None: not Somni's to look at here
 
@@ -120,15 +124,23 @@ class Tool:
             return False
         if self.name == "memory_remember_how" and ctx.remember_how is None:
             return False
+        if self.name == "investigate_later" and ctx.log_problem is None:
+            return False                         # no mind here (lessons, exams, read-only)
+        if self.name == "take_on" and ctx.take_on is None:
+            return False                         # no mind here to give it free time (lessons, exams, read-only)
         if self.name == "memory_search" and ctx.search_memory is None:
             return False
         if self.name in ("home_states", "home_control") and not ctx.home_ready():
             return False
-        if self.name in ("file_read", "file_write", "file_list", "code_run") and ctx.workspace is None:
+        if self.name in ("file_read", "file_write", "file_list", "code_run", "practice_later") and ctx.workspace is None:
             return False                         # a read-only home (another Somni's) has no workspace of this one's
         if self.name == "tool_make" and ctx.tools_dir is None:
             return False
         if self.name in ("devices_find", "device_connect") and ctx.devices is None:
+            return False
+        if self.name == "show_user" and (ctx.show is None or ctx.workspace is None):
+            return False
+        if self.name == "look_at_my_page" and (ctx.view_picture is None or ctx.workspace is None):
             return False
         if self.name == "camera_look" and ctx.look is None:
             return False

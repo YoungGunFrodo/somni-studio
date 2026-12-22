@@ -19,10 +19,12 @@ from .home import (
     _device_connect, _devices_find, _google, _home_assist, _home_control, _home_discovered, _home_organize,
     _home_routine, _home_states, _play_music, _speaker_say,
 )
+from .checks import _run_check
 from .diagnose import _diagnose, _fix_part, _look_at_myself
 from .info import _camera_look, _computer_info, _weather, _web_read, _web_search
 from .schedule import _briefing, _news, _reminder, _schedule, _schedule_cancel, _schedule_list
-from .workspace import _code_run, _file_list, _file_read, _file_write, _tool_make
+from .workspace import (_code_run, _file_list, _file_read, _file_write, _look_at_my_page, _practice_later,
+                        _show_user, _tool_make)
 from .accounts import _api_call, _email_search, _email_unread
 from .services import (  # noqa: F401
     DEVICE_LIST_TTL_S, GENERIC_NAME_WORDS, HERE, MAX_DEVICE_NAMES, _device_cache, _device_names, _distinct_words,
@@ -48,7 +50,17 @@ def _find_tools(args: dict, ctx: ToolContext) -> dict:
     if not need:
         raise ToolFailed("say in a few words what you need to do")
     index = ctx.tool_index or ToolIndex()
-    found = index.rank([t for t in available_tools(ctx) if t.name != "find_tools"], need, FIND_TOOLS_K)
+    have = [t for t in available_tools(ctx) if t.name != "find_tools"]
+    from .lookup import lookup_mode
+    mode = lookup_mode()
+    if mode == "words":
+        found = index.rank(have, need, FIND_TOOLS_K)
+    else:
+        index.meaning = True
+        # tools the model named itself come first (it saw every name in the tool map), then by meaning
+        named = [t for t in have if re.search(rf"\b{re.escape(t.name)}\b", need)]
+        rest = [t for t in index.rank(have, need, FIND_TOOLS_K) if t not in named]
+        found = (named + rest)[:max(FIND_TOOLS_K, len(named) + 3)]
     if not found:
         if ctx.teacher is not None:                  # the teacher can make one (teacher/workshop.py)
             return {"tools": [{"name": "ask_teacher"}],
@@ -72,8 +84,9 @@ TOOLS: tuple[Tool, ...] = (
          "(\"at 1\", \"tonight\", \"in an hour\") instead of guessing.", _schema({}), _now),
     Tool("memory_remember", "Remember something",
          "Save a fact to memory: when the user asks you to remember something, tells you about themselves, "
-         "or corrects something you said or remembered. When it corrects a memory, give that memory's key in "
-         "replaces.",
+         "or corrects something you said or remembered; and, after you looked something up or worked something out "
+         "that you will need again, the one thing you learned (a note; memory_search finds it later). When it "
+         "corrects a memory, give that memory's key in replaces.",
          _schema({"fact": {"type": "string", "description": (
              "the fact as one sentence in the third person, saying who it is about, e.g. "
              "'The user's sister is called Ana.' or 'The assistant's name is Somni.'")},
@@ -240,7 +253,7 @@ TOOLS: tuple[Tool, ...] = (
          needs=WEB.id),
     Tool("system_status", "Check my systems",
          "Check Somni's own systems: which model it runs, how many memories and learned experts it has, what is "
-         "connected, voice and listening, sleep, and the graphics card. Use it for questions about yourself.",
+         "connected, voice and listening, sleep, and the graphics card. For the computer itself (its disk, memory (RAM), operating system, processor), your model and your history, look_at_myself.",
          _schema({}), _system_status),
     Tool("look_at_myself", "Look at myself",
          "Look at yourself: your body (the computer you run on: its processor, graphics card, memory and disk), your "
@@ -260,7 +273,16 @@ TOOLS: tuple[Tool, ...] = (
          _schema({"part": {"type": "string", "enum": ["camera", "microphone", "home_assistant", "recent_errors",
                                                        "all"], "description": "what to look into"}}), _diagnose,
          tags=("troubleshoot fix why broken not working problem wrong diagnose check unplugged down offline error "
-               "camera microphone home assistant lights connected",)),
+               "camera microphone home assistant lights connected unavailable",)),
+    Tool("run_check", "Run a check on this computer",
+         "Run one read-only command on this PC to look into something yourself, as a person troubleshooting would: "
+         "ping, ipconfig, arp -a, netsh wlan show ..., nslookup, tracert, netstat, tasklist, route print, "
+         "VBoxManage list/showvminfo, or a PowerShell Get-/Test-/Resolve- cmdlet with Select-Object, Where-Object, "
+         "Format-Table and the like (Get-NetIPAddress, Get-WinEvent, Get-PnpDevice, Test-Connection ...). Nothing "
+         "that changes anything runs. Read what it prints, decide what to check next, and say what you found.",
+         _schema({"command": {"type": "string", "description": "one read-only command"}}, ("command",)), _run_check,
+         tags=("check command ping ipconfig network wifi why not working troubleshoot investigate look into "
+               "address connected reachable offline unavailable powershell windows event log process",)),
     Tool("fix_part", "Restart Home Assistant",
          "Restart Home Assistant's virtual machine when diagnose shows it runs but does not answer. Only when the "
          "user asks you to fix or restart it.",
@@ -293,8 +315,8 @@ TOOLS: tuple[Tool, ...] = (
          "few words what you need; the tools found can be used right away.",
          _schema({"need": {"type": "string", "description": "what you need to do, e.g. 'check the weather'"}},
                  ("need",)), _find_tools),
-    Tool("file_read", "Read a file", "Read one of your own files (in your workspace): notes, lists, code, documents "
-         "you or the teacher wrote.", _schema({"path": {"type": "string", "description": "the file, e.g. notes/shopping.md"}},
+    Tool("file_read", "Read a file", "Read a file in your workspace: the notes, lists, diaries, plans and documents "
+         "kept there (the ones you saved for the user and your own), and code.", _schema({"path": {"type": "string", "description": "the file, e.g. notes/shopping.md"}},
                                               ("path",)), _file_read, tags=("file", "read", "open", "note", "document")),
     Tool("file_write", "Write a file", "Write a file in your workspace (a note, a list, a document, code): when the "
          "user asks you to write, save, note down or make something, or you need to keep something for later. "
@@ -303,7 +325,34 @@ TOOLS: tuple[Tool, ...] = (
                   "text": {"type": "string", "description": "everything the file should hold"},
                   "append": {"type": "boolean"}}, ("path", "text")), _file_write,
          tags=("file", "write", "save", "note", "list", "document", "make", "create")),
-    Tool("file_list", "List your files", "List the files in your workspace (or one folder of it).",
+    Tool("practice_later", "Practise something tonight", "Something you want to try or get better at in the house "
+         "(as you would ask for it, e.g. 'make the office lights fade to blue'): tonight, before you sleep, you try it "
+         "several times in a copy of the house, never the real one, and what works is learnt in the sleep. You hear "
+         "how it went.",
+         _schema({"request": {"type": "string", "description": "what to try, as a request"},
+                  "why": {"type": "string", "description": "why you want to try it"}}, ("request",)), _practice_later,
+         tags=("practice", "try", "learn", "experiment", "sandbox", "rehearse")),
+    Tool("take_on", "Take something on for your own time", "A project or something to learn that you will work on in "
+         "your own time, step by step, over days (e.g. 'make a small game', 'learn to draw with SVG'): it becomes one "
+         "of your goals, and your free time works on it. Use it when you agree to do something later, so it is not "
+         "only words.",
+         _schema({"what": {"type": "string", "description": "the project or goal, stated so it can be finished"},
+                  "why": {"type": "string", "description": "who asked for it or why you want it"}}, ("what",)),
+         lambda args, ctx: _take_on(args, ctx),
+         tags=("project", "goal", "later", "free time", "work on", "learn", "build", "make", "plan")),
+    Tool("show_user", "Show the user a file", "Open one of your own files (a page you made, a picture, a document) "
+         "on the user's screen, in their browser or viewer, to show it to them.",
+         _schema({"path": {"type": "string", "description": "the file in your workspace, e.g. cozy_animation.html"}},
+                 ("path",)), lambda args, ctx: _show_user(args, ctx),
+         tags=("open", "show", "display", "browser", "view", "page", "webpage")),
+    Tool("look_at_my_page", "Look at your page", "See how one of your own pages (.html, .svg) or pictures looks: a "
+         "browser draws it with no window and your eyes describe it. Use it to check something you made before "
+         "showing it, or to find what to fix. Nothing appears on the user's screen.",
+         _schema({"path": {"type": "string", "description": "the file in your workspace"},
+                  "question": {"type": "string", "description": "what to look for (optional)"}}, ("path",)),
+         lambda args, ctx: _look_at_my_page(args, ctx),
+         tags=("look", "see", "check", "preview", "page", "render", "screenshot", "how it looks")),
+    Tool("file_list", "List your files", "List the files in your workspace (or one folder of it): the notes, lists and documents kept there.",
          _schema({"folder": {"type": "string", "description": "a folder, or empty for all"}}), _file_list,
          tags=("file", "files", "folder", "list", "documents")),
     Tool("code_run", "Run code", "Run a piece of Python to work something out exactly (sums, dates, conversions, "
@@ -320,18 +369,46 @@ TOOLS: tuple[Tool, ...] = (
          _schema({"code": {"type": "string", "description": "the whole tool file"},
                   "need": {"type": "string", "description": "what it is for"}}, ("code",)), _tool_make,
          tags=("tool", "make", "build", "new", "learn", "code")),
+    Tool("investigate_later", "Look into it later",
+         "Something you could not work out now (why a device is unavailable, why something failed, how to do "
+         "something): log it to look into in your own free time, with what you checked so far and what that showed. "
+         "If you still cannot work it out then, the teacher is asked how to reason it out.",
+         _schema({"what": {"type": "string", "description": "what is wrong or unknown, in one sentence"},
+                  "tried": {"type": "string", "description": "what you checked and what it showed"}}, ("what",)),
+         lambda args, ctx: _investigate_later(args, ctx),
+         tags=("later", "investigate", "look into", "figure out", "work out", "why", "not sure", "stuck", "unknown",
+               "troubleshoot", "problem")),
     Tool("ask_teacher", "Ask the teacher for help", "When nothing you have can do what is needed (find_tools found no "
          "tool for it), or it needs code written or something worked out that you cannot do well: ask the teacher. It "
          "works in the background for several minutes, then a new tool is ready or its answer is said in the chat. "
          "kind 'tool' for a new ability to call (convert, calculate, look something up a new way); 'help' for an "
          "explanation or a plan; 'work' for a bigger job that ends in files (a program, a document, a project), "
-         "done in your workspace.",
+         "done in your workspace; 'problem' when you are stuck working out why something is wrong (say what you "
+         "checked and what it showed): the teacher shows how to reason it out, and you carry out the checks.",
          _schema({"need": {"type": "string", "description": "what is needed, in one or two sentences"},
-                  "kind": {"type": "string", "enum": ["tool", "help", "work"]}}, ("need",)),
+                  "kind": {"type": "string", "enum": ["tool", "help", "work", "problem"]}}, ("need",)),
          lambda args, ctx: _ask_teacher(args, ctx),
          tags=("teacher", "help", "cannot", "new", "tool", "code", "program", "script", "learn", "build")),
 )
 BY_NAME = {t.name: t for t in TOOLS}
+
+
+def _take_on(args: dict, ctx: ToolContext) -> dict:
+    what = str(args.get("what", "")).strip()
+    if ctx.take_on is None:
+        raise ToolFailed("there is no free time here to work on things")
+    if not 3 <= len(what) <= 300:
+        raise ToolFailed("say what to take on in one short sentence")
+    goal = ctx.take_on(what, str(args.get("why", "")).strip())
+    return {"goal": goal, "when": "in your own time, step by step; you can see it in your goals"}
+
+
+def _investigate_later(args: dict, ctx: ToolContext) -> dict:
+    """A problem for its own free time (mind/loop.Mind.log_problem)."""
+    try:
+        return {"logged": ctx.log_problem(str(args.get("what") or ""), str(args.get("tried") or ""))}
+    except ValueError as exc:
+        raise ToolFailed(str(exc)) from None
 
 
 def _ask_teacher(args: dict, ctx: ToolContext) -> dict:
@@ -475,6 +552,17 @@ def available_tools(ctx: ToolContext) -> list[Tool]:
 # tools a request picked by words, and it had no schedule tool for "off now, back on in half an hour".
 # Training the habit of calling it, on the 29 turns of the week before (scripts/tool_habit_sim.py), gave 11/20: a
 # week of mostly lights taught too little and unsettled what came after the first call. Not adopted.
+def tool_map(ctx: ToolContext) -> str:
+    """Every tool Somni has right now, by name, grouped by the first word of the name (lookup_mode "map"): the model
+    sees what exists and picks the tool itself; find_tools gives the ones it names. About 150 tokens for 47 tools."""
+    groups: dict[str, list[str]] = {}
+    for t in available_tools(ctx):
+        if t.name != "find_tools":
+            groups.setdefault(t.name.split("_")[0], []).append(t.name)
+    parts = [", ".join(sorted(v)) for _k, v in sorted(groups.items())]
+    return ("Your tools (find_tools gives you any of them: name the ones you need): " + "; ".join(parts) + ".")
+
+
 def offered_tools(tools: list[Tool], question: str = "", history: list[dict] = (), index=None) -> list[Tool]:
     """What a request starts with: find_tools and the tools Somni always has (Tool.always); every tool, if there is
     no find_tools to look them up with."""

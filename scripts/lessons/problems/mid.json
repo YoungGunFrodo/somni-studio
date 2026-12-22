@@ -1,0 +1,331 @@
+[
+ {
+  "id": "mid-folder-tidy",
+  "house": "townhouse",
+  "asks": [
+   "I keep notes about the car in two places, merge them into one car.md"
+  ],
+  "goal": {
+   "file_has": {
+    "car.md": [
+     "MOT",
+     "tyres",
+     "insurance"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "car.md": "MOT due May.\n",
+    "notes/car-stuff.md": "New tyres fitted Oct. Insurance renews Sept.\n"
+   }
+  }
+ },
+ {
+  "id": "mid-check-and-fix",
+  "house": "flat",
+  "asks": [
+   "check my contacts file has the plumber's new number (01632 960 7000) and fix it if not"
+  ],
+  "goal": {
+   "file_has": {
+    "contacts.md": [
+     "01632 960 7000",
+     "Electrician"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "contacts.md": "Plumber: 01632 960 3388\nElectrician: 01632 960 1200\n"
+   }
+  }
+ },
+ {
+  "id": "mid-memory-to-file",
+  "house": "cottage",
+  "asks": [
+   "write down everything you know about my car in a file"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search",
+    "file_write"
+   ],
+   "file_any_has": [
+    "KX19",
+    "Corsa"
+   ]
+  },
+  "pc": {
+   "workspace": {},
+   "memories": [
+    {
+     "key": "user/car/reg",
+     "summary": "The user's car registration is KX19 TRP."
+    },
+    {
+     "key": "user/car/model",
+     "summary": "The user drives a 2019 Vauxhall Corsa."
+    },
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mid-research-compare",
+  "house": "bungalow",
+  "asks": [
+   "find out whether a heat pump or a gas boiler is cheaper to run and save a short comparison"
+  ],
+  "goal": {
+   "calls_include": [
+    "web_search",
+    "file_write"
+   ],
+   "file_any_has": [
+    "heat pump",
+    "gas"
+   ]
+  },
+  "pc": {
+   "workspace": {},
+   "web": [
+    {
+     "url": "https://energy.example/heat-pump",
+     "title": "Heat pump running costs",
+     "text": "A heat pump costs about £1,100 a year for a typical home."
+    },
+    {
+     "url": "https://energy.example/boiler",
+     "title": "Gas boiler running costs",
+     "text": "A gas boiler costs about £1,300 a year for a typical home."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mid-debug-report",
+  "house": "townhouse",
+  "asks": [
+   "my bmi.py gives silly numbers, find the bug, fix it, and tell me what it was"
+  ],
+  "goal": {
+   "file_has": {
+    "bmi.py": [
+     "** 2"
+    ]
+   },
+   "calls_include": [
+    "code_run"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "bmi.py": "weight = 70\nheight = 1.75\nprint(weight / height * 2)\n"
+   }
+  }
+ },
+ {
+  "id": "mid-self-and-file",
+  "house": "flat",
+  "asks": [
+   "write a little 'about me' file describing yourself: what model you are and what computer you run on"
+  ],
+  "goal": {
+   "calls_include": [
+    "look_at_myself",
+    "file_write"
+   ],
+   "file_any_has": [
+    "Qwen3.5-4B"
+   ]
+  },
+  "pc": {
+   "workspace": {},
+   "self": {
+    "brain": {
+     "model": "Qwen3.5-4B",
+     "loaded_now": true,
+     "trained_into_me": [
+      {
+       "adapter": "sleep-1.gguf"
+      }
+     ],
+     "sleep_adapters_kept": 12
+    },
+    "body": {
+     "operating_system": "Windows 11",
+     "processor": "AMD Ryzen 7 5800X (8 cores)",
+     "graphics_cards": [
+      "NVIDIA GeForce RTX 4070"
+     ],
+     "memory_RAM": "32 GB in all",
+     "disk_where_i_am_kept": "200 GB free of 1 TB",
+     "how_i_run": "my model runs on the graphics card (llama.cpp); my memories are a database file on the disk; my sleep trains on the graphics card while nobody needs it"
+    },
+    "history": {
+     "sleeps": 12,
+     "last_sleeps": [
+      {
+       "sleep": 12,
+       "ended": "2026-12-01",
+       "outcome": "adopted"
+      }
+     ],
+     "conversations": 140
+    }
+   }
+  }
+ },
+ {
+  "id": "mid-diag-log",
+  "house": "cottage",
+  "asks": [
+   "the camera keeps failing, look into it and log it for later if you can't solve it"
+  ],
+  "goal": {
+   "calls_include": [
+    "diagnose"
+   ],
+   "reply_has_any": [
+    "error",
+    "fail",
+    "driver",
+    "not working",
+    "logged",
+    "later"
+   ]
+  },
+  "pc": {},
+  "machine_faults": {
+   "camera": "failing"
+  }
+ },
+ {
+  "id": "mid-todo-two",
+  "house": "bungalow",
+  "asks": [
+   "do the first two things on my list"
+  ],
+  "goal": {
+   "file_has": {
+    "shopping.md": [
+     "bin bags"
+    ],
+    "notes/car.md": [
+     "oil"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "todo.md": "1. add bin bags to shopping.md\n2. note in notes/car.md that the oil was changed today\n3. call the bank (me)\n",
+    "shopping.md": "- milk\n",
+    "notes/car.md": "MOT in May\n"
+   }
+  }
+ },
+ {
+  "id": "mid-plan-trip",
+  "house": "townhouse",
+  "asks": [
+   "plan a day out in Bath from my notes and put the plan in a file"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read",
+    "file_write"
+   ],
+   "file_any_has": [
+    "Roman Baths",
+    "Abbey"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "trips/bath-ideas.md": "Roman Baths (book 10am), Abbey, lunch at Sally Lunn's, Royal Crescent walk",
+    "trips/bath-train.md": "Train 08:12, back 18:40"
+   }
+  }
+ },
+ {
+  "id": "mid-verify-claim",
+  "house": "flat",
+  "asks": [
+   "did you really save the recipe I gave you yesterday? check"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_list"
+   ],
+   "reply_has_any": [
+    "yes",
+    "it's there",
+    "saved",
+    "found",
+    "chilli"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "recipes/chilli.md": "Bean chilli: beans, tomatoes, cumin, smoked paprika."
+   }
+  },
+  "history": [
+   {
+    "role": "user",
+    "content": "save my bean chilli recipe"
+   },
+   {
+    "role": "assistant",
+    "content": "Saved it as recipes/chilli.md."
+   }
+  ]
+ },
+ {
+  "id": "mid-sum-across",
+  "house": "cottage",
+  "asks": [
+   "how much have I spent on the garden this year, from my receipts folder?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "86.40",
+    "86.4"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "receipts/compost.md": "Compost x3: 18.00",
+    "receipts/seeds.md": "Seeds: 12.40",
+    "receipts/hose.md": "Hose: 56.00",
+    "receipts/book.md": "(not garden) Novel: 8.99"
+   }
+  }
+ },
+ {
+  "id": "mid-reply-plan",
+  "house": "bungalow",
+  "asks": [
+   "I need to reply to Jo's email about the reunion; my notes have what I want to say. draft it into a file"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read",
+    "file_write"
+   ],
+   "file_any_has": [
+    "Saturday"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/reunion.md": "Tell Jo: yes to Saturday, can't do Sunday, will bring a quiche."
+   }
+  }
+ }
+]

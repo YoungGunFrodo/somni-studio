@@ -66,6 +66,40 @@ class VramPlannerTest(unittest.TestCase):
         self.assertEqual(VramPlanner(GB).ladder(3500), [256, 512, 1024, 2048, 3500])
         self.assertEqual(VramPlanner(GB).ladder(100), [100])
 
+    def test_a_fixed_cost_is_not_charged_to_every_token(self):
+        # The 9B (2026-12-04): ~240 MB of gradients whatever the length, ~0.5 MB a token on top. Dividing the whole
+        # peak by 64 tokens read as 4.3 MB a token and capped training at 128 tokens.
+        p = VramPlanner(1.6 * GB)                   # plans to stay under 1.2 GB
+        p.observe(1, 64, 240 * MB + 64 * 0.5 * MB)
+        p.observe(1, 128, 240 * MB + 128 * 0.5 * MB)
+        self.assertAlmostEqual(p.fixed / MB, 240, delta=1)
+        self.assertAlmostEqual(p.per_token / MB, 0.5, delta=0.01)
+        self.assertTrue(p.fits(1, 512))             # 240 + 512 x 0.5 x 1.25^2 MB ~ 640 MB
+        self.assertFalse(p.fits(1, 4096))
+
+    def test_a_cost_growing_faster_than_length_gets_no_fixed_part(self):
+        p = VramPlanner(8 * GB)
+        p.observe(1, 256, 256 * 256 * 8 * 1024)    # grows with the square of the length
+        p.observe(1, 512, 512 * 512 * 8 * 1024)
+        self.assertEqual(p.fixed, 0.0)
+        self.assertGreaterEqual(p.predict(1, 1024), 1024 * 1024 * 8 * 1024)   # never under the true cost
+
+    def test_the_fixed_part_never_takes_the_whole_step(self):
+        p = VramPlanner(8 * GB)
+        p.observe(1, 64, 100 * MB)
+        p.observe(1, 128, 100 * MB)                 # flat: all of it looks fixed
+        self.assertLessEqual(p.fixed, 90 * MB)
+        self.assertGreater(p.per_token, 0)
+
+    def test_distrust_after_running_out(self):
+        p = VramPlanner(4 * GB)
+        p.observe(1, 512, 512 * MB)
+        before = p.predict(1, 512)
+        p.distrust(1.5)
+        self.assertAlmostEqual(p.predict(1, 512), before * 1.5)
+        p.observe(1, 512, 512 * MB)                 # a later measurement does not undo it
+        self.assertAlmostEqual(p.predict(1, 512), before * 1.5)
+
 
 if __name__ == "__main__":
     unittest.main()

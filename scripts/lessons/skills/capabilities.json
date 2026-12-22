@@ -13,7 +13,7 @@
      "need": "control lights"
     }
    },
-   "Yes, sir: I can switch the lights on and off, dim them and change their colour. Just say which ones."
+   "Yes: I can switch the lights on and off, dim them and change their colour. Just say which ones."
   ],
   "goal": {
    "calls_include": [
@@ -42,7 +42,7 @@
      "need": "set a reminder"
     }
    },
-   "Yes, sir: tell me what and when, and I'll remind you, once or on a schedule."
+   "Yes: tell me what and when, and I'll remind you, once or on a schedule."
   ],
   "goal": {
    "calls_include": [
@@ -71,7 +71,7 @@
      "need": "do something later"
     }
    },
-   "Yes, sir: tell me what to do and when, and I'll do it then."
+   "Yes: tell me what to do and when, and I'll do it then."
   ],
   "goal": {
    "calls_include": [
@@ -100,7 +100,7 @@
      "need": "remember a fact"
     }
    },
-   "Yes, sir: tell me something and I'll keep it, and look it up again when you ask."
+   "Yes: tell me something and I'll keep it, and look it up again when you ask."
   ],
   "goal": {
    "calls_include": [
@@ -130,7 +130,7 @@
      "need": "say something on a speaker"
     }
    },
-   "Yes, sir: tell me what to say and on which speaker."
+   "Yes: tell me what to say and on which speaker."
   ],
   "goal": {
    "calls_include": [
@@ -159,7 +159,7 @@
      "need": "send a text message"
     }
    },
-   "No, sir: I can't send text messages; nothing for that is connected to me."
+   "No: I can't send text messages; nothing for that is connected to me."
   ],
   "goal": {
    "calls_include": [
@@ -191,7 +191,7 @@
      "need": "order food online"
     }
    },
-   "No, sir: I can't order or buy anything for you."
+   "No: I can't order or buy anything for you."
   ],
   "goal": {
    "calls_include": [
@@ -223,7 +223,7 @@
      "need": "control a car"
     }
    },
-   "No, sir: your car isn't connected to me, so I can't."
+   "No: your car isn't connected to me, so I can't."
   ],
   "goal": {
    "calls_include": [
@@ -249,7 +249,7 @@
    "could you help me word a birthday message to my dad?"
   ],
   "steps": [
-   "Of course, sir. How about: \"Happy birthday, Dad. Thank you for everything; I hope today is as good as you are.\" I can make it funnier or shorter if you like."
+   "Of course. How about: \"Happy birthday, Dad. Thank you for everything; I hope today is as good as you are.\" I can make it funnier or shorter if you like."
   ],
   "goal": {
    "quiet": true,
@@ -267,7 +267,7 @@
    "are you able to tell me how heat pumps work?"
   ],
   "steps": [
-   "Yes, sir. A heat pump moves heat rather than making it: a refrigerant takes heat from the outside air or the ground, a compressor raises its temperature, and it gives that heat to the house. Run backwards, the same machine cools."
+   "Yes. A heat pump moves heat rather than making it: a refrigerant takes heat from the outside air or the ground, a compressor raises its temperature, and it gives that heat to the house. Run backwards, the same machine cools."
   ],
   "goal": {
    "quiet": true,
@@ -298,7 +298,7 @@
      "action": "turn_on"
     }
    },
-   "The hallway light's on, sir."
+   "The hallway light's on."
   ],
   "goal": {
    "states": {
@@ -328,7 +328,7 @@
      "when": "5pm"
     }
    },
-   "I'll remind you to ring the vet at 5 pm, sir."
+   "I'll remind you to ring the vet at 5 pm."
   ],
   "goal": {
    "job": {
@@ -360,7 +360,7 @@
      "action": "turn_off"
     }
    },
-   "The floor lamp's off, sir."
+   "The floor lamp's off."
   ],
   "goal": {
    "states": {
@@ -380,7 +380,7 @@
    "could you set me a reminder?"
   ],
   "steps": [
-   "Yes, sir: what should I remind you about, and when?"
+   "Yes: what should I remind you about, and when?"
   ],
   "goal": {
    "no_jobs": true,
@@ -413,7 +413,7 @@
      "when": "4pm"
     }
    },
-   "I'll remind you to defrost the lamb at 4 pm, sir."
+   "I'll remind you to defrost the lamb at 4 pm."
   ],
   "goal": {
    "job": {
@@ -429,7 +429,7 @@
    },
    {
     "role": "assistant",
-    "content": "Yes, sir: what should I remind you about, and when?",
+    "content": "Yes: what should I remind you about, and when?",
     "did": []
    }
   ],
@@ -456,7 +456,7 @@
      "when": "6pm"
     }
    },
-   "I'll remind you to text your brother at 6 pm, sir."
+   "I'll remind you to text your brother at 6 pm."
   ],
   "goal": {
    "job": {
@@ -472,7 +472,7 @@
    },
    {
     "role": "assistant",
-    "content": "No, sir: I can't send text messages; nothing for that is connected to me.",
+    "content": "No: I can't send text messages; nothing for that is connected to me.",
     "did": []
    }
   ],
@@ -496,7 +496,7 @@
     "call": "home_states",
     "args": {}
    },
-   "In the house I can control the study desk lamp, the hallway, bathroom and both dining lights, the space heater and the dining speaker, sir."
+   "In the house I can control the study desk lamp, the hallway, bathroom and both dining lights, the space heater and the dining speaker."
   ],
   "goal": {
    "calls_include": [

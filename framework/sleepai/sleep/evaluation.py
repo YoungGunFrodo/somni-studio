@@ -20,6 +20,7 @@ import numpy as np
 
 from ..memory.salience import CONDENSED, PROTECTED, tiers
 from ..models.base import ABSTAIN, answers_match
+from ..models.llm import SPEAKERS
 
 
 @dataclass
@@ -57,8 +58,14 @@ def paired_bootstrap(a: np.ndarray, b: np.ndarray, samples: int, rng) -> tuple[f
     return float(d.mean()), (float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5)))
 
 
+PROBE_VERSION = 3       # 2: the teacher is told who speaks (models/llm.py SPEAKERS)
+# 3: every probe, the fallback direct questions and the key template included, passes the teacher's who-speaks check
+# (llm.FITS_PROMPT) before it is kept. Sleep 13 (2026-12-20) still graded "How do you prefer to be called?" -> "sir"
+# (the assistant's own name is the right answer) and "What is the wants me to build of user?": only the first-written
+# probes were checked.
 DIRECT_PROBES = """Fact: {summary!r}
-A person talks to their own assistant. Write {n} different short questions they would ask to get exactly this
+{speakers}
+Write {n} different short questions the user would ask to get exactly this
 fact, each one answered fully by the fact alone (not a question about something the fact does not say). Do not
 put the answer in the question. Return a JSON list of strings."""
 
@@ -93,8 +100,13 @@ class ProbeCache:
     def get(self, teacher, memory):
         if memory.id in self.data and self._template_only(teacher, memory):
             del self.data[memory.id]            # written once more, in plain English (2026-11-22)
+        # Written before the teacher was told who speaks (llm.SPEAKERS, 2026-12-19): rewritten while the memory is
+        # still to be learned. Learned memories keep theirs, so retention stays comparable night to night.
+        if (memory.id in self.data and not getattr(memory, "consolidated_in", None)
+                and any(p.get("v", 1) < PROBE_VERSION for p in self.data[memory.id])):
+            del self.data[memory.id]
         if memory.id not in self.data:
-            self.data[memory.id] = [{**asdict(p), "retried": True} for p in teacher.probes(memory)]
+            self.data[memory.id] = [{**asdict(p), "retried": True, "v": PROBE_VERSION} for p in teacher.probes(memory)]
             if self.path:
                 self.path.write_text(json.dumps(self.data), encoding="utf-8")
         probes = self.data[memory.id]
@@ -109,21 +121,25 @@ class ProbeCache:
         chat = getattr(teacher, "_chat", None)
         if chat is None or all(p.get("fair") for p in probes):
             return probes
+        fits = getattr(teacher, "_fits", lambda _m, qs: [True] * len(qs))
         kept = [{**p, "fair": True} for p in probes if p.get("fair") or probe_passable(chat, memory, p["question"])]
+        kept = [p for p, ok in zip(kept, fits(memory, [p["question"] for p in kept])) if ok or p.get("fair_checked")]
+        kept = [{**p, "fair_checked": True} for p in kept]
         if len(kept) < 2:
             from ..models.llm import _json_block
             asked = {p["question"] for p in probes}
             try:
                 items = _json_block(chat([{"role": "user", "content": DIRECT_PROBES.format(
-                    summary=memory.summary, n=3)}], temperature=0.7))
+                    summary=memory.summary, n=3, speakers=SPEAKERS)}], temperature=0.7))
             except Exception:  # noqa: BLE001
                 items = []
             fair = getattr(teacher, "_fair", lambda _q, _m: True)
-            for q in items if isinstance(items, list) else []:
-                if (isinstance(q, str) and q.strip() and q.strip() not in asked and fair(q.strip(), memory)
-                        and probe_passable(chat, memory, q.strip())):
-                    kept.append({"memory_id": memory.id, "question": q.strip(), "answer": memory.value,
-                                 "kind": "direct", "retried": True, "fair": True})
+            items = [q.strip() for q in items if isinstance(q, str) and q.strip()] if isinstance(items, list) else []
+            items = [q for q, ok in zip(items, fits(memory, items)) if ok]
+            for q in items:
+                if q not in asked and fair(q, memory) and probe_passable(chat, memory, q):
+                    kept.append({"memory_id": memory.id, "question": q, "answer": memory.value, "kind": "direct",
+                                 "retried": True, "fair": True, "fair_checked": True, "v": PROBE_VERSION})
                 if len(kept) >= 3:
                     break
         self.data[memory.id] = kept
@@ -221,6 +237,13 @@ def load_reference(system) -> dict:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
+def load_skill_reference(system) -> dict:
+    """Best score each taught-skill gate (calibration, skill:*) had in an ADOPTED checkpoint. Written only by morning
+    review (review.morning.approve), read here."""
+    path = system.home / "skill_reference.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
 def evaluate(system, current, candidate, new_memory_ids, rng, day: int = 0) -> EvalResult:
     g = system.config.gates
     store, cache = system.store, system.probe_cache
@@ -236,8 +259,11 @@ def evaluate(system, current, candidate, new_memory_ids, rng, day: int = 0) -> E
 
     # Teacher phase first: write (and cache) every probe this evaluation can need, so on one GPU
     # the teacher and the student take turns once instead of alternating per memory.
+    # Not retired memories: nothing below asks about them (2026-12-17: 209 of 281 were retired, and writing and
+    # vetting their probes took most of a 2+ h evaluation).
     for m in store.all():
-        cache.get(system.teacher, m)
+        if m.status != "retired":
+            cache.get(system.teacher, m)
 
     # Learning: new memories, candidate only (absolute threshold).
     new = [store.get(i) for i in new_memory_ids]
@@ -266,13 +292,23 @@ def evaluate(system, current, candidate, new_memory_ids, rng, day: int = 0) -> E
         by_mem = {}
         for p, ok in zip(p_new, c):
             by_mem.setdefault(p["memory_id"], []).append(ok)
+        # Per memory, every learning probe it had (the teacher's and the outside phrasings): partial adoption counts
+        # a memory learned at the learning gate's own bar.
+        both = {}
+        for p, ok in list(zip(p_new, c)) + (list(zip(p_out, c2)) if p_out else []):
+            both.setdefault(p["memory_id"], []).append(bool(ok))
+        res.info["learned_ok"] = sorted(mid for mid in new_memory_ids
+                                        if mid not in both or np.mean(both[mid]) >= g.learning_min)
         for mid, oks in by_mem.items():
             store.update_fields(mid, last_probe_result="pass" if np.mean(oks) >= 0.5 else "fail")
+
+    scored = {}             # candidate's per-probe results by gate, for the skill floor
 
     def paired_gate(name, probes, tol, mode="correct", higher_is_better=True, reference=None):
         if not probes:
             return
         a, b = _score(reference or current, probes, mode), _score(candidate, probes, mode)
+        scored[name] = b
         if name == "retention":
             results.update({probe_key(p): bool(ok) for p, ok in zip(probes, b)})
         diff, ci = paired_bootstrap(a, b, g.bootstrap_samples, rng)
@@ -342,6 +378,21 @@ def evaluate(system, current, candidate, new_memory_ids, rng, day: int = 0) -> E
     # Other skill packs with exact answers (e.g. reasoning): same rule as general knowledge.
     for name, (probes, mode) in getattr(system, "skill_probes", {}).items():
         paired_gate(f"skill:{name}", probes, g.general_tolerance, mode=mode)
+    # Skill floor (user-approved 2026-12-07): a skill sleep taught may not slide below the best an adopted checkpoint
+    # ever had, one "not significant" step at a time.
+    best = load_skill_reference(system)
+    if g.skill_floor_tolerance is not None:
+        for name, b in scored.items():
+            if name not in best or not (name == "calibration" or name.startswith("skill:")):
+                continue
+            a = np.full(len(b), float(best[name]))
+            diff, ci = paired_bootstrap(a, b, g.bootstrap_samples, rng)
+            failed = diff < -g.skill_floor_tolerance and ci[1] < 0
+            res.gates.append(Gate(f"floor:{name}", bool(not failed), len(b), float(best[name]), float(b.mean()),
+                                  round(diff, 4), (round(ci[0], 4), round(ci[1], 4)),
+                                  underpowered=len(b) < g.min_probes_for_power,
+                                  note="" if not (diff < -g.skill_floor_tolerance and not failed)
+                                  else "drop not significant"))
     # Coding skill pack (opt-in): no task that passed before may fail now.
     coding = getattr(system, "coding_probes", None)
     if coding:

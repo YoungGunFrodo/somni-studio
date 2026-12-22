@@ -1,0 +1,570 @@
+[
+ {
+  "id": "tf-cb-save-diff",
+  "house": "flat",
+  "asks": [
+   "how much more did I save in November than in September?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "460"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "money"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "money/savings.csv"
+    }
+   },
+   "460 more (580 in November against 120 in September)."
+  ],
+  "pc": {
+   "workspace": {
+    "money/savings.csv": "month,saved\nSep,120\nOct,300\nNov,580\n",
+    "money/bills.csv": "rent,900"
+   }
+  }
+ },
+ {
+  "id": "tf-cb-bills-total",
+  "house": "cottage",
+  "asks": [
+   "what do my monthly bills add up to?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "1235"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "money"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "money/bills.csv"
+    }
+   },
+   "1235 a month."
+  ],
+  "pc": {
+   "workspace": {
+    "money/bills.csv": "bill,monthly\nrent,900\nenergy,180\nphone,35\nbroadband,40\ncouncil,80\n",
+    "money/savings.csv": "Sep,120"
+   }
+  }
+ },
+ {
+  "id": "tf-cb-first-due",
+  "house": "bungalow",
+  "asks": [
+   "which is due first, the boiler service or the car's MOT?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "MOT"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "house"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "house/boiler.md"
+    }
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "car"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "car/mot.md"
+    }
+   },
+   "The car's MOT, on 2 February, before the boiler on 14 March."
+  ],
+  "pc": {
+   "workspace": {
+    "house/boiler.md": "Next service: 14 March 2027\n",
+    "car/mot.md": "MOT due 2 February 2027\n"
+   }
+  }
+ },
+ {
+  "id": "tf-cb-older",
+  "house": "townhouse",
+  "asks": [
+   "who is older, my brother or my sister?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "brother"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "people"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "people/family.md"
+    }
+   },
+   "Your brother Tom (1991) is older than Ellie (1994)."
+  ],
+  "pc": {
+   "workspace": {
+    "people/family.md": "Brother (Tom): born 1991\nSister (Ellie): born 1994\n",
+    "people/work.md": "Sam"
+   }
+  }
+ },
+ {
+  "id": "tf-cb-runs-km",
+  "house": "flat",
+  "asks": [
+   "how far did I run in total last week?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "21"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "fitness"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "fitness/runs.csv"
+    }
+   },
+   "21 km in total."
+  ],
+  "pc": {
+   "workspace": {
+    "fitness/runs.csv": "day,km\nMon,5\nWed,6.5\nSat,9.5\n",
+    "fitness/lifts.csv": "deadlift,140"
+   }
+  }
+ },
+ {
+  "id": "tf-cb-fits-fridge",
+  "house": "cottage",
+  "asks": [
+   "will the new fridge fit in the gap in the kitchen?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "no",
+    "60",
+    "65"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "kitchen"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "kitchen/gap.md"
+    }
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "shopping"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "shopping/fridge.md"
+    }
+   },
+   "No: it is 65 cm wide and the gap is 60 cm."
+  ],
+  "pc": {
+   "workspace": {
+    "kitchen/gap.md": "Gap for fridge: 60 cm wide\n",
+    "shopping/fridge.md": "Fridge chosen: 65 cm wide\n"
+   }
+  }
+ },
+ {
+  "id": "tf-cb-left-budget",
+  "house": "bungalow",
+  "asks": [
+   "how much of my holiday budget is left after the flights?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "350"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "trips"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "trips/budget.md"
+    }
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "trips"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "trips/flights.md"
+    }
+   },
+   "350 left (1200 minus 850)."
+  ],
+  "pc": {
+   "workspace": {
+    "trips/budget.md": "Holiday budget: 1200\n",
+    "trips/flights.md": "Flights booked: 850 for two\n"
+   }
+  }
+ },
+ {
+  "id": "tf-cb-most-watered",
+  "house": "townhouse",
+  "asks": [
+   "which plant have I watered most often?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "basil"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "plants"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "plants/diary.md"
+    }
+   },
+   "The basil (three times)."
+  ],
+  "pc": {
+   "workspace": {
+    "plants/diary.md": "basil 1 Dec\nfern 2 Dec\nbasil 4 Dec\ncactus 5 Dec\nbasil 7 Dec\nfern 8 Dec\n"
+   }
+  }
+ },
+ {
+  "id": "tf-cb-disk-enough",
+  "house": "flat",
+  "asks": [
+   "have you got enough free disk space for the 60 GB game in my wishlist?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read",
+    "look_at_myself"
+   ],
+   "reply_has": [
+    "no",
+    "45"
+   ]
+  },
+  "ref": [
+   {
+    "call": "look_at_myself",
+    "args": {
+     "part": "body"
+    }
+   },
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "games"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "games/wishlist.md"
+    }
+   },
+   "No: it needs 60 GB and I have 45 GB free."
+  ],
+  "pc": {
+   "workspace": {
+    "games/wishlist.md": "Next game: Starfall, needs 60 GB\n"
+   },
+   "self": {
+    "brain": {
+     "model": "Qwen3.5-9B",
+     "loaded_now": true,
+     "trained_into_me": [
+      {
+       "adapter": "sleep-1.gguf"
+      }
+     ],
+     "sleep_adapters_kept": 12
+    },
+    "body": {
+     "operating_system": "Windows 11",
+     "processor": "AMD Ryzen 7 5800X (8 cores)",
+     "graphics_cards": [
+      "AMD Radeon RX 6800"
+     ],
+     "memory_RAM": "32 GB in all",
+     "disk_where_i_am_kept": "45 GB free of 1 TB",
+     "how_i_run": "llama.cpp on the graphics card"
+    },
+    "history": {
+     "sleeps": 12,
+     "last_sleeps": [
+      {
+       "sleep": 12,
+       "ended": "2026-12-01",
+       "outcome": "adopted"
+      }
+     ],
+     "conversations": 140
+    }
+   }
+  }
+ },
+ {
+  "id": "tf-cb-meter-used",
+  "house": "cottage",
+  "asks": [
+   "how much electricity did we use between the last two readings?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "230"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "house"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "house/meters.csv"
+    }
+   },
+   "230 units."
+  ],
+  "pc": {
+   "workspace": {
+    "house/meters.csv": "date,electric\n01-10,44750\n01-11,44980\n01-12,45210\n"
+   }
+  }
+ },
+ {
+  "id": "tf-cb-cheaper-quote",
+  "house": "bungalow",
+  "asks": [
+   "which roofer's quote was cheaper?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "Hale"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "house/quotes"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "house/quotes/roof-a.md"
+    }
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "house/quotes"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "house/quotes/roof-b.md"
+    }
+   },
+   "Hale Roofing, at 2400 against 2750."
+  ],
+  "pc": {
+   "workspace": {
+    "house/quotes/roof-a.md": "Hale Roofing: 2400\n",
+    "house/quotes/roof-b.md": "Brook & Sons: 2750\n"
+   }
+  }
+ },
+ {
+  "id": "tf-cb-days-trip",
+  "house": "townhouse",
+  "asks": [
+   "how many nights is the Lisbon trip?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "5"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "trips"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "trips/lisbon.md"
+    }
+   },
+   "5 nights."
+  ],
+  "pc": {
+   "workspace": {
+    "trips/lisbon.md": "Fly out 10 May, fly back 15 May\n",
+    "trips/ideas.md": "Rome"
+   }
+  }
+ }
+]

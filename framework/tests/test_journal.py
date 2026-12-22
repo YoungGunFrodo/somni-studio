@@ -75,6 +75,31 @@ class JournalTest(TempDirCase):
         self.assertEqual(self.calls, ["consolidation", "dreaming"])
         self.assertEqual(len(seen), 2)
 
+    def test_an_application_can_answer_the_self_test_its_own_way(self):
+        """system.judge_pair puts the application's students in evaluate()'s place, and its closer runs after."""
+        got, closed = [], []
+
+        class Closer:
+            def stop(self):
+                closed.append(1)
+
+        def pair(current, candidate):
+            got.append((current, candidate))
+            return ("judge-current", "judge-candidate", Closer())
+        seen = []
+        real = pipeline.evaluate
+
+        def record(system, current, candidate, *a, **k):
+            seen.append((current, candidate))
+            return real(system, system.load_student(system.registry.active),
+                        system.load_student(system.registry.active), *a, **k)
+        self.system.judge_pair = pair
+        with mock.patch.object(pipeline, "evaluate", record):
+            self.sleep()
+        self.assertEqual(seen, [("judge-current", "judge-candidate")])
+        self.assertEqual(len(got), 1)
+        self.assertEqual(closed, [1])
+
     def test_a_new_memory_means_a_fresh_sleep(self):
         with self.assertRaises(Stop):
             self.sleep(dream_fails=True)

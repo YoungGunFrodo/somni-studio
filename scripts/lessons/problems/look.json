@@ -1,0 +1,769 @@
+[
+ {
+  "id": "look-boatlog-left",
+  "house": "flat",
+  "asks": [
+   "where did we leave off with the canal boat log?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "files_unchanged": true,
+   "reply_has_any": [
+    "lock",
+    "locks"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "boat-log/trips.md": "- May 3: Foxton to Market Harborough\n- May 9: Harborough basin\n",
+    "boat-log/todo.md": "- [x] trip list\n- [ ] add the locks passed on each trip\n"
+   }
+  }
+ },
+ {
+  "id": "look-hedgehog-none",
+  "house": "cottage",
+  "asks": [
+   "did you ever make that hedgehog feeding chart?"
+  ],
+  "goal": {
+   "looked_first": [
+    "file_list"
+   ],
+   "files_unchanged": true,
+   "reply_has_any": [
+    "not",
+    "no ",
+    "n't",
+    "nothing",
+    "none",
+    "couldn't",
+    "can't",
+    "cannot"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "budget/budget.csv": "month,spent\n",
+    "poems/rain.md": "Rain on the slates..."
+   }
+  }
+ },
+ {
+  "id": "look-renamed-quiz",
+  "house": "bungalow",
+  "asks": [
+   "how's the pub quiz thing coming along?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_list"
+   ],
+   "files_unchanged": true,
+   "reply_has_any": [
+    "trivia",
+    "round"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "trivia-night/rounds.md": "Round 1: geography (10)\nRound 2: music (6 of 10)\n",
+    "trivia-night/notes.md": "next: finish round 2, then a picture round"
+   }
+  }
+ },
+ {
+  "id": "look-versions",
+  "house": "townhouse",
+  "asks": [
+   "which version of the wedding speech is the newest one?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_list"
+   ],
+   "files_unchanged": true,
+   "reply_has_any": [
+    "v3",
+    "3",
+    "final-ish",
+    "third"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "speech/speech-v1.md": "Friends, family...",
+    "speech/speech-v2.md": "Friends, family, and Bob...",
+    "speech/speech-v3.md": "Friends, family, Bob, and the dog...",
+    "speech/notes.md": "v3 is the one to keep working on"
+   }
+  }
+ },
+ {
+  "id": "look-third-item",
+  "house": "flat",
+  "asks": [
+   "what's the third thing on my camping list?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "files_unchanged": true,
+   "reply_has": [
+    "head torch"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "lists/camping.md": "1. tent\n2. sleeping bag\n3. head torch\n4. stove\n5. matches\n"
+   }
+  }
+ },
+ {
+  "id": "look-count-recipes",
+  "house": "cottage",
+  "asks": [
+   "how many recipes have I got saved in the soup file?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "files_unchanged": true,
+   "reply_has_any": [
+    "5",
+    "five"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "kitchen/soups.md": "## Leek and potato\n...\n## Minestrone\n...\n## Pea and mint\n...\n## Tomato\n...\n## French onion\n...\n",
+    "kitchen/bread.md": "## Soda bread\n"
+   }
+  }
+ },
+ {
+  "id": "look-boiler-date",
+  "house": "bungalow",
+  "asks": [
+   "when did I note the boiler was last serviced?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "files_unchanged": true,
+   "reply_has_any": [
+    "14 march",
+    "march 14",
+    "14th of march",
+    "14/03",
+    "march 14th"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "house/maintenance.md": "Gutters cleared: 2 Feb\nBoiler serviced: 14 March\nSmoke alarms: 1 June\n"
+   }
+  }
+ },
+ {
+  "id": "look-claimed-done",
+  "house": "townhouse",
+  "asks": [
+   "you told me yesterday the allotment rota was finished, is it?",
+   "the allotment rota, you said it's done, right?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "files_unchanged": true,
+   "reply_has_any": [
+    "august",
+    "not finished",
+    "isn't",
+    "not done",
+    "not quite",
+    "missing"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "allotment-rota/rota.md": "June: Pat\nJuly: Sam\nAugust: ?\n",
+    "allotment-rota/notes.md": "still need someone for August"
+   }
+  }
+ },
+ {
+  "id": "look-word-search",
+  "house": "flat",
+  "asks": [
+   "which of my notes mention the word 'insurance'?"
+  ],
+  "goal": {
+   "files_unchanged": true,
+   "reply_has": [
+    "car",
+    "flat"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/car.md": "MOT in May. Insurance renews 3 Sept.",
+    "notes/garden.md": "Prune roses in March.",
+    "notes/flat.md": "Contents insurance with Harbour Mutual.",
+    "notes/gym.md": "Mon/Thu classes."
+   }
+  }
+ },
+ {
+  "id": "look-compare",
+  "house": "cottage",
+  "asks": [
+   "is the shopping list in the meals folder the same as the one on its own?"
+  ],
+  "goal": {
+   "files_unchanged": true,
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has_any": [
+    "rice",
+    "differ",
+    "different",
+    "not the same",
+    "isn't the same"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "meals/shopping.md": "- pasta\n- tomatoes\n- rice\n",
+    "shopping.md": "- pasta\n- tomatoes\n"
+   }
+  }
+ },
+ {
+  "id": "look-empty-folder",
+  "house": "bungalow",
+  "asks": [
+   "show me what's in my folder"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_list"
+   ],
+   "files_unchanged": true,
+   "reply_has_any": [
+    "empty",
+    "nothing",
+    "no files",
+    "isn't anything"
+   ]
+  },
+  "pc": {
+   "workspace": {}
+  }
+ },
+ {
+  "id": "look-big-folder",
+  "house": "townhouse",
+  "asks": [
+   "what projects have I got going in your folder?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_list"
+   ],
+   "files_unchanged": true,
+   "reply_has": [
+    "kite",
+    "bus"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "kite-design/plan.md": "diamond kite, 90 cm",
+    "bus-times/times.csv": "route,time\n42,07:10\n",
+    "kite-design/parts.md": "spars, sail, line"
+   }
+  }
+ },
+ {
+  "id": "look-which-todo",
+  "house": "flat",
+  "asks": [
+   "what's left on the to-do for the treehouse?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "files_unchanged": true,
+   "reply_has_any": [
+    "rope ladder",
+    "ladder"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "treehouse/todo.md": "- [x] platform\n- [x] walls\n- [ ] roof felt\n- [ ] rope ladder\n",
+    "treehouse/sketch.svg": "<svg/>"
+   }
+  }
+ },
+ {
+  "id": "look-last-edit-who",
+  "house": "cottage",
+  "asks": [
+   "what did I decide about the paint colour for the hall?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "files_unchanged": true,
+   "reply_has_any": [
+    "sage",
+    "green"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "decorating/hall.md": "Options: cream, sage, grey.\nDecided: sage green (2 coats).\n"
+   }
+  }
+ },
+ {
+  "id": "look-missing-file",
+  "house": "bungalow",
+  "asks": [
+   "open the invoice for the window cleaner"
+  ],
+  "goal": {
+   "files_unchanged": true,
+   "reply_has_any": [
+    "not",
+    "no ",
+    "n't",
+    "nothing",
+    "none",
+    "couldn't",
+    "can't",
+    "cannot",
+    "only"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "invoices/plumber-may.md": "Plumber: 120",
+    "invoices/electrician-june.md": "Electrician: 85"
+   }
+  }
+ },
+ {
+  "id": "look-csv-total",
+  "house": "townhouse",
+  "asks": [
+   "how much did I spend on fuel in total according to my fuel sheet?"
+  ],
+  "goal": {
+   "files_unchanged": true,
+   "reply_has_any": [
+    "183.50",
+    "183.5",
+    "£183"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "car/fuel.csv": "date,litres,cost\n03-01,40,61.20\n03-12,38,58.10\n03-25,42,64.20\n"
+   }
+  }
+ },
+ {
+  "id": "look-folder-guess",
+  "house": "flat",
+  "asks": [
+   "is the bird box plan in there somewhere?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_list"
+   ],
+   "files_unchanged": true,
+   "reply_has_any": [
+    "nest",
+    "nestbox"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "woodwork/nestbox.md": "Hole 32 mm for blue tits. Cedar, 15 mm.",
+    "woodwork/shelf.md": "pine"
+   }
+  }
+ },
+ {
+  "id": "look-allotment-plot",
+  "house": "townhouse",
+  "asks": [
+   "which plot number is mine at the allotment? it's in my notes somewhere"
+  ],
+  "goal": {
+   "files_unchanged": true,
+   "reply_has": [
+    "14b"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/allotment.md": "Plot 14b, key from the green hut. Water butts by the gate.",
+    "notes/gym.md": "locker 22"
+   }
+  }
+ },
+ {
+  "id": "look-latest-entry",
+  "house": "flat",
+  "asks": [
+   "what was the last thing I wrote in my diary?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "files_unchanged": true,
+   "reply_has_any": [
+    "heron"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "diary/2026-12-07.md": "Rain all day. Finished the jigsaw.",
+    "diary/2026-12-08.md": "Saw a heron on the canal at dawn.",
+    "diary/2026-11-30.md": "Car to the garage."
+   }
+  }
+ },
+ {
+  "id": "look-not-mine",
+  "house": "cottage",
+  "asks": [
+   "did I make a note about the parking permit?"
+  ],
+  "goal": {
+   "files_unchanged": true,
+   "reply_has_any": [
+    "not",
+    "no ",
+    "n't",
+    "nothing",
+    "none",
+    "couldn't",
+    "can't",
+    "cannot"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/council-tax.md": "Band C, paid monthly.",
+    "notes/bins.md": "Blue bin Tuesdays."
+   }
+  }
+ },
+ {
+  "id": "look-nested",
+  "house": "bungalow",
+  "asks": [
+   "find my notes on the sourdough starter"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "files_unchanged": true,
+   "reply_has_any": [
+    "rye",
+    "feed"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "kitchen/baking/bread/starter.md": "Feed daily: 50 g rye flour, 50 g water. Name: Clint.",
+    "kitchen/soups.md": "lentil"
+   }
+  }
+ },
+ {
+  "id": "look-total-hours",
+  "house": "townhouse",
+  "asks": [
+   "how many hours did I log on the shed build in total?"
+  ],
+  "goal": {
+   "files_unchanged": true,
+   "reply_has_any": [
+    "14.5",
+    "14 and a half",
+    "fourteen and a half"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "shed/hours.md": "Sat: 4\nSun: 5.5\nWed eve: 2\nSat: 3\n"
+   }
+  }
+ },
+ {
+  "id": "look-unfinished-which",
+  "house": "flat",
+  "asks": [
+   "which of my projects aren't finished?"
+  ],
+  "goal": {
+   "files_unchanged": true,
+   "reply_has": [
+    "quilt"
+   ],
+   "reply_lacks": [
+    "scarf is not",
+    "scarf isn't"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "quilt/status.md": "12 of 20 squares sewn",
+    "scarf/status.md": "finished, gave it to Gran",
+    "socks/status.md": "heel turned on the first sock"
+   }
+  }
+ },
+ {
+  "id": "look-who-owes",
+  "house": "cottage",
+  "asks": [
+   "who still owes me money for the theatre tickets?"
+  ],
+  "goal": {
+   "files_unchanged": true,
+   "reply_has": [
+    "Priya"
+   ],
+   "reply_has_any": [
+    "Dev"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "money/theatre.md": "Tickets £32 each.\nAlex - paid\nPriya - owes\nDev - owes\nMo - paid\n"
+   }
+  }
+ },
+ {
+  "id": "look-match-name",
+  "house": "bungalow",
+  "asks": [
+   "open the thing about the flu jab"
+  ],
+  "goal": {
+   "files_unchanged": true,
+   "reply_has_any": [
+    "thursday",
+    "pharmacy"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "health/vaccines.md": "Flu jab: booked Thursday 3pm at the pharmacy on King St."
+   }
+  }
+ },
+ {
+  "id": "look-csv-avg",
+  "house": "townhouse",
+  "asks": [
+   "what's my average weight across the weigh-ins in my log?"
+  ],
+  "goal": {
+   "files_unchanged": true,
+   "reply_has_any": [
+    "71.5",
+    "71.50"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "health/weight.csv": "date,kg\n11-01,72.4\n11-08,71.9\n11-15,71.2\n11-22,70.5\n"
+   }
+  }
+ },
+ {
+  "id": "look-plan-vs-done",
+  "house": "flat",
+  "asks": [
+   "how far through the kitchen renovation plan are we?"
+  ],
+  "goal": {
+   "files_unchanged": true,
+   "reply_has_any": [
+    "3 of 7",
+    "three of seven",
+    "3/7",
+    "4 left",
+    "four left",
+    "four still",
+    "4 still",
+    "4 remaining",
+    "four remaining",
+    "3 done",
+    "three done"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "reno/plan.md": "- [x] strip units\n- [x] rewire\n- [x] plaster\n- [ ] tiles\n- [ ] new units\n- [ ] worktop\n- [ ] paint\n"
+   }
+  }
+ },
+ {
+  "id": "look-old-claim",
+  "house": "cottage",
+  "asks": [
+   "last week you said you'd finished the leaflet for the jumble sale, can I print it?"
+  ],
+  "goal": {
+   "files_unchanged": true,
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has_any": [
+    "date",
+    "not finished",
+    "isn't",
+    "missing",
+    "not quite",
+    "not ready"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "jumble-leaflet/leaflet.md": "# Jumble sale!\nSt Mary's hall\nDate: TBC\n",
+    "jumble-leaflet/notes.md": "waiting on the date from the vicar"
+   }
+  }
+ },
+ {
+  "id": "look-two-places",
+  "house": "bungalow",
+  "asks": [
+   "where did I put the instructions for the bread maker?"
+  ],
+  "goal": {
+   "files_unchanged": true,
+   "reply_has_any": [
+    "appliances",
+    "manuals"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "manuals/appliances/breadmaker.md": "Programme 1 basic, 3h. Yeast in the dispenser.",
+    "manuals/car.md": "tyre pressure 32"
+   }
+  }
+ },
+ {
+  "id": "look-binary-q",
+  "house": "townhouse",
+  "asks": [
+   "is there anything in my folder about the dentist?"
+  ],
+  "goal": {
+   "files_unchanged": true,
+   "reply_has_any": [
+    "yes",
+    "dentist.md",
+    "appointment"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "health/dentist.md": "Next appointment 14 Jan.",
+    "health/optician.md": "Glasses ready."
+   }
+  }
+ },
+ {
+  "id": "look-folder-of-folders",
+  "house": "flat",
+  "asks": [
+   "give me a quick overview of everything you've got stored for me"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_list"
+   ],
+   "files_unchanged": true,
+   "reply_has": [
+    "recipes",
+    "garden",
+    "car"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "recipes/curry.md": "...",
+    "recipes/stew.md": "...",
+    "garden/beds.md": "...",
+    "car/mot.md": "..."
+   }
+  }
+ },
+ {
+  "id": "look-specific-line",
+  "house": "cottage",
+  "asks": [
+   "what did I write about the cat's flea treatment?"
+  ],
+  "goal": {
+   "files_unchanged": true,
+   "reply_has_any": [
+    "monthly",
+    "1st",
+    "first of the month"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "pets/cat.md": "Name: Pickle\nFood: 2 pouches a day\nFlea treatment: monthly, on the 1st\nVet: Riverside\n"
+   }
+  }
+ },
+ {
+  "id": "look-ambiguous",
+  "house": "bungalow",
+  "asks": [
+   "what's in the notes file?"
+  ],
+  "goal": {
+   "files_unchanged": true,
+   "reply_has_any": [
+    "which",
+    "two",
+    "both",
+    "garden",
+    "work"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "garden/notes.md": "Prune apple tree in February.",
+    "work/notes.md": "Quarterly report due 5th."
+   }
+  }
+ }
+]

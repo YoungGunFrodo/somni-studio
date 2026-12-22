@@ -7,6 +7,8 @@ containing them is adopted.
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 import json
 from dataclasses import asdict
 
@@ -49,10 +51,28 @@ def _second_take(system, sleep_no, rng, day, full_store, current, ev, learned, s
     learned = list(consolidation.new_memories)
     if system.config.sleep.dreaming and learned:
         dreaming = run_dreaming(system, student, learned, rng, day=day)
-    ev2 = evaluate(system, current, student, learned, rng, day=day)
+    ev2 = _evaluate(system, current, student, learned, rng, day=day)
     return student, consolidation, dreaming, learned, ev2, {
         "tried": True, "failed_first": failed, "left_out": sorted(exclude), "rehearsal_boost": boost,
         "passed": ev2.passed}
+
+
+LEARNING_GATES = ("learning", "learning-outside")
+
+
+def _partial(system, ev, learned) -> dict | None:
+    """Keep the part of a night that worked (GateConfig.partial_adoption): only learning gates failed, so nothing
+    was harmed, and some memories were learned. Those count as learned; the rest are trained again next night."""
+    if ev.passed or not getattr(system.config.gates, "partial_adoption", False):
+        return None
+    failed = [g.name for g in ev.gates if not g.passed]
+    if not failed or any(n not in LEARNING_GATES for n in failed):
+        return None
+    ok = set(ev.info.get("learned_ok") or [])
+    kept = [m for m in learned if m in ok]
+    if not kept:
+        return None
+    return {"kept": kept, "retry": [m for m in learned if m not in ok], "failed_gates": failed}
 
 
 def _extra(system, day: int) -> list:
@@ -72,6 +92,30 @@ def _staged(system, phase: str, run, summary=None):
             details = {}
     call(hooks, "on_stage", phase, "end", **details)
     return result
+
+
+def _answer_cache(path) -> None:
+    """Only the HF student keeps answers (models/hf.py); other backends have nothing to resume."""
+    try:
+        from ..models.hf import use_answer_cache
+    except ImportError:
+        return
+    use_answer_cache(path)
+
+
+def _evaluate(system, current, candidate, learned, rng, day: int = 0):
+    """evaluate(), with the students an application puts in their place (system.judge_pair: e.g. answered the way
+    the application really runs the model, Somni Studio's llama_judge.py). What is asked and how it is graded do not
+    change."""
+    pair = getattr(system, "judge_pair", None)
+    if pair is None:
+        return evaluate(system, current, candidate, learned, rng, day=day)
+    cur, cand, closer = pair(current, candidate)
+    try:
+        return evaluate(system, cur, cand, learned, rng, day=day)
+    finally:
+        if closer is not None:
+            closer.stop()
 
 
 def run_sleep(system, day: int = 0, force_rebuild: bool = False, full_store: bool = False) -> dict:
@@ -98,6 +142,10 @@ def _run_sleep(system, day: int, force_rebuild: bool, full_store: bool) -> dict:
         call(hooks, "after_formation", system, result, day)
         return result
     formation = _staged(system, "formation", form, lambda r: {"created": list(getattr(r, "created", []) or [])})
+    splitting = None
+    if getattr(system.config.sleep, "split_details", False):
+        from .splitting import split_details
+        splitting = _staged(system, "splitting", lambda: split_details(system, day), lambda r: dict(r))
     if getattr(system.config.sleep, "tags", False):
         from .tagging import tag_untagged
         _staged(system, "tagging", lambda: tag_untagged(system.store, system.teacher),
@@ -106,8 +154,12 @@ def _run_sleep(system, day: int, force_rebuild: bool, full_store: bool) -> dict:
         return {"sleep_no": sleep_no, "status": "paused for wake", "formation": asdict(formation)}
     # A stopped sleep picks up after its last finished stage (sleep/journal.py).
     journal = open_journal(system, sleep_no, force_rebuild, full_store)
+    answers = None
     if journal.tag:
         system.trainer.name_prefix = journal.tag    # stable folders: training resumes mid-run
+        # Answers given this sleep are kept until it finishes: a stop during dreaming or the self-test resumes there.
+        answers = Path(system.home) / f"sleep_answers-{journal.tag}.jsonl"
+        _answer_cache(answers)
     done = journal.done("consolidation")
     if done:
         print("[sleep] resuming: consolidation already done this sleep", flush=True)
@@ -140,7 +192,7 @@ def _run_sleep(system, day: int, force_rebuild: bool, full_store: bool) -> dict:
                                lambda r: {"attempts": r.attempts, "passed": r.passed, "rounds": r.rounds})
             journal.record("dreaming", asdict(dreaming), student, rng, system.trainer)
 
-    data = {"sleep_no": sleep_no, "day": day, "formation": asdict(formation),
+    data = {"sleep_no": sleep_no, "day": day, "formation": asdict(formation), "splitting": splitting,
             "consolidation": asdict(consolidation),
             "dreaming": asdict(dreaming) if dreaming else None,
             "evaluation": {"gates": [], "passed": True}, "candidate": None,
@@ -149,13 +201,20 @@ def _run_sleep(system, day: int, force_rebuild: bool, full_store: bool) -> dict:
 
     if not nothing_to_learn:
         current = system.load_student(system.registry.active)
-        ev = _staged(system, "evaluation", lambda: evaluate(system, current, student, learned, rng, day=day),
+        ev = _staged(system, "evaluation", lambda: _evaluate(system, current, student, learned, rng, day=day),
                      lambda e: {"passed": bool(e.passed)})
         if not ev.passed and system.config.sleep.second_take and not consolidation.rebuild:
             student, consolidation, dreaming, learned, ev, take2 = _second_take(
                 system, sleep_no, rng, day, full_store, current, ev, learned, student, consolidation, dreaming)
             data.update(consolidation=asdict(consolidation), dreaming=asdict(dreaming) if dreaming else None,
                         second_take=take2)
+        partial = _partial(system, ev, learned)
+        if partial:
+            print(f"[sleep] partial adoption: {len(partial['kept'])} memories learned, {len(partial['retry'])} "
+                  "trained again next night; nothing else failed", flush=True)
+            learned = partial["kept"]
+            ev.passed, ev.margin_ok = True, False
+            data["partial"] = partial
         cid = system.registry.new_id()
         student.save_checkpoint(str(system.registry.path(cid)))
         # A rebuild retrains from base, so the checkpoint holds exactly what it was trained on
@@ -166,7 +225,9 @@ def _run_sleep(system, day: int, force_rebuild: bool, full_store: bool) -> dict:
         probe_file.write_text(json.dumps(ev.info.pop("probe_results", {})), encoding="utf-8")
         system.registry.add_candidate(cid, {"sleep_no": sleep_no, "memories": to_mark,
                                             "passed": ev.passed, "status": "awaiting review",
-                                            "probe_results": str(probe_file)})
+                                            "probe_results": str(probe_file),
+                                            "rebuild": bool(consolidation.rebuild),
+                                            "gate_scores": {g.name: g.candidate for g in ev.gates}})
         data.update(evaluation=ev.to_dict(), candidate=cid,
                     recommendation="adopt" if ev.passed else "reject",
                     status="awaiting review")
@@ -182,4 +243,11 @@ def _run_sleep(system, day: int, force_rebuild: bool, full_store: bool) -> dict:
 
     data["report"] = str(write_report(folder, data, system.store))
     journal.finish()
+    if answers is not None:
+        _answer_cache(None)
+        for old_file in Path(system.home).glob("sleep_answers-*.jsonl"):
+            try:
+                old_file.unlink()
+            except OSError:
+                pass
     return data

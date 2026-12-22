@@ -32,5 +32,15 @@ def acquire(name: str) -> None:
     _owner = name
 
 
+def release_all() -> None:
+    """Every holder lets go of the GPU (and the memory its model server holds): before work that is not part of the
+    sleep's turn-taking, such as Somni Studio's skills step after a sleep, which waited 12 h for memory the sleep's
+    own student server still held (2026-12-17)."""
+    global _owner
+    for fn in list(_release.values()):
+        fn()
+    _owner = None
+
+
 def owner() -> str | None:
     return _owner

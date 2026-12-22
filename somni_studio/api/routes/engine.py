@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from ...engine.worker import MAX_QUESTION_CHARS, EngineBusy
@@ -34,6 +34,23 @@ async def engine_load(studio: Studio = Depends(get_studio)):
     return studio.engine.status()
 
 
+@router.post("/shutdown", status_code=202)
+async def shutdown(request: Request):
+    """Stop Studio cleanly (its life record marks a clean shutdown). Only from this PC. Restarts by hand or by a
+    script used to kill the process, and each one was journalled as Somni ending suddenly ("I crashed and was off
+    for 6 minutes", 2026-12-06): Somni then concluded the user's edits were crashing it."""
+    host = request.client.host if request.client else ""
+    if host not in ("127.0.0.1", "::1", "localhost", "testclient"):
+        raise HTTPException(403, "only from this PC")
+    import signal
+
+    async def stop_soon() -> None:
+        await asyncio.sleep(0.5)                      # let this answer go out first
+        signal.raise_signal(signal.SIGINT)            # uvicorn's own clean shutdown: the lifespan's finally runs
+    asyncio.get_running_loop().create_task(stop_soon())
+    return {"stopping": True}
+
+
 @router.post("/engine/unload", status_code=202)
 async def engine_unload(studio: Studio = Depends(get_studio)):
     studio.engine.unload(hold=True)
@@ -46,6 +63,18 @@ async def conversation(limit: int = 40, studio: Studio = Depends(get_studio)):
     brought up on its own in between (the mind's queue): a reload used to lose its questions."""
     limit = max(1, min(200, limit))
     messages = await asyncio.to_thread(studio.reader.conversations, limit)
+    try:
+        from ...engine.lessons import tools_used
+        used = await asyncio.to_thread(tools_used, studio.reader.db_path.parent)
+        for m in reversed(messages):                       # each answer gets the latest turn with its words
+            for i in range(len(used) - 1, -1, -1):
+                if used[i][0].strip() == str(m.get("question", "")).strip():
+                    if used[i][1]:
+                        m["tools"] = used[i][1]
+                    del used[i]
+                    break
+    except Exception:
+        pass                                               # history without tools is still history
     mind = getattr(studio, "mind", None)
     if mind is not None:
         remarks = [{"remark": True, "id": q.id, "remark_kind": q.kind, "text": q.text, "status": q.status,

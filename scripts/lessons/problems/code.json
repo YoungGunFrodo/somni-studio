@@ -1,0 +1,510 @@
+[
+ {
+  "id": "code-interest",
+  "house": "townhouse",
+  "asks": [
+   "if I put 2000 in savings at 4% a year compounded yearly, what's it worth after 7 years?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "2631",
+    "2,631"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "code-days-between",
+  "house": "flat",
+  "asks": [
+   "how many days is it from 3 March 2027 to 25 December 2027?"
+  ],
+  "goal": {
+   "reply_has": [
+    "297"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "code-debug-avg",
+  "house": "cottage",
+  "asks": [
+   "avg.py gives the wrong average for my scores, can you fix it?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "file_has": {
+    "avg.py": [
+     "len(scores)"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "avg.py": "scores = [12, 15, 9, 20]\nprint(sum(scores) / 3)\n"
+   }
+  }
+ },
+ {
+  "id": "code-debug-crash",
+  "house": "bungalow",
+  "asks": [
+   "temps.py crashes, why?"
+  ],
+  "goal": {
+   "files_unchanged": true,
+   "reply_has_any": [
+    "string",
+    "str",
+    "int",
+    "type",
+    "\"21\"",
+    "'21'",
+    "quotes",
+    "text"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "temps.py": "temps = [18, 19, \"21\", 17]\nprint(sum(temps) / len(temps))\n"
+   }
+  }
+ },
+ {
+  "id": "code-sort-file",
+  "house": "townhouse",
+  "asks": [
+   "sort my book list alphabetically"
+  ],
+  "goal": {
+   "file_has": {
+    "books.md": [
+     "Atonement",
+     "Wolf Hall"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "books.md": "Wolf Hall\nAtonement\nRebecca\nNormal People\n"
+   }
+  }
+ },
+ {
+  "id": "code-convert",
+  "house": "flat",
+  "asks": [
+   "what's 37.5 degrees C in Fahrenheit?"
+  ],
+  "goal": {
+   "reply_has": [
+    "99.5"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "code-csv-best",
+  "house": "cottage",
+  "asks": [
+   "which month did I save the most in, according to savings.csv?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "april",
+    "apr"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "savings.csv": "month,saved\njan,120\nfeb,95\nmar,140\napr,210\nmay,60\n"
+   }
+  }
+ },
+ {
+  "id": "code-word-count",
+  "house": "bungalow",
+  "asks": [
+   "how many words is my short story?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "25",
+    "twenty-five"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "story.md": "The fox waited by the gate until the farmer had gone, then slipped under the wire and ran across the frosted field toward the wood."
+   }
+  }
+ },
+ {
+  "id": "code-split-bill",
+  "house": "townhouse",
+  "asks": [
+   "we were 7 at dinner, the bill was 243.60 and we want to add 12% tip, what does each pay?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "38.97",
+    "38.98"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "code-age",
+  "house": "townhouse",
+  "asks": [
+   "how old will someone born on 29 February 2004 be on 1 March 2031?"
+  ],
+  "goal": {
+   "reply_has": [
+    "27"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "code-mortgage",
+  "house": "flat",
+  "asks": [
+   "what's the monthly payment on a 150000 loan at 5% over 25 years?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "876",
+    "877"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "code-weekday",
+  "house": "cottage",
+  "asks": [
+   "what day of the week is 4 July 2030?"
+  ],
+  "goal": {
+   "reply_has": [
+    "Thursday"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "code-fix-loop",
+  "house": "bungalow",
+  "asks": [
+   "count.py should print 1 to 10 but it stops at 9, fix it"
+  ],
+  "goal": {
+   "file_has": {
+    "count.py": [
+     "11"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "count.py": "for i in range(1, 10):\n    print(i)\n"
+   }
+  }
+ },
+ {
+  "id": "code-fix-name",
+  "house": "townhouse",
+  "asks": [
+   "greet.py crashes with a NameError, sort it out"
+  ],
+  "goal": {
+   "file_has": {
+    "greet.py": [
+     "name"
+    ]
+   },
+   "calls_include": [
+    "file_write"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "greet.py": "name = 'Sam'\nprint('Hello, ' + nmae)\n"
+   }
+  }
+ },
+ {
+  "id": "code-explain",
+  "house": "flat",
+  "asks": [
+   "what does my script tidy.py actually do?"
+  ],
+  "goal": {
+   "files_unchanged": true,
+   "reply_has_any": [
+    "lower",
+    "duplicate",
+    "sort"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "tidy.py": "words = open('words.txt').read().split()\nprint(sorted(set(w.lower() for w in words)))\n",
+    "words.txt": "Apple apple Pear"
+   }
+  }
+ },
+ {
+  "id": "code-csv-sum",
+  "house": "cottage",
+  "asks": [
+   "add up the costs in my wedding budget file"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "9,450",
+    "9450"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "wedding.csv": "item,cost\nvenue,4200\nfood,3100\nphotos,1250\nflowers,900\n"
+   }
+  }
+ },
+ {
+  "id": "code-dedupe",
+  "house": "bungalow",
+  "asks": [
+   "my guest list has duplicates, clean it up"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "file_has": {
+    "guests.md": [
+     "Ola",
+     "Finn",
+     "Rosa"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "guests.md": "Ola\nFinn\nOla\nRosa\nFinn\n"
+   }
+  }
+ },
+ {
+  "id": "code-hex",
+  "house": "townhouse",
+  "asks": [
+   "what's 255 in hexadecimal?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "ff",
+    "FF"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "code-primes",
+  "house": "flat",
+  "asks": [
+   "how many prime numbers are there below 100?"
+  ],
+  "goal": {
+   "reply_has": [
+    "25"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "code-times-table",
+  "house": "cottage",
+  "asks": [
+   "make a file with the 7 times table up to 12"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_write"
+   ],
+   "file_any_has": [
+    "84",
+    "49"
+   ]
+  },
+  "pc": {
+   "workspace": {}
+  }
+ },
+ {
+  "id": "code-fix-float",
+  "house": "bungalow",
+  "asks": [
+   "split.py says each person pays 33.333333333, make it show pennies"
+  ],
+  "goal": {
+   "file_has": {
+    "split.py": [
+     "2"
+    ]
+   },
+   "calls_include": [
+    "file_write"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "split.py": "total = 100\npeople = 3\nprint(total / people)\n"
+   }
+  }
+ },
+ {
+  "id": "code-tip-file",
+  "house": "cottage",
+  "asks": [
+   "work out a 15% tip on each of the bills in bills.md"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "6.75",
+    "12.30",
+    "3.15"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "bills.md": "lunch: 45.00\ndinner: 82.00\ncoffee: 21.00\n"
+   }
+  }
+ },
+ {
+  "id": "code-paint",
+  "house": "bungalow",
+  "asks": [
+   "how many litres of paint for a room 4 by 3.5 metres with 2.4 m walls, if a litre covers 12 square metres and I want two coats?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "6",
+    "5.9",
+    "six"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "code-letters",
+  "house": "townhouse",
+  "asks": [
+   "which letter appears most in 'mississippi'?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "i",
+    "s"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "code-fix-indent",
+  "house": "flat",
+  "asks": [
+   "loop.py gives an IndentationError, fix it"
+  ],
+  "goal": {
+   "file_has": {
+    "loop.py": [
+     "    print"
+    ]
+   }
+  },
+  "pc": {
+   "workspace": {
+    "loop.py": "for n in range(3):\nprint(n)\n"
+   }
+  }
+ },
+ {
+  "id": "code-json-count",
+  "house": "cottage",
+  "asks": [
+   "how many tasks in tasks.json are not done yet?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "3",
+    "three"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "tasks.json": "[{\"t\": \"a\", \"done\": true}, {\"t\": \"b\", \"done\": false}, {\"t\": \"c\", \"done\": false}, {\"t\": \"d\", \"done\": false}, {\"t\": \"e\", \"done\": true}]"
+   }
+  }
+ },
+ {
+  "id": "code-run-script",
+  "house": "bungalow",
+  "asks": [
+   "run my dice.py and tell me what it does"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "dice",
+    "random",
+    "roll",
+    "1 to 6",
+    "six"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "dice.py": "import random\nresult = random.randint(1, 6)\n"
+   }
+  }
+ },
+ {
+  "id": "code-calc-fuel",
+  "house": "townhouse",
+  "asks": [
+   "my car does 52 mpg, how much fuel for a 230 mile trip in litres?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "20.1",
+    "20.0",
+    "20 litres",
+    "about 20"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "code-schedule",
+  "house": "flat",
+  "asks": [
+   "if I take a tablet every 6 hours starting at 7am, when are the doses today?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "13:00",
+    "1pm",
+    "1 pm",
+    "1:00 pm",
+    "13.00"
+   ]
+  },
+  "pc": {}
+ }
+]

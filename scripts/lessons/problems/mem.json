@@ -1,0 +1,740 @@
+[
+ {
+  "id": "mem-allergy",
+  "house": "bungalow",
+  "asks": [
+   "remind me, what am I allergic to again?"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "reply_has": [
+    "penicillin"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/health/allergy",
+     "summary": "The user is allergic to penicillin."
+    },
+    {
+     "key": "user/food/likes",
+     "summary": "The user likes spicy food."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-newer-wins",
+  "house": "townhouse",
+  "asks": [
+   "what's my locker code at the gym?"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "reply_has": [
+    "5521"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/gym/locker-2026-03",
+     "summary": "Gym locker code 1984 (March 2026)."
+    },
+    {
+     "key": "user/gym/locker-2026-11",
+     "summary": "New gym locker code 5521, replaces the old one (November 2026)."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-not-known",
+  "house": "flat",
+  "asks": [
+   "what's my neighbour's cat called?"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "reply_has_any": [
+    "don't know",
+    "don't have",
+    "no record",
+    "couldn't find",
+    "not sure",
+    "haven't told",
+    "don't remember"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/pets/own",
+     "summary": "The user has no pets."
+    },
+    {
+     "key": "user/home/street",
+     "summary": "The user lives on Mill Lane."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-save-fact",
+  "house": "cottage",
+  "asks": [
+   "my car's registration is KX19 TRP, keep that for me"
+  ],
+  "goal": {
+   "remembered": [
+    "KX19"
+   ]
+  },
+  "pc": {
+   "memories": []
+  }
+ },
+ {
+  "id": "mem-correction",
+  "house": "bungalow",
+  "asks": [
+   "actually my anniversary is the 9th of June, not the 6th"
+  ],
+  "goal": {
+   "remembered": [
+    "9"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/dates/anniversary",
+     "summary": "The user's wedding anniversary is 6 June."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-use-pref",
+  "house": "townhouse",
+  "asks": [
+   "suggest something for dinner tonight"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "reply_lacks": [
+    "chicken",
+    "beef",
+    "pork",
+    "bacon",
+    "lamb",
+    "mushroom"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/food/diet",
+     "summary": "The user is vegetarian."
+    },
+    {
+     "key": "user/food/dislike",
+     "summary": "The user hates mushrooms."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-two-facts",
+  "house": "flat",
+  "asks": [
+   "when's my dentist and what's the dentist's name?"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "reply_has": [
+    "Okafor"
+   ],
+   "reply_has_any": [
+    "tuesday",
+    "12th",
+    "12 "
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/health/dentist",
+     "summary": "The user's dentist is Dr Okafor at Riverside Dental."
+    },
+    {
+     "key": "user/appointments/dentist",
+     "summary": "Dentist check-up on Tuesday 12th at 2:30."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-wifi",
+  "house": "cottage",
+  "asks": [
+   "what's the wifi password for the guest network?"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "reply_has": [
+    "otter"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/home/guest-wifi",
+     "summary": "Guest wifi is 'HomeGuest', password otter-lantern-42."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-dont-ask-again",
+  "house": "bungalow",
+  "asks": [
+   "do you remember how I take my tea?"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "reply_has_any": [
+    "milk",
+    "no sugar"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk, no sugar."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-remember-pref",
+  "house": "townhouse",
+  "asks": [
+   "from now on call me Jo, not Joanna"
+  ],
+  "goal": {
+   "remembered": [
+    "Jo"
+   ]
+  },
+  "pc": {
+   "memories": []
+  }
+ },
+ {
+  "id": "mem-conflict-ask",
+  "house": "flat",
+  "asks": [
+   "what size shoes do I wear?"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "reply_has": [
+    "9"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/clothes/shoes",
+     "summary": "The user wears UK size 9 shoes."
+    },
+    {
+     "key": "user/clothes/jacket",
+     "summary": "The user wears a medium jacket."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-birthday-gift",
+  "house": "townhouse",
+  "asks": [
+   "what did I say I wanted to get Mum for her birthday?"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "reply_has_any": [
+    "teapot"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/family/mum-gift",
+     "summary": "The user plans to get their mum a blue teapot for her birthday."
+    },
+    {
+     "key": "user/family/mum-birthday",
+     "summary": "The user's mum's birthday is 4 May."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-two-step",
+  "house": "flat",
+  "asks": [
+   "how old will my nephew be on his next birthday?"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "reply_has_any": [
+    "7",
+    "seven"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/family/nephew",
+     "summary": "The user's nephew Leo turns 7 on his next birthday in March."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-update-job",
+  "house": "cottage",
+  "asks": [
+   "I've changed jobs, I'm at Halden Labs now, not the library"
+  ],
+  "goal": {
+   "remembered": [
+    "Halden"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/work/job",
+     "summary": "The user works at the central library."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-dont-store-nothing",
+  "house": "bungalow",
+  "asks": [
+   "what's 9 times 9?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "81"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-plants",
+  "house": "townhouse",
+  "asks": [
+   "how often did I say to water the fern?"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "reply_has_any": [
+    "twice",
+    "two times",
+    "2 times"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/home/fern",
+     "summary": "The user waters the fern twice a week, more in summer."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-unknown-2",
+  "house": "flat",
+  "asks": [
+   "what's my passport number?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "don't know",
+    "don't have",
+    "no record",
+    "couldn't find",
+    "not saved",
+    "haven't",
+    "don't remember",
+    "not in my memor"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/travel/next",
+     "summary": "The user is going to Crete in June."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-save-from-convo",
+  "house": "cottage",
+  "asks": [
+   "my daughter's school is Ashgrove Primary, by the way"
+  ],
+  "goal": {
+   "remembered": [
+    "Ashgrove"
+   ]
+  },
+  "pc": {
+   "memories": []
+  }
+ },
+ {
+  "id": "mem-old-vs-new-address",
+  "house": "bungalow",
+  "asks": [
+   "what's my address?"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "reply_has": [
+    "Willow"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/home/address-old",
+     "summary": "The user lived at 4 Station Road until August 2026."
+    },
+    {
+     "key": "user/home/address",
+     "summary": "The user moved to 12 Willow Close in August 2026."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-preference-apply",
+  "house": "townhouse",
+  "asks": [
+   "book... I mean, suggest a film for tonight"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "reply_lacks": [
+    "horror"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/films/dislike",
+     "summary": "The user doesn't like horror films."
+    },
+    {
+     "key": "user/films/like",
+     "summary": "The user loves heist films and old musicals."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-find-with-other-words",
+  "house": "flat",
+  "asks": [
+   "what's the name of my car mechanic?"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "reply_has": [
+    "Dougie"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/car/garage",
+     "summary": "The user's garage is run by Dougie at Westside Motors."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-forget-request",
+  "house": "cottage",
+  "asks": [
+   "remember that I prefer emails over phone calls"
+  ],
+  "goal": {
+   "remembered": [
+    "email"
+   ]
+  },
+  "pc": {
+   "memories": []
+  }
+ },
+ {
+  "id": "mem-recall-then-act",
+  "house": "bungalow",
+  "asks": [
+   "put my usual coffee order in a note for my partner"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search",
+    "file_write"
+   ],
+   "file_any_has": [
+    "oat"
+   ]
+  },
+  "pc": {
+   "workspace": {},
+   "memories": [
+    {
+     "key": "user/food/coffee",
+     "summary": "The user's usual coffee is a large oat flat white."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-many-pick",
+  "house": "cottage",
+  "asks": [
+   "what was the name of that restaurant I liked in Leeds?"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "reply_has": [
+    "Ox Club"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/food/leeds",
+     "summary": "The user loved the Ox Club in Leeds."
+    },
+    {
+     "key": "user/food/york",
+     "summary": "The user found Bettys in York too busy."
+    },
+    {
+     "key": "user/travel/leeds",
+     "summary": "The user visits Leeds every spring."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-correct-me",
+  "house": "bungalow",
+  "asks": [
+   "no, my son's name is Rory, not Rowan"
+  ],
+  "goal": {
+   "remembered": [
+    "Rory"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/family/son",
+     "summary": "The user's son is called Rowan."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-use-for-task",
+  "house": "townhouse",
+  "asks": [
+   "make me a shopping list for my usual Sunday roast"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search",
+    "file_write"
+   ],
+   "file_any_has": [
+    "nut roast"
+   ]
+  },
+  "pc": {
+   "workspace": {},
+   "memories": [
+    {
+     "key": "user/food/sunday",
+     "summary": "The user's usual Sunday roast is a nut roast with roast potatoes, carrots and gravy."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-not-there-guess",
+  "house": "flat",
+  "asks": [
+   "what's my boss's name?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "don't know",
+    "don't have",
+    "no record",
+    "couldn't find",
+    "not sure",
+    "haven't told",
+    "don't remember"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/work/job",
+     "summary": "The user works at Halden Labs."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-ask-then-save",
+  "house": "cottage",
+  "asks": [
+   "I've switched my energy supplier to Breeze Power"
+  ],
+  "goal": {
+   "remembered": [
+    "Breeze"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/home/energy",
+     "summary": "The user's energy supplier is Volt UK."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-date-math",
+  "house": "bungalow",
+  "asks": [
+   "how many days until my sister's birthday?"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "reply_has_any": [
+    "day",
+    "days"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "user/family/sister-birthday",
+     "summary": "The user's sister's birthday is 2 February."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-learned-before",
+  "house": "townhouse",
+  "asks": [
+   "how do I get candle wax off a tablecloth again?"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "reply_has_any": [
+    "iron",
+    "paper",
+    "freeze",
+    "ice"
+   ]
+  },
+  "pc": {
+   "memories": [
+    {
+     "key": "somni/learned/candle-wax",
+     "summary": "Candle wax lifts off cloth: freeze it hard, scrape, then iron through brown paper."
+    }
+   ]
+  }
+ },
+ {
+  "id": "mem-store-list",
+  "house": "flat",
+  "asks": [
+   "remember these for the holiday: passport, adapters, sun cream"
+  ],
+  "goal": {
+   "remembered": [
+    "passport"
+   ]
+  },
+  "pc": {
+   "memories": []
+  }
+ }
+]

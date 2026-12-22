@@ -42,7 +42,7 @@ class MemoryTest(unittest.TestCase):
                 "if f.exists(): print('resumed to the end')\n"
                 "else: f.write_text('x'); print('ResumableStop: PC stayed low on memory; progress saved')")
         saved = (tn.game_running, tn.time.sleep, tn.log, r.free_ram_gb)
-        tn.game_running, tn.time.sleep, tn.log, r.free_ram_gb = (lambda samples=10: None), (lambda s: None), \
+        tn.game_running, tn.time.sleep, tn.log, r.free_ram_gb = (lambda samples=10, own=None: None), (lambda s: None), \
             (lambda *a: None), (lambda: 99.0)
         try:
             text = tn.run([sys.executable, "-c", code], out)
@@ -67,7 +67,7 @@ class PauseForAGameTest(unittest.TestCase):
         seen = iter(["game.exe"])
         waited = []
         saved = (tn.game_running, tn.wait_for_gpu, tn.time.sleep, tn.log)
-        tn.game_running = lambda samples=10: next(seen, None)
+        tn.game_running = lambda samples=10, own=None: next(seen, None)
         tn.wait_for_gpu = lambda hours=6.0: waited.append(hours)
         tn.time.sleep, tn.log = (lambda s: None), (lambda *a: None)
         try:
@@ -82,3 +82,32 @@ class PauseForAGameTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OwnTrainerIsNotAGameTest(unittest.TestCase):
+    """2026-12-12: the Vulkan trainer, started by the step, was taken for a game: the step paused itself."""
+
+    def test_the_steps_own_children_are_ignored(self):
+        import os
+        from types import SimpleNamespace
+        from somni_studio.lab import jobs as tn
+        me = os.getpid()
+
+        class Mon:
+            available = True
+            def __init__(self, users): self.users = users
+            def sample(self): return self.users
+
+        saved = (tn._monitor, tn.time.sleep, tn.own_tree, tn.paused)
+        try:
+            tn.time.sleep, tn.paused = (lambda s: None), (lambda: False)
+            tn.own_tree = lambda pid: {me, 4242} if pid == me else set()
+            trainer = SimpleNamespace(pid=4242, name="llama-finetune-lora.exe", percent=99.0)
+            tn._monitor = Mon([trainer])
+            self.assertIsNone(tn.game_running(samples=3, own=me))            # its own trainer: not a game
+            self.assertEqual(tn.game_running(samples=3), "llama-finetune-lora.exe")   # someone else's: busy
+            game = SimpleNamespace(pid=777, name="SlayTheSpire2.exe", percent=90.0)
+            tn._monitor = Mon([trainer, game])
+            self.assertEqual(tn.game_running(samples=3, own=me), "SlayTheSpire2.exe")
+        finally:
+            tn._monitor, tn.time.sleep, tn.own_tree, tn.paused = saved

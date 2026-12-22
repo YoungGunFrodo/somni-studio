@@ -5,8 +5,11 @@ appraisal moves a few levels; each level relaxes toward its resting point with i
 appraisal moves a level (its sensitivity) is learned slowly, within bounds, from whether those swings predicted the
 user's reactions: a sensitivity whose swings never predict anything shrinks.
 
-They are control signals. Somni describes them with their causes ("confidence is low: two tools failed"), never as
-feelings it claims to have.
+They are real states with real causes, and they are Somni's own: it speaks of them in the first person, in its own
+words, tied to what caused them ("I'm unsure of myself: two tools failed"), never invented and never read out as
+numbers. (Until 2026-12-04 this said "never as feelings it claims to have"; the user: Somni should respond "with its
+own wants and feelings and not be coached into specific answers". Nothing here says what it should feel; the levels
+come from appraisals of what actually happened.)
 
 The dials (neuromodulators) are read by every center: learning rate, alertness, patience, sociability.
 """

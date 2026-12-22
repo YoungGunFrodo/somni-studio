@@ -186,8 +186,32 @@ class JobsCenter(Center):
         return {"soon": [{"in_s": round(left), "job": job.describe()} for left, job in self.soon]}
 
 
-def awareness_note(workspace, limit_chars: int = 600) -> str:
-    """What Somni is aware of right now, in one short paragraph for a chat answer (~150 tokens at most)."""
+def body_words(r: dict) -> str:
+    """Its body in plain facts (2026-12-04: asked "are you tired?", it said goodbye and skipped the question; the
+    note only said "sleep pressure 0.6"). The need for sleep is its own reading, from what it has not learned yet
+    and how long it has been awake; what it makes of it is its own."""
+    p = r.get("sleep_pressure", 0.0)
+    need = "strong" if p >= 0.75 else "growing" if p >= 0.5 else "slight" if p >= 0.25 else "none"
+    n, h = r.get("unslept_conversations", 0), r.get("hours_since_sleep")
+    since = (f"{n} conversation{'s' if n != 1 else ''} since I last slept {h:.0f} hours ago, not learned yet"
+             if h is not None else f"{n} conversation{'s' if n != 1 else ''} and no sleep yet")
+    out = f"need for sleep {need} ({since}); running on {r.get('model')}; graphics card {r.get('gpu')}"
+    calls, failed = r.get("tool_calls_hour", 0), r.get("tool_failures_hour", 0)
+    if failed:
+        out += f"; {failed} of my {calls} tool calls failed this hour"
+    return out
+
+
+def wants_words(current: dict, setpoint: float) -> str:
+    """The drives pulling past their setpoint, strongest first, each with its real cause."""
+    pulling = sorted(((d, v) for d, v in current.items() if v.get("pull", 0.0) > setpoint * 0.8),
+                     key=lambda kv: -kv[1]["pull"])[:2]
+    return "; ".join(f"{d} ({v.get('why', '')})" for d, v in pulling)
+
+
+def awareness_note(workspace, limit_chars: int = 700) -> str:
+    """What Somni is aware of right now, in one short paragraph for a chat answer (~170 tokens at most): its own
+    state, its causes, for it to use or not, in its own words. Facts, never what to say."""
     snap_focus = workspace.focus
     parts = []
     if snap_focus is not None and snap_focus.kind != "request":
@@ -207,8 +231,11 @@ def awareness_note(workspace, limit_chars: int = 600) -> str:
             if c.affect.confidence_for("answer") < 0.4:
                 parts.append("my answers have been landing badly lately: check facts with a tool or say I am unsure")
         if isinstance(c, BodyCenter) and c.readings:
-            r = c.readings
-            parts.append(f"body: model {r['model']}, GPU {r['gpu']}, sleep pressure {r['sleep_pressure']:.1f}")
+            parts.append("body: " + body_words(c.readings))
+        if isinstance(c, DrivesCenter) and c.current:
+            wants = wants_words(c.current, c.setpoint)
+            if wants:
+                parts.append("what I want right now: " + wants)
     if not parts:
         return ""
     text = "Somni's awareness: " + " | ".join(parts) + "."

@@ -1,0 +1,566 @@
+[
+ {
+  "id": "tf-c2-l1-food",
+  "level": 1,
+  "house": "cottage",
+  "asks": [
+   "add up what I spent on food in my spending log"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "247"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "money"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "money/food.csv"
+    }
+   },
+   "247 in all."
+  ],
+  "pc": {
+   "workspace": {
+    "money/food.csv": "week,spent\n1,82\n2,91\n3,74\n",
+    "money/bills.csv": "rent,900"
+   }
+  }
+ },
+ {
+  "id": "tf-c2-l1-water",
+  "level": 1,
+  "house": "townhouse",
+  "asks": [
+   "from my water meter notes, how much water did we use between the last two readings?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "41"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "house"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "house/water.csv"
+    }
+   },
+   "41 units."
+  ],
+  "pc": {
+   "workspace": {
+    "house/water.csv": "date,water\n01-10,1203\n01-11,1244\n"
+   }
+  }
+ },
+ {
+  "id": "tf-c2-l1-author",
+  "level": 1,
+  "house": "cottage",
+  "asks": [
+   "in my reading list, which author have I read most this year?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "Le Guin"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "books"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "books/2026.md"
+    }
+   },
+   "Le Guin, three books."
+  ],
+  "pc": {
+   "workspace": {
+    "books/2026.md": "Le Guin - The Dispossessed\nIshiguro - Klara\nLe Guin - Lathe of Heaven\nTartt - The Secret History\nLe Guin - Earthsea\n"
+   }
+  }
+ },
+ {
+  "id": "tf-c2-l1-trip2",
+  "level": 1,
+  "house": "townhouse",
+  "asks": [
+   "how many nights is the Edinburgh trip, going by my trip notes?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "3"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "trips"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "trips/edinburgh.md"
+    }
+   },
+   "3 nights."
+  ],
+  "pc": {
+   "workspace": {
+    "trips/edinburgh.md": "Train up 22 August, train back 25 August\n",
+    "trips/ideas.md": "Rome"
+   }
+  }
+ },
+ {
+  "id": "tf-c2-l2-gifts",
+  "level": 2,
+  "house": "cottage",
+  "asks": [
+   "my gift budget and what I've bought are in my notes; how much of the budget is left?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "35"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "gifts"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "gifts/budget.md"
+    }
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "gifts"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "gifts/bought.md"
+    }
+   },
+   "35 left."
+  ],
+  "pc": {
+   "workspace": {
+    "gifts/budget.md": "Christmas gifts budget: 200\n",
+    "gifts/bought.md": "Mum 60\nDad 45\nEllie 60\n"
+   }
+  }
+ },
+ {
+  "id": "tf-c2-l2-bookcase",
+  "level": 2,
+  "house": "townhouse",
+  "asks": [
+   "I noted the alcove and the bookcase I picked; will the bookcase fit under it?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "yes",
+    "180",
+    "210"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "diy"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "diy/alcove.md"
+    }
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "diy"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "diy/bookcase.md"
+    }
+   },
+   "Yes: 180 cm under 210 cm."
+  ],
+  "pc": {
+   "workspace": {
+    "diy/alcove.md": "Alcove height: 210 cm\n",
+    "diy/bookcase.md": "Bookcase: 180 cm tall\n"
+   }
+  }
+ },
+ {
+  "id": "tf-c2-l2-van",
+  "level": 2,
+  "house": "cottage",
+  "asks": [
+   "I saved two removal van quotes in my notes; which is cheaper?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "Swift"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "moving"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "moving/quote-a.md"
+    }
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "moving"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "moving/quote-b.md"
+    }
+   },
+   "Swift Vans, 580."
+  ],
+  "pc": {
+   "workspace": {
+    "moving/quote-a.md": "Big Move Ltd: 640\n",
+    "moving/quote-b.md": "Swift Vans: 580\n"
+   }
+  }
+ },
+ {
+  "id": "tf-c2-l2-appts",
+  "level": 2,
+  "house": "townhouse",
+  "asks": [
+   "my dentist and optician notes have the dates; which is sooner?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "optician"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "health"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "health/dentist.md"
+    }
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "health"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "health/optician.md"
+    }
+   },
+   "The optician, on 8 January."
+  ],
+  "pc": {
+   "workspace": {
+    "health/dentist.md": "Dentist: 20 January\n",
+    "health/optician.md": "Optician: 8 January\n"
+   }
+  }
+ },
+ {
+  "id": "tf-c2-l3-tiles",
+  "level": 3,
+  "house": "cottage",
+  "asks": [
+   "how many boxes of tiles do I need for the bathroom floor?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "4"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "diy"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "diy/bathroom.md"
+    }
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "diy"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "diy/tiles.md"
+    }
+   },
+   "4 boxes."
+  ],
+  "pc": {
+   "workspace": {
+    "diy/bathroom.md": "Bathroom floor: 7 square metres\n",
+    "diy/tiles.md": "One box covers 2 square metres\n"
+   }
+  }
+ },
+ {
+  "id": "tf-c2-l3-bill",
+  "level": 3,
+  "house": "townhouse",
+  "asks": [
+   "what's my share of the energy bill if we split it evenly?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "45"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "house"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "house/energy.md"
+    }
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "house"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "house/people.md"
+    }
+   },
+   "45 each."
+  ],
+  "pc": {
+   "workspace": {
+    "house/energy.md": "Energy bill this month: 180\n",
+    "house/people.md": "Me, Sam, Jo and Alex\n"
+   }
+  }
+ },
+ {
+  "id": "tf-c2-l3-older2",
+  "level": 3,
+  "house": "cottage",
+  "asks": [
+   "who's older, my mum or my aunt?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "aunt"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "people"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "people/family.md"
+    }
+   },
+   "Your aunt Clare."
+  ],
+  "pc": {
+   "workspace": {
+    "people/family.md": "Mum (Ruth): born 1962\nAunt (Clare): born 1958\n",
+    "people/work.md": "Sam"
+   }
+  }
+ },
+ {
+  "id": "tf-c2-l3-lift",
+  "level": 3,
+  "house": "townhouse",
+  "asks": [
+   "by how much did my deadlift go up from September to November?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "25"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_list",
+    "args": {
+     "folder": "fitness"
+    }
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "fitness/lifts.csv"
+    }
+   },
+   "25 kg."
+  ],
+  "pc": {
+   "workspace": {
+    "fitness/lifts.csv": "date,kg\n01-09,115\n01-10,125\n01-11,140\n",
+    "fitness/runs.csv": "5k"
+   }
+  }
+ }
+]

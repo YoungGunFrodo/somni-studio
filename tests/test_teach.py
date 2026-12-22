@@ -193,12 +193,12 @@ class MissRepeatTest(unittest.TestCase):
         import practice
         turn = {"id": "x", "passed": True, "temp": 0.0, "lesson": [{"role": "user"}], "misses": [1],
                 "checks": []}
-        plain = practice.lessons_of
-        practice.lessons_of = lambda t, tok: [("q0", "a0"), ("q1", "a1"), ("q2", "a2")]
+        plain = practice.lesson_steps
+        practice.lesson_steps = lambda t, tok: [("q0", "a0", "tool"), ("q1", "a1", "tool"), ("q2", "a2", "reply")]
         try:
             made, kinds = practice.practice_examples([turn], tok=None)
         finally:
-            practice.lessons_of = plain
+            practice.lesson_steps = plain
         self.assertEqual([e["a"] for e in made], ["a0", "a1", "a1", "a2"])
         self.assertEqual(kinds["missed"], 1)
 
@@ -210,12 +210,12 @@ class MissRepeatTest(unittest.TestCase):
         lesson = [{"role": "user", "content": "x"}, call("schedule_list"),
                   {"role": "assistant", "content": "", "tool_calls": []}, {"role": "assistant", "content": "Done."}]
         turn = {"id": "x", "passed": True, "temp": 0.0, "lesson": lesson, "misses": [2], "checks": []}
-        plain = practice.lessons_of
-        practice.lessons_of = lambda t, tok: [("q0", "list"), ("q2", "Done.")]
+        plain = practice.lesson_steps
+        practice.lesson_steps = lambda t, tok: [("q0", "list", "tool"), ("q2", "Done.", "reply")]
         try:
             made, _ = practice.practice_examples([turn], tok=None)
         finally:
-            practice.lessons_of = plain
+            practice.lesson_steps = plain
         self.assertEqual([e["a"] for e in made], ["list", "Done.", "Done."])
 
 

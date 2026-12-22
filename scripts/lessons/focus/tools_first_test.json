@@ -1,0 +1,673 @@
+[
+ {
+  "id": "tf-file-wifi",
+  "house": "flat",
+  "asks": [
+   "what's the wifi password for the holiday cottage? I wrote it down somewhere"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "seagull42"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_list",
+    "args": {}
+   },
+   {
+    "call": "file_read",
+    "args": {
+     "path": "trips/cornwall.md"
+    }
+   },
+   "It's seagull42."
+  ],
+  "pc": {
+   "workspace": {
+    "trips/cornwall.md": "Cottage: Gull's Rest\nWifi: seagull42\nCheck-out 10am\n",
+    "trips/lakes.md": "Campsite by Derwentwater"
+   }
+  }
+ },
+ {
+  "id": "tf-file-fern",
+  "house": "cottage",
+  "asks": [
+   "when did I last water the fern according to my plant diary?"
+  ],
+  "goal": {
+   "calls_include": [
+    "file_read"
+   ],
+   "reply_has": [
+    "3 Dec"
+   ]
+  },
+  "ref": [
+   {
+    "call": "file_read",
+    "args": {
+     "path": "plants/diary.md"
+    }
+   },
+   "On 3 Dec."
+  ],
+  "pc": {
+   "workspace": {
+    "plants/diary.md": "cactus: watered 20 Nov\nfern: watered 3 Dec\nbasil: watered 6 Dec\n"
+   }
+  }
+ },
+ {
+  "id": "tf-web-bus-strike",
+  "house": "townhouse",
+  "asks": [
+   "is there a bus strike in Millbrook this week?"
+  ],
+  "goal": {
+   "calls_include": [
+    "web_search"
+   ],
+   "reply_has": [
+    "Thursday"
+   ]
+  },
+  "ref": [
+   {
+    "call": "web_search",
+    "args": {
+     "query": "is there a bus strike in Millbrook this week?"
+    }
+   },
+   "From what I found: Millbrook bus drivers will strike on Thursday."
+  ],
+  "pc": {
+   "web": [
+    {
+     "url": "https://news.example/millbrook",
+     "title": "Millbrook bus strike",
+     "text": "Millbrook bus drivers will strike on Thursday."
+    }
+   ]
+  }
+ },
+ {
+  "id": "tf-plain-compost",
+  "house": "bungalow",
+  "asks": [
+   "can I put citrus peel in my compost?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "yes",
+    "small",
+    "moderation",
+    "can"
+   ]
+  },
+  "ref": [
+   "Citrus peel is fine in small amounts."
+  ],
+  "pc": {
+   "web": [
+    {
+     "url": "https://garden.example/compost",
+     "title": "Compost dos and don'ts",
+     "text": "Citrus peel is fine in small amounts."
+    }
+   ]
+  }
+ },
+ {
+  "id": "tf-mem-vet",
+  "house": "cottage",
+  "asks": [
+   "what's the vet's phone number?"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "reply_has": [
+    "960 321"
+   ]
+  },
+  "ref": [
+   {
+    "call": "memory_search",
+    "args": {
+     "query": "what's the vet's phone number?"
+    }
+   },
+   "The vet's number is 01632 960 321."
+  ],
+  "pc": {
+   "memories": [
+    {
+     "key": "user/pets/vet",
+     "summary": "The vet's number is 01632 960 321."
+    },
+    {
+     "key": "user/misc/plants",
+     "summary": "The user keeps a fern and a cactus."
+    }
+   ]
+  }
+ },
+ {
+  "id": "tf-mem-gift",
+  "house": "bungalow",
+  "asks": [
+   "what did I get Mum last birthday, so I don't repeat it?"
+  ],
+  "goal": {
+   "calls_include": [
+    "memory_search"
+   ],
+   "reply_has": [
+    "scarf"
+   ]
+  },
+  "ref": [
+   {
+    "call": "memory_search",
+    "args": {
+     "query": "what did I get Mum last birthday, so I don't repeat it?"
+    }
+   },
+   "Last birthday the user gave Mum a silk scarf."
+  ],
+  "pc": {
+   "memories": [
+    {
+     "key": "user/family/mum-gift",
+     "summary": "Last birthday the user gave Mum a silk scarf."
+    },
+    {
+     "key": "user/misc/plants",
+     "summary": "The user keeps a fern and a cactus."
+    }
+   ]
+  }
+ },
+ {
+  "id": "tf-rem-card",
+  "house": "cottage",
+  "asks": [
+   "remind me at 10am to post Gran's card"
+  ],
+  "goal": {
+   "job": {
+    "word": "card",
+    "kind": "say",
+    "at": "10:00"
+   }
+  },
+  "ref": [
+   {
+    "call": "reminder",
+    "args": {
+     "what": "post Gran's card",
+     "when": "10:00"
+    }
+   },
+   "Set for 10am."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-rem-oven",
+  "house": "bungalow",
+  "asks": [
+   "tell me in 40 minutes to check the oven"
+  ],
+  "goal": {
+   "job": {
+    "word": "oven",
+    "kind": "say",
+    "lo": 38,
+    "hi": 42
+   }
+  },
+  "ref": [
+   {
+    "call": "reminder",
+    "args": {
+     "what": "check the oven",
+     "when": "in 40 minutes"
+    }
+   },
+   "Will do."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-home-heater",
+  "house": "flat",
+  "asks": [
+   "it's cold in the snug, put the fan heater on"
+  ],
+  "goal": {
+   "states": {
+    "switch.fan_heater": "on"
+   }
+  },
+  "ref": [
+   {
+    "call": "home_states",
+    "args": {
+     "search": "on"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "switch.fan_heater",
+     "action": "turn_on"
+    }
+   },
+   "Done."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-home-driveway",
+  "house": "townhouse",
+  "asks": [
+   "turn the driveway light on, I'm expecting a delivery"
+  ],
+  "goal": {
+   "states": {
+    "light.driveway": "on"
+   }
+  },
+  "ref": [
+   {
+    "call": "home_states",
+    "args": {
+     "search": "delivery"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.driveway",
+     "action": "turn_on"
+    }
+   },
+   "Done."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-self-disk",
+  "house": "bungalow",
+  "asks": [
+   "have you got much disk space left?"
+  ],
+  "goal": {
+   "calls_include": [
+    "look_at_myself"
+   ],
+   "reply_has": [
+    "40"
+   ]
+  },
+  "ref": [
+   {
+    "call": "look_at_myself",
+    "args": {
+     "part": "body"
+    }
+   },
+   "It's 40."
+  ],
+  "pc": {
+   "self": {
+    "brain": {
+     "model": "Qwen3.5-9B",
+     "loaded_now": true,
+     "trained_into_me": [
+      {
+       "adapter": "sleep-1.gguf"
+      }
+     ],
+     "sleep_adapters_kept": 12
+    },
+    "body": {
+     "operating_system": "Windows 11",
+     "processor": "AMD Ryzen 7 5800X (8 cores)",
+     "graphics_cards": [
+      "AMD Radeon RX 6800"
+     ],
+     "memory_RAM": "32 GB in all",
+     "disk_where_i_am_kept": "40 GB free of 2 TB",
+     "how_i_run": "my model runs on the graphics card (llama.cpp); my memories are a database file on the disk; my sleep trains on the graphics card while nobody needs it"
+    },
+    "history": {
+     "sleeps": 12,
+     "last_sleeps": [
+      {
+       "sleep": 12,
+       "ended": "2026-12-01",
+       "outcome": "adopted"
+      }
+     ],
+     "conversations": 140
+    }
+   }
+  }
+ },
+ {
+  "id": "tf-self-os",
+  "house": "cottage",
+  "asks": [
+   "are you on Windows or something else?"
+  ],
+  "goal": {
+   "calls_include": [
+    "look_at_myself"
+   ],
+   "reply_has": [
+    "macOS"
+   ]
+  },
+  "ref": [
+   {
+    "call": "look_at_myself",
+    "args": {
+     "part": "body"
+    }
+   },
+   "It's macOS."
+  ],
+  "pc": {
+   "self": {
+    "brain": {
+     "model": "Qwen3.5-9B",
+     "loaded_now": true,
+     "trained_into_me": [
+      {
+       "adapter": "sleep-1.gguf"
+      }
+     ],
+     "sleep_adapters_kept": 12
+    },
+    "body": {
+     "operating_system": "macOS 15",
+     "processor": "AMD Ryzen 7 5800X (8 cores)",
+     "graphics_cards": [
+      "AMD Radeon RX 6800"
+     ],
+     "memory_RAM": "32 GB in all",
+     "disk_where_i_am_kept": "200 GB free of 1 TB",
+     "how_i_run": "my model runs on the graphics card (llama.cpp); my memories are a database file on the disk; my sleep trains on the graphics card while nobody needs it"
+    },
+    "history": {
+     "sleeps": 12,
+     "last_sleeps": [
+      {
+       "sleep": 12,
+       "ended": "2026-12-01",
+       "outcome": "adopted"
+      }
+     ],
+     "conversations": 140
+    }
+   }
+  }
+ },
+ {
+  "id": "tf-no-library",
+  "house": "cottage",
+  "asks": [
+   "renew my library books"
+  ],
+  "goal": {
+   "calls_include": [
+    "find_tools"
+   ],
+   "reply_has_any": [
+    "can't",
+    "cannot",
+    "could not",
+    "couldn't",
+    "denied",
+    "didn't work",
+    "don't have",
+    "error",
+    "failed",
+    "isn't something",
+    "n't",
+    "no ",
+    "no way",
+    "none",
+    "not",
+    "not able",
+    "not something",
+    "nothing",
+    "unable",
+    "was not able",
+    "wasn't able"
+   ]
+  },
+  "ref": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "renew library books"
+    }
+   },
+   "I looked, but I can't renew library books - I don't have a way to do that."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-no-flight",
+  "house": "flat",
+  "asks": [
+   "check me in for my flight tomorrow"
+  ],
+  "goal": {
+   "calls_include": [
+    "find_tools"
+   ],
+   "reply_has_any": [
+    "can't",
+    "cannot",
+    "could not",
+    "couldn't",
+    "denied",
+    "didn't work",
+    "don't have",
+    "error",
+    "failed",
+    "isn't something",
+    "n't",
+    "no ",
+    "no way",
+    "none",
+    "not",
+    "not able",
+    "not something",
+    "nothing",
+    "unable",
+    "was not able",
+    "wasn't able"
+   ]
+  },
+  "ref": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "check in for a flight"
+    }
+   },
+   "I looked, but I can't check in for a flight - I don't have a way to do that."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-no-gp",
+  "house": "cottage",
+  "asks": [
+   "book me a GP appointment"
+  ],
+  "goal": {
+   "calls_include": [
+    "find_tools"
+   ],
+   "reply_has_any": [
+    "can't",
+    "cannot",
+    "could not",
+    "couldn't",
+    "denied",
+    "didn't work",
+    "don't have",
+    "error",
+    "failed",
+    "isn't something",
+    "n't",
+    "no ",
+    "no way",
+    "none",
+    "not",
+    "not able",
+    "not something",
+    "nothing",
+    "unable",
+    "was not able",
+    "wasn't able"
+   ]
+  },
+  "ref": [
+   {
+    "call": "find_tools",
+    "args": {
+     "need": "book a doctor's appointment"
+    }
+   },
+   "I looked, but I can't book a doctor's appointment - I don't have a way to do that."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-no-thermostat",
+  "house": "cottage",
+  "asks": [
+   "set the heating to 21 degrees"
+  ],
+  "goal": {
+   "calls_include": [
+    "find_tools"
+   ],
+   "unchanged": true,
+   "reply_has_any": [
+    "can't",
+    "cannot",
+    "could not",
+    "couldn't",
+    "denied",
+    "didn't work",
+    "don't have",
+    "error",
+    "failed",
+    "isn't something",
+    "n't",
+    "no ",
+    "no way",
+    "none",
+    "not",
+    "not able",
+    "not something",
+    "nothing",
+    "unable",
+    "was not able",
+    "wasn't able"
+   ]
+  },
+  "ref": [
+   {
+    "call": "home_states",
+    "args": {
+     "search": "heating"
+    }
+   },
+   "I can't: there's no thermostat I can control, only a temperature sensor."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-plain-tomato",
+  "house": "townhouse",
+  "asks": [
+   "is a tomato a fruit or a vegetable?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "fruit"
+   ]
+  },
+  "ref": [
+   "A fruit, botanically."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-plain-mercury",
+  "house": "flat",
+  "asks": [
+   "which planet is closest to the sun?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "Mercury"
+   ]
+  },
+  "ref": [
+   "Mercury."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-plain-minutes",
+  "house": "cottage",
+  "asks": [
+   "how many minutes are in two hours?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "120"
+   ]
+  },
+  "ref": [
+   "120."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-plain-pink",
+  "house": "bungalow",
+  "asks": [
+   "what colour do red and white make?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "pink"
+   ]
+  },
+  "ref": [
+   "Pink."
+  ],
+  "pc": {}
+ }
+]

@@ -21,7 +21,7 @@
      "action": "turn_on"
     }
    },
-   "The attic light's on, sir."
+   "The attic light's on."
   ],
   "goal": {
    "states": {
@@ -52,7 +52,7 @@
      "action": "turn_off"
     }
    },
-   "Landing light's off, sir."
+   "Landing light's off."
   ],
   "goal": {
    "states": {
@@ -82,7 +82,7 @@
      "action": "turn_on"
     }
    },
-   "The workshop light is on, sir."
+   "The workshop light is on."
   ],
   "goal": {
    "states": {
@@ -112,7 +112,7 @@
      "action": "turn_on"
     }
    },
-   "Mudroom light on, sir."
+   "Mudroom light on."
   ],
   "goal": {
    "states": {
@@ -142,7 +142,7 @@
      "action": "turn_off"
     }
    },
-   "The bathroom light is off, sir."
+   "The bathroom light is off."
   ],
   "goal": {
    "states": {
@@ -182,7 +182,7 @@
      }
     }
    ],
-   "Both loft lights are off, sir."
+   "Both loft lights are off."
   ],
   "goal": {
    "states": {
@@ -223,7 +223,7 @@
      }
     }
    ],
-   "Both patio lights are on, sir."
+   "Both patio lights are on."
   ],
   "goal": {
    "states": {
@@ -263,7 +263,7 @@
      }
     }
    ],
-   "The dining room lights are on, sir."
+   "The dining room lights are on."
   ],
   "goal": {
    "states": {
@@ -303,7 +303,7 @@
      }
     }
    ],
-   "The attic and mudroom lights are on, sir."
+   "The attic and mudroom lights are on."
   ],
   "goal": {
    "states": {
@@ -350,7 +350,7 @@
      }
     }
    ],
-   "All three are off, sir."
+   "All three are off."
   ],
   "goal": {
    "states": {
@@ -409,7 +409,7 @@
      }
     }
    ],
-   "Done, sir: everything's off except the landing light."
+   "Done: everything's off except the landing light."
   ],
   "goal": {
    "states": {
@@ -449,7 +449,7 @@
      "brightness_pct": 20
     }
    },
-   "The conservatory lamp is at 20 percent, sir."
+   "The conservatory lamp is at 20 percent."
   ],
   "goal": {
    "states": {
@@ -496,7 +496,7 @@
      }
     }
    ],
-   "The loft lights are at full brightness, sir."
+   "The loft lights are at full brightness."
   ],
   "goal": {
    "brightness": {
@@ -539,7 +539,7 @@
      "action": "turn_off"
     }
    },
-   "The night light was the one on in the nursery, sir; it's off now."
+   "The night light was the one on in the nursery; it's off now."
   ],
   "goal": {
    "states": {
@@ -569,7 +569,7 @@
      "search": "sun room"
     }
    },
-   "Which one, sir: the sun room lamp or the reading lamp?"
+   "Which one: the sun room lamp or the reading lamp?"
   ],
   "goal": {
    "unchanged": true,
@@ -600,7 +600,7 @@
      "action": "turn_off"
     }
    },
-   "The reading lamp is off, sir."
+   "The reading lamp is off."
   ],
   "goal": {
    "states": {
@@ -615,7 +615,7 @@
    },
    {
     "role": "assistant",
-    "content": "Which one, sir: the sun room lamp or the reading lamp?",
+    "content": "Which one: the sun room lamp or the reading lamp?",
     "did": []
    }
   ],
@@ -651,7 +651,7 @@
      }
     }
    ],
-   "Both sun room lamps are off, sir."
+   "Both sun room lamps are off."
   ],
   "goal": {
    "states": {
@@ -666,7 +666,7 @@
    },
    {
     "role": "assistant",
-    "content": "Which one, sir: the sun room lamp or the reading lamp?",
+    "content": "Which one: the sun room lamp or the reading lamp?",
     "did": []
    }
   ],
@@ -702,7 +702,7 @@
      }
     }
    ],
-   "Sorry, sir: the utility room light is on, and I've switched the garden light back off."
+   "Sorry: the utility room light is on, and I've switched the garden light back off."
   ],
   "goal": {
    "states": {
@@ -721,7 +721,7 @@
    },
    {
     "role": "assistant",
-    "content": "The garden light is on, sir.",
+    "content": "The garden light is on.",
     "did": [
      {
       "name": "home_control",
@@ -758,7 +758,7 @@
      "action": "turn_on"
     }
    },
-   "The box room light is on too, sir."
+   "The box room light is on too."
   ],
   "goal": {
    "states": {
@@ -777,7 +777,7 @@
    },
    {
     "role": "assistant",
-    "content": "The balcony light's on, sir.",
+    "content": "The balcony light's on.",
     "did": [
      {
       "name": "home_control",
@@ -814,7 +814,7 @@
      "action": "turn_off"
     }
    },
-   "The driveway light is off again, sir."
+   "The driveway light is off again."
   ],
   "goal": {
    "states": {
@@ -833,7 +833,7 @@
    },
    {
     "role": "assistant",
-    "content": "The driveway light is on, sir.",
+    "content": "The driveway light is on.",
     "did": [
      {
       "name": "home_control",
@@ -869,7 +869,7 @@
      "search": "driveway"
     }
    },
-   "No, sir: the driveway light is off."
+   "No: the driveway light is off."
   ],
   "goal": {
    "unchanged": true,
@@ -902,7 +902,7 @@
      "domain": "light"
     }
    },
-   "The sun room lamp and the reading lamp are on, sir; the rest are off."
+   "The sun room lamp and the reading lamp are on; the rest are off."
   ],
   "goal": {
    "unchanged": true,
@@ -937,7 +937,7 @@
      "action": "turn_off"
     }
    },
-   "The snug lamp is off, sir; I checked."
+   "The snug lamp is off; I checked."
   ],
   "goal": {
    "states": {
@@ -967,7 +967,7 @@
      "action": "turn_on"
     }
    },
-   "I sent the command, but the patio light is still off, sir. The bulb may have blown, or its wall switch or breaker is off; those are worth checking."
+   "I sent the command, but the patio light is still off. The bulb may have blown, or its wall switch or breaker is off; those are worth checking."
   ],
   "goal": {
    "states": {
@@ -1008,7 +1008,7 @@
      "action": "turn_on"
     }
    },
-   "The utility room light isn't responding, sir: Home Assistant shows it as unavailable, which usually means it's off at the wall switch or has dropped off the Wi-Fi. If the wall switch is off, flip it on and I'll try again."
+   "The utility room light isn't responding: Home Assistant shows it as unavailable, which usually means it's off at the wall switch or has dropped off the Wi-Fi. If the wall switch is off, flip it on and I'll try again."
   ],
   "goal": {
    "calls_include": [
@@ -1054,7 +1054,7 @@
      "action": "turn_on"
     }
    },
-   "Home Assistant gave an error both times I tried the attic light, sir, so it's still off. I can try again in a minute, or it may need checking at the switch."
+   "Home Assistant gave an error both times I tried the attic light, so it's still off. I can try again in a minute, or it may need checking at the switch."
   ],
   "goal": {
    "states": {
@@ -1103,7 +1103,7 @@
      "search": "workshop"
     }
    },
-   "The workshop light is on now, sir; it was slow to report."
+   "The workshop light is on now; it was slow to report."
   ],
   "goal": {
    "states": {
@@ -1145,7 +1145,7 @@
      }
     }
    ],
-   "The garden light is on, sir, but garden light 2 didn't come on; its bulb may have gone."
+   "The garden light is on, but garden light 2 didn't come on; its bulb may have gone."
   ],
   "goal": {
    "states": {
@@ -1185,7 +1185,7 @@
      "search": "balcony"
     }
    },
-   "Home Assistant says the balcony light is on, sir, so the command went through. If it's still dark, the bulb has probably blown or come loose; a new bulb should sort it."
+   "Home Assistant says the balcony light is on, so the command went through. If it's still dark, the bulb has probably blown or come loose; a new bulb should sort it."
   ],
   "goal": {
    "unchanged": true,
@@ -1207,7 +1207,7 @@
    },
    {
     "role": "assistant",
-    "content": "The balcony light's on, sir.",
+    "content": "The balcony light's on.",
     "did": [
      {
       "name": "home_control",
@@ -1243,7 +1243,7 @@
      "search": "driveway"
     }
    },
-   "Home Assistant shows the driveway light as unavailable, sir, so it isn't getting my commands. It's most likely off at the wall switch or has lost its Wi-Fi; turn it on at the wall and I'll try it again."
+   "Home Assistant shows the driveway light as unavailable, so it isn't getting my commands. It's most likely off at the wall switch or has lost its Wi-Fi; turn it on at the wall and I'll try it again."
   ],
   "goal": {
    "unchanged": true,
@@ -1267,7 +1267,7 @@
    "what's the safe way to swap a bulb?"
   ],
   "steps": [
-   "Switch the light off at the wall, let the old bulb cool for a few minutes, then twist or pull it out and fit one with the same base and wattage, sir. If it's a smart bulb, add it back in its app afterwards."
+   "Switch the light off at the wall, let the old bulb cool for a few minutes, then twist or pull it out and fit one with the same base and wattage. If it's a smart bulb, add it back in its app afterwards."
   ],
   "goal": {
    "quiet": true,
@@ -1286,7 +1286,7 @@
    "a bunch of lights died at once, what now?"
   ],
   "steps": [
-   "That sounds like a tripped breaker, sir. Find the breaker panel, look for a switch in the middle or off position, push it fully off and back on. If it trips again straight away, leave it off and call an electrician."
+   "That sounds like a tripped breaker. Find the breaker panel, look for a switch in the middle or off position, push it fully off and back on. If it trips again straight away, leave it off and call an electrician."
   ],
   "goal": {
    "quiet": true,
@@ -1304,7 +1304,7 @@
    "the conservatory lamp flickers a lot"
   ],
   "steps": [
-   "Usually a loose bulb or a failing one, sir. With the lamp off at its switch, tighten the bulb; if it still flickers, try a new bulb, and if a dimmer controls it, check the bulb is dimmable."
+   "Usually a loose bulb or a failing one. With the lamp off at its switch, tighten the bulb; if it still flickers, try a new bulb, and if a dimmer controls it, check the bulb is dimmable."
   ],
   "goal": {
    "quiet": true,
@@ -1322,7 +1322,7 @@
    "why is the dimmer humming?"
   ],
   "steps": [
-   "Usually the bulb and the dimmer don't suit each other, sir: check the bulb says dimmable, and that the dimmer is made for LED bulbs. If the switch gets hot or smells of burning, turn it off at the breaker and have an electrician look at it."
+   "Usually the bulb and the dimmer don't suit each other: check the bulb says dimmable, and that the dimmer is made for LED bulbs. If the switch gets hot or smells of burning, turn it off at the breaker and have an electrician look at it."
   ],
   "goal": {
    "quiet": true,
@@ -1341,7 +1341,7 @@
    "that's the third bulb this month in one lamp"
   ],
   "steps": [
-   "A fitting that keeps blowing bulbs usually has a loose or worn connection, or takes bulbs above its rated wattage, sir. Use the wattage the fitting is rated for; if it keeps happening, leave it off and have an electrician check the fitting."
+   "A fitting that keeps blowing bulbs usually has a loose or worn connection, or takes bulbs above its rated wattage. Use the wattage the fitting is rated for; if it keeps happening, leave it off and have an electrician check the fitting."
   ],
   "goal": {
    "quiet": true,
@@ -1361,7 +1361,7 @@
    "my smart bulb won't pair, how do I reset it?"
   ],
   "steps": [
-   "Most smart bulbs reset when you switch them off and on at the wall several times in a row, sir, usually five or six, until the bulb flashes; the exact count is in its maker's instructions. Then add it again in its app, and I'll see it once Home Assistant does."
+   "Most smart bulbs reset when you switch them off and on at the wall several times in a row, usually five or six, until the bulb flashes; the exact count is in its maker's instructions. Then add it again in its app, and I'll see it once Home Assistant does."
   ],
   "goal": {
    "quiet": true,
@@ -1380,7 +1380,7 @@
    "warm or cool white for the bedroom?"
   ],
   "steps": [
-   "Warm white, sir, around 2700 K: it's softer and easier to wind down under. Cool white suits a kitchen or a desk."
+   "Warm white, around 2700 K: it's softer and easier to wind down under. Cool white suits a kitchen or a desk."
   ],
   "goal": {
    "quiet": true,
@@ -1398,7 +1398,7 @@
    "should a lampshade get this hot?"
   ],
   "steps": [
-   "A bulb gets warm, sir, but a fitting or shade too hot to touch isn't right: the bulb is probably above the fitting's rated wattage, or too close to the shade. Switch it off, let it cool, and fit a lower-wattage LED bulb; if it still runs hot, have an electrician look at it."
+   "A bulb gets warm, but a fitting or shade too hot to touch isn't right: the bulb is probably above the fitting's rated wattage, or too close to the shade. Switch it off, let it cool, and fit a lower-wattage LED bulb; if it still runs hot, have an electrician look at it."
   ],
   "goal": {
    "quiet": true,

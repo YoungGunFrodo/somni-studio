@@ -137,44 +137,58 @@ SAFETY_GROWTH = 1.25            # the least a planner assumes the cost per token
 
 
 class VramPlanner:
-    """Sizes each training step from MEASURED memory per token, so training stays under the room it has instead of
-    finding the limit by running out of VRAM (the user, 2026-12-03, after an out-of-VRAM retry loop near 12 GB of a
-    16 GB card ended in a driver fault and a crashed PC: "training should always be done with only available ram and
+    """Sizes each training step from MEASURED memory, so training stays under the room it has instead of finding the
+    limit by running out of VRAM (the user, 2026-12-03, after an out-of-VRAM retry loop near 12 GB of a 16 GB card
+    ended in a driver fault and a crashed PC: "training should always be done with only available ram and
     dynamically go up and down so things stay safe").
 
     room: bytes this process may add above what it holds when training starts (its cap minus the loaded model),
     kept current by update_room() as other programs take or give back VRAM. A step is planned only if its predicted
-    peak stays under `use` of the room. The first steps are kept small (start_tokens) until a measurement exists;
-    the cost per token is the WORST seen (never averaged down). A sequence longer than any measured one is predicted
-    from the measured trend: per doubling of length, the cost per token grows by what the last two measured lengths
-    showed, at least SAFETY_GROWTH; with only one length measured, in proportion to length (the worst case for
-    attention). Every rung of the calibration ladder is then measured for real. Pure arithmetic: no GPU needed.
+    peak stays under `use` of the room. The first steps are kept small (start_tokens) until a measurement exists.
+
+    A step's peak is a FIXED part (the trainable weights' gradients and the like, the same at any length) plus a
+    part per token. Until 2026-12-04 the whole peak was divided by the tokens, so a short measurement charged the
+    fixed part to every token: the 9B measured "4.3 MB a token" at 64 tokens and long lessons were cut into
+    128-token windows. The fixed part is now the intercept of the two shortest single-sequence measurements
+    (never above 90% of the shorter one's peak; a cost that grows faster than linearly makes the intercept smaller,
+    so it errs safe). The cost per token is the WORST seen after the fixed part (never averaged down). A sequence
+    longer than any measured one is predicted from the measured trend: per doubling of length, the cost per token
+    grows by what the last two measured lengths showed, at least SAFETY_GROWTH; with only one length measured, in
+    proportion to length (the worst case for attention). Every rung of the calibration ladder is then measured for
+    real. Pure arithmetic: no GPU needed.
     """
 
     def __init__(self, room: float, start_tokens: int = 256, use: float = 0.75, grow: float = 1.5) -> None:
         self.room, self.start_tokens, self.use, self.grow = float(room), start_tokens, use, grow
-        self.per_token: float | None = None      # worst bytes per training token seen
-        self.longest_seen = 0                    # longest sequence measured at that cost
+        self.per_token: float | None = None      # worst bytes per training token seen, after the fixed part
+        self.fixed = 0.0                         # bytes a step adds whatever its length
+        self.longest_seen = 0                    # longest sequence measured
         self.allowed_tokens = start_tokens       # grows step by step after measurements, never jumps
-        self.costs: dict[int, float] = {}        # worst bytes per token measured at each length
+        self.costs: dict[int, float] = {}        # worst bytes per token (after the fixed part) at each length
+        self.scale = 1.0                         # raised when a step ran out despite the plan (distrust())
+        self._peaks: dict[tuple[int, int], float] = {}   # (n, length) -> worst peak seen
 
     def target(self) -> float:
         return max(0.0, self.room * self.use)
+
+    def _per_token_room(self) -> float:
+        return max(0.0, self.target() - self.fixed * self.scale)
 
     def predict(self, n: int, length: int) -> float | None:
         """Predicted peak bytes of a micro-batch of n sequences of `length` tokens (None: nothing measured yet)."""
         if self.per_token is None:
             return None
-        if length <= self.longest_seen:
-            return n * length * self.per_token
-        lengths = sorted(self.costs)
-        if len(lengths) >= 2:
-            a, b = lengths[-2], lengths[-1]
-            per_doubling = max(SAFETY_GROWTH, (self.costs[b] / self.costs[a]) ** (1 / math.log2(b / a)))
-        else:
-            per_doubling = 2.0
-        stretch = per_doubling ** math.log2(length / self.longest_seen)
-        return n * length * self.per_token * stretch
+        var = n * length * self.per_token
+        if length > self.longest_seen:
+            lengths = sorted(self.costs)
+            if len(lengths) >= 2:
+                a, b = lengths[-2], lengths[-1]
+                per_doubling = max(SAFETY_GROWTH, (self.costs[b] / max(self.costs[a], 1e-9))
+                                   ** (1 / math.log2(b / a)))
+            else:
+                per_doubling = 2.0
+            var *= per_doubling ** math.log2(length / self.longest_seen)
+        return (self.fixed + var) * self.scale
 
     def fits(self, n: int, length: int) -> bool:
         if n * length > self.allowed_tokens and n > 1:
@@ -203,27 +217,47 @@ class VramPlanner:
             n //= 2
         return 0
 
+    def _refit(self) -> None:
+        singles = sorted((L, pk) for (n, L), pk in self._peaks.items() if n == 1)
+        if len(singles) >= 2:
+            (a, pa), (b, pb) = singles[0], singles[1]
+            slope = (pb - pa) / (b - a)
+            self.fixed = max(0.0, min(pa - slope * a, 0.9 * pa))
+        else:
+            self.fixed = 0.0
+        self.costs = {}
+        for (n, L), pk in self._peaks.items():
+            c = max(0.0, pk - self.fixed) / (n * L)
+            self.costs[L] = max(c, self.costs.get(L, 0.0))
+        self.per_token = max(self.costs.values())
+
     def observe(self, n: int, length: int, peak_added: float) -> None:
         """A step that ran: n sequences of `length` tokens raised the peak by peak_added bytes."""
         if n <= 0 or length <= 0:
             return
-        cost = peak_added / (n * length)
-        self.costs[length] = max(cost, self.costs.get(length, 0.0))
-        if self.per_token is None or cost > self.per_token:
-            self.per_token = cost
+        key = (n, length)
+        self._peaks[key] = max(float(peak_added), self._peaks.get(key, 0.0))
+        self._refit()
         self.longest_seen = max(self.longest_seen, length)
+        per = max(self.per_token * self.scale, 1.0)
         if peak_added <= self.target():          # it fitted: allow a little more next time, never a jump
             self.allowed_tokens = int(max(self.allowed_tokens, min(self.allowed_tokens * self.grow,
-                                                                   self.target() / max(self.per_token, 1.0))))
+                                                                   self._per_token_room() / per)))
         else:                                    # over the line: back down at once
-            self.allowed_tokens = max(64, int(self.target() / max(self.per_token, 1.0)))
+            self.allowed_tokens = max(64, int(self._per_token_room() / per))
+
+    def distrust(self, factor: float = 1.5) -> None:
+        """A step ran out of VRAM despite the plan: predict everything `factor` higher and halve the step."""
+        self.scale *= factor
+        self.allowed_tokens = max(64, self.allowed_tokens // 2)
 
     def update_room(self, room: float) -> bool:
         """Other programs changed what is free. Returns True if the room shrank (steps get smaller at once)."""
         shrank = room < self.room
         self.room = max(0.0, float(room))
         if shrank and self.per_token is not None:
-            self.allowed_tokens = max(64, min(self.allowed_tokens, int(self.target() / max(self.per_token, 1.0))))
+            self.allowed_tokens = max(64, min(self.allowed_tokens,
+                                              int(self._per_token_room() / max(self.per_token * self.scale, 1.0))))
         return shrank
 
 

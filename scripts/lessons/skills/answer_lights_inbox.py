@@ -5,7 +5,7 @@ What failed, read case by case:
 
 * know-how questions turned into tool use (13): "can you guide me through changing a light bulb" switched lights off
   and on; "is a hot fitting normal?" looked at device states until it ran out of steps; "how do I reset a smart bulb?"
-  got "Very good, sir." These lessons are no-tool: answer from what is known, change nothing;
+  got "Very good." These lessons are no-tool: answer from what is known, change nothing;
 * one of two lights done (dining, loft brighter), the wrong nursery light switched off after looking;
 * the sun room lamp switched off through home_assist instead of asking which of the two lamps;
 * an unavailable light reported, but through home_assist, without home_control (the lesson's goal asks for it);

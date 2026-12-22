@@ -43,6 +43,7 @@ class EventType(str, Enum):
     CONNECTION = "connection"         # a connection's status changed
     MIND_REMARK = "mind.remark"       # something the mind brings up on its own (docs/mind-design.md)
     MIND_THINKING = "mind.thinking"   # a thought starts or ends (the brain view lights up for it)
+    MIND_THOUGHT = "mind.thought"     # a thought was recorded: what it thought and did (the chat's mind feed)
     WORKSPACE = "workspace.broadcast" # something took the workspace's stage (docs/sentient-design.md)
     WORKSPACE_TICK = "workspace.tick" # one look at the centers: what each offered, what holds the stage
     WORKSPACE_PRIMED = "workspace.primed"   # memories that came to mind by meaning from what is on the stage

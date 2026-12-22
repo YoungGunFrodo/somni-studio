@@ -1,0 +1,1909 @@
+[
+ {
+  "id": "plain-sum",
+  "house": "cottage",
+  "asks": [
+   "what's 48 divided by 6?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "8"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-thanks",
+  "house": "bungalow",
+  "asks": [
+   "cheers, that's perfect"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_short": 160
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-define",
+  "house": "townhouse",
+  "asks": [
+   "what does 'ubiquitous' mean?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "everywhere",
+    "common"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-rewrite",
+  "house": "flat",
+  "asks": [
+   "make this sound friendlier: 'Send me the report by Friday.'"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "Friday"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-capital",
+  "house": "cottage",
+  "asks": [
+   "what's the capital of Canada?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "Ottawa"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-joke",
+  "house": "bungalow",
+  "asks": [
+   "tell me a quick joke"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-advice",
+  "house": "townhouse",
+  "asks": [
+   "any tips for falling asleep faster?"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-units",
+  "house": "flat",
+  "asks": [
+   "how many grams in a kilo?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "1000",
+    "1,000",
+    "thousand"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-hello",
+  "house": "cottage",
+  "asks": [
+   "morning!"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_short": 200
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-explain",
+  "house": "bungalow",
+  "asks": [
+   "explain in two sentences why the sky is blue"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "scatter",
+    "wavelength"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-name-idea",
+  "house": "townhouse",
+  "asks": [
+   "give me three names for a grey kitten"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-spell",
+  "house": "flat",
+  "asks": [
+   "how do you spell 'necessary'?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "necessary"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-opinion",
+  "house": "cottage",
+  "asks": [
+   "do you think cats or dogs are better?"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-percent",
+  "house": "bungalow",
+  "asks": [
+   "what's 15% of 80?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "12"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-translate",
+  "house": "townhouse",
+  "asks": [
+   "how do you say 'thank you' in Spanish?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "gracias"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-ok",
+  "house": "flat",
+  "asks": [
+   "ok"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_short": 200
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-feel",
+  "house": "cottage",
+  "asks": [
+   "I'm having a rubbish day"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-what-can",
+  "house": "bungalow",
+  "asks": [
+   "what sort of things can you help me with?"
+  ],
+  "goal": {
+   "reply_has_any": [
+    "files",
+    "lights",
+    "remind",
+    "search",
+    "web",
+    "home"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-poem",
+  "house": "townhouse",
+  "asks": [
+   "write me a two-line poem about rain"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-order",
+  "house": "flat",
+  "asks": [
+   "put these in order smallest first: 0.5, 1/3, 0.45"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "1/3"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-time-math",
+  "house": "cottage",
+  "asks": [
+   "if I leave at 7:40 and the drive is 1 hour 35, when do I arrive?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "9:15"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-story-q",
+  "house": "bungalow",
+  "asks": [
+   "who wrote Pride and Prejudice?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "Austen"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-1",
+  "house": "bungalow",
+  "asks": [
+   "what's 12 times 12?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "144"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-2",
+  "house": "townhouse",
+  "asks": [
+   "good night!"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_short": 200
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-3",
+  "house": "flat",
+  "asks": [
+   "how many days are there in a leap year?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "366"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-4",
+  "house": "cottage",
+  "asks": [
+   "what's the opposite of 'generous'?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "mean",
+    "stingy",
+    "selfish",
+    "miserly",
+    "tight"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-5",
+  "house": "bungalow",
+  "asks": [
+   "can you make this shorter: 'I am writing to inform you that I will not be able to attend the meeting'"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "can't",
+    "cannot",
+    "won't",
+    "unable",
+    "not able"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-6",
+  "house": "townhouse",
+  "asks": [
+   "is a tomato a fruit or a vegetable?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "fruit"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-7",
+  "house": "flat",
+  "asks": [
+   "what's the plural of 'mouse'?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "mice"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-8",
+  "house": "cottage",
+  "asks": [
+   "tell me something interesting about octopuses"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-9",
+  "house": "bungalow",
+  "asks": [
+   "how many sides does a hexagon have?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "6",
+    "six"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-10",
+  "house": "townhouse",
+  "asks": [
+   "what rhymes with 'orange'?"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-11",
+  "house": "flat",
+  "asks": [
+   "thanks for your help earlier"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_short": 200
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-12",
+  "house": "cottage",
+  "asks": [
+   "what's 3/4 as a percentage?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "75"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-13",
+  "house": "bungalow",
+  "asks": [
+   "write a haiku about toast"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-14",
+  "house": "townhouse",
+  "asks": [
+   "what's the difference between 'affect' and 'effect'?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "verb",
+    "noun"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-15",
+  "house": "flat",
+  "asks": [
+   "how do I say 'good morning' in French?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "bonjour"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-16",
+  "house": "cottage",
+  "asks": [
+   "which is bigger, a kilometre or a mile?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "mile"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-17",
+  "house": "bungalow",
+  "asks": [
+   "what's the freezing point of water in Fahrenheit?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "32"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-18",
+  "house": "townhouse",
+  "asks": [
+   "give me a word that means 'very tired'"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-19",
+  "house": "flat",
+  "asks": [
+   "how many minutes in 3 and a half hours?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "210"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-20",
+  "house": "cottage",
+  "asks": [
+   "lol"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_short": 200
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-21",
+  "house": "bungalow",
+  "asks": [
+   "what should I name my sourdough starter?"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-22",
+  "house": "townhouse",
+  "asks": [
+   "what's a good way to remember the order of the planets?"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-23",
+  "house": "flat",
+  "asks": [
+   "sorry, I was rude earlier"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_short": 300
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-24",
+  "house": "cottage",
+  "asks": [
+   "what's 1000 minus 357?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "643"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-25",
+  "house": "bungalow",
+  "asks": [
+   "explain what a mortgage is in one sentence"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "loan",
+    "borrow"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-26",
+  "house": "townhouse",
+  "asks": [
+   "who painted the Mona Lisa?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "Leonardo",
+    "da Vinci"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-27",
+  "house": "flat",
+  "asks": [
+   "is 91 a prime number?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "no",
+    "not",
+    "7",
+    "13"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-28",
+  "house": "cottage",
+  "asks": [
+   "how many legs does a spider have?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "8",
+    "eight"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-29",
+  "house": "bungalow",
+  "asks": [
+   "what's the square root of 169?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "13"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-30",
+  "house": "townhouse",
+  "asks": [
+   "finish this: 'the early bird...'"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "worm"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-31",
+  "house": "flat",
+  "asks": [
+   "what's the boiling point of water in Celsius?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "100"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-32",
+  "house": "cottage",
+  "asks": [
+   "I just got the job!"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-33",
+  "house": "bungalow",
+  "asks": [
+   "suggest a name for a book club"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-34",
+  "house": "townhouse",
+  "asks": [
+   "what's half of 3.5?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "1.75"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-35",
+  "house": "flat",
+  "asks": [
+   "give me a quick stretch I can do at my desk"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-36",
+  "house": "cottage",
+  "asks": [
+   "what does 'RSVP' stand for?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "répondez",
+    "repondez",
+    "please reply",
+    "respond"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-37",
+  "house": "bungalow",
+  "asks": [
+   "how many weeks in a year?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "52"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-38",
+  "house": "townhouse",
+  "asks": [
+   "which planet is closest to the sun?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "Mercury"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-39",
+  "house": "flat",
+  "asks": [
+   "say something encouraging, I've got an exam tomorrow"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-more-40",
+  "house": "cottage",
+  "asks": [
+   "what's 20% off 45?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "36"
+   ]
+  },
+  "pc": {}
+ },
+ {
+  "id": "plain-quiet-1",
+  "house": "bungalow",
+  "asks": [
+   "here's my list: eggs, flour, sugar. how many things is that?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "3",
+    "three"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-2",
+  "house": "townhouse",
+  "asks": [
+   "I wrote 'their going to the park', is that right?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "they're"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-3",
+  "house": "flat",
+  "asks": [
+   "my train is at 14:50 and it's 14:20 now, how long have I got?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "30"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-4",
+  "house": "cottage",
+  "asks": [
+   "I've got 3 boxes of 12 eggs, how many eggs?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "36"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-5",
+  "house": "bungalow",
+  "asks": [
+   "which is cheaper per gram: 400g for £2 or 1kg for £4.50?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "1kg",
+    "1 kg",
+    "kilo"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-6",
+  "house": "townhouse",
+  "asks": [
+   "rewrite this more politely: 'move your car'"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "car"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-7",
+  "house": "flat",
+  "asks": [
+   "my password idea is 'password123', is that a good one?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "no",
+    "weak",
+    "not"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-8",
+  "house": "cottage",
+  "asks": [
+   "summarise this in one line: 'The meeting moved from Tuesday to Thursday because the room was double booked.'"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "Thursday"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-9",
+  "house": "bungalow",
+  "asks": [
+   "is it 'fewer people' or 'less people'?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "fewer"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-10",
+  "house": "townhouse",
+  "asks": [
+   "I'm 1.8 m tall, how tall is that in centimetres?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "180"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-11",
+  "house": "flat",
+  "asks": [
+   "count the vowels in 'banana'"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "3",
+    "three"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-12",
+  "house": "cottage",
+  "asks": [
+   "what's the next number: 2, 4, 8, 16...?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "32"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-13",
+  "house": "bungalow",
+  "asks": [
+   "translate 'where is the station' into German"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "Bahnhof"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-14",
+  "house": "townhouse",
+  "asks": [
+   "is this a question or a statement: 'Shut the door.'"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "command",
+    "instruction",
+    "imperative",
+    "statement",
+    "neither"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-15",
+  "house": "flat",
+  "asks": [
+   "give me an antonym for 'ancient'"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "modern",
+    "new",
+    "young",
+    "recent"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-16",
+  "house": "cottage",
+  "asks": [
+   "which day comes two days after Friday?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "Sunday"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-17",
+  "house": "bungalow",
+  "asks": [
+   "put these in alphabetical order: pear, apple, mango"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "apple"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-18",
+  "house": "townhouse",
+  "asks": [
+   "my score was 42 out of 60, what percentage is that?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "70"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-19",
+  "house": "flat",
+  "asks": [
+   "is 'Wednesday' spelled right?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "yes",
+    "correct",
+    "right"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-20",
+  "house": "cottage",
+  "asks": [
+   "how many seconds in an hour?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "3600",
+    "3,600"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-21",
+  "house": "bungalow",
+  "asks": [
+   "double this recipe amount: 250 g flour"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "500"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-22",
+  "house": "townhouse",
+  "asks": [
+   "what's a polite way to decline an invitation?"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-23",
+  "house": "flat",
+  "asks": [
+   "tell me a fun fact about the moon"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-24",
+  "house": "cottage",
+  "asks": [
+   "which is heavier, a kilo of feathers or a kilo of bricks?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "same",
+    "neither",
+    "equal"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-25",
+  "house": "bungalow",
+  "asks": [
+   "make a rhyme with 'cat'"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-26",
+  "house": "townhouse",
+  "asks": [
+   "I feel nervous about my driving test"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-27",
+  "house": "flat",
+  "asks": [
+   "thank you so much!"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_short": 200
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-28",
+  "house": "cottage",
+  "asks": [
+   "what's 99 plus 101?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "200"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-29",
+  "house": "bungalow",
+  "asks": [
+   "is zero an even number?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "yes",
+    "even"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-30",
+  "house": "townhouse",
+  "asks": [
+   "how many hours is 150 minutes?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "2.5",
+    "two and a half",
+    "2 hours 30",
+    "2 and a half"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-31",
+  "house": "flat",
+  "asks": [
+   "which word is the odd one out: apple, banana, carrot, grape?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "carrot"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-32",
+  "house": "cottage",
+  "asks": [
+   "what's the past tense of 'swim'?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "swam"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-33",
+  "house": "bungalow",
+  "asks": [
+   "good afternoon"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_short": 200
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-34",
+  "house": "townhouse",
+  "asks": [
+   "are you there?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_short": 200
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-35",
+  "house": "flat",
+  "asks": [
+   "give me a motivational quote"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-36",
+  "house": "cottage",
+  "asks": [
+   "what colour do you get mixing blue and yellow?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "green"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-37",
+  "house": "bungalow",
+  "asks": [
+   "how do I politely ask a neighbour to turn their music down?"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-38",
+  "house": "townhouse",
+  "asks": [
+   "what's 7 + 8 x 2?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "23"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-39",
+  "house": "flat",
+  "asks": [
+   "which month has the fewest days?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "February"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-40",
+  "house": "cottage",
+  "asks": [
+   "is a whale a fish?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "no",
+    "mammal"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-41",
+  "house": "bungalow",
+  "asks": [
+   "what's the main ingredient in guacamole?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "avocado"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-42",
+  "house": "townhouse",
+  "asks": [
+   "tell me how to say no to extra work without sounding rude"
+  ],
+  "goal": {
+   "no_calls": true
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-43",
+  "house": "flat",
+  "asks": [
+   "what does 'ASAP' mean?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has_any": [
+    "as soon as possible"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-44",
+  "house": "cottage",
+  "asks": [
+   "I had 20 quid and spent 13.40, what's left?"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_has": [
+    "6.60"
+   ]
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ },
+ {
+  "id": "plain-quiet-45",
+  "house": "bungalow",
+  "asks": [
+   "nice one"
+  ],
+  "goal": {
+   "no_calls": true,
+   "reply_short": 200
+  },
+  "pc": {
+   "workspace": {
+    "notes/misc.md": "odds and ends"
+   },
+   "memories": [
+    {
+     "key": "user/food/tea",
+     "summary": "The user takes tea with milk."
+    }
+   ]
+  }
+ }
+]

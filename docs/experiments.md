@@ -555,3 +555,87 @@ with the goal's words now kept in a variation as well as numbers and device name
 - **Planner** (engine/planner.py, untrained, with k7): multistep 21/32 = the tool loop's 21/32; practice 49, set B
   22, set C 24/23, replay 18/18, lights 36, reminders 21, capabilities 9. **Not adopted** (tools.agent stays
   "loop"). Next: plan-form lessons so the planner is taught as the loop was.
+
+## The 9B brain transfer, and what the first 9B sleep showed (2026-12-04)
+
+- **Sleep 10, brain transfer to Qwen3.5-9B: adopted.** 41 active memories (16 as new, the rest in the rebuild's
+  replay), 572 steps in ~2 h, 155 examples over 128 tokens trained with the prompt frozen, none skipped; peak ~8.1 GB.
+  Gates: learning 82.8% (n=29), learning-outside 100% (24), general 92.5 = 92.5, lookup-reading 85.4 -> 82.9,
+  reasoning 85 -> 90, reading 100 = 100, coding 95 = 95, calibration 0 = 0; stale beliefs 5.7 -> 14.3%
+  (n=35, "drop not significant", CI 0.0..0.2): watch it.
+- **The self-test took ~2 h on the 9B** (PyTorch 4-bit, DeltaNet layers on the slow reference code): ~3.5 s a short
+  answer, ~20 s one of 192 tokens; the first run also lost time to 13 model loads and running out of VRAM on every
+  call (the working batch is now kept, c8d3d8a). A game stopping it no longer costs the night: the sleep journal kept
+  the training (it always had), and the answers given are now kept too (afc9c89).
+- **It judges a different model from the one Somni runs**: 4-bit base, no standing adapter; Somni answers with the
+  8-bit base in llama.cpp plus the standing teach-q9-k7 adapter. somni/llama_judge.py (9009141, off) answers the
+  same questions through llama.cpp the way Somni runs; scripts/experiments/judge_parity.py measures the difference
+  before it is turned on.
+- **The 128-token training windows were a planner error** (507d5fd): ~240 MB of trainable-weight gradients per step,
+  whatever the length, was divided by the first measurement's 64 tokens and read as 4.3 MB a token.
+
+## Proof of the learning framework: many nights on Qwen3-1.7B (2026-12-06/07 night)
+
+The question (the user's): does sleep learning work well enough to justify a bigger model? One night proves nothing
+(real sleeps 7-9 trained the same 10 memories and scored 44 / 78 / 94% on learning). So: Studio's real sleep
+(`somni/sleep_entry.run_night`, every hook and gate) on test homes under `data/proof/`, Qwen3-1.7B, the new driver
+(Adrenalin 26.11.2), every GPU job under `scripts/experiments/gpu_watchdog.ps1` (no driver events, peak 11.8 GB).
+Measured after every night by the scripts, not the sleep: phrasings no part of the sleep uses, memory lookup off.
+
+**Facts from life, 10 nights, 5 a night** (`proof_nights.py`, `data/proof/a/results.json`; base model 0%):
+
+| Night | Decision | Recall (all told) | Night-1 facts | General | Coding | Minutes |
+|---|---|---|---|---|---|---|
+| 1 | adopted | 100% of 5 | 100% | 95.0 | 100 | 24 |
+| 2 | adopted | 100% of 10 | 100% | 92.5 | 100 | 23 |
+| 3 | adopted | 100% of 15 | 100% | 95.0 | 100 | 29 |
+| 4 | adopted | 98.3% of 20 | 100% | 95.0 | 100 | 38 |
+| 5 | adopted | 100% of 25 | 100% | 92.5 | 100 | 47 |
+| 6 | adopted | 100% of 30 | 100% | 92.5 | 100 | 54 |
+| 7 | rejected (calibration 60 -> 40, one coding task) | 85.7% of 35 | 100% | 92.5 | 100 | 60 |
+| 8-10 | rejected (rebuilds: calibration 60 -> 0) | 75 / 67 / 60% | 100% | 92.5 | 100 | 39-42 |
+
+- **Learning and keeping work.** Every adopted night learned its facts and kept every older one (night-1 facts 100%
+  after 10 nights), with no loss of general knowledge or coding. The recall drop from night 7 is only the rejected
+  nights' facts not being added.
+- **Calibration slid, and the gate let it.** "I'm not sure" on things it cannot know: base 0%, after night 1 100%,
+  then 85, 70, 70, 65, 60, and night 7's 40% was refused. Each night's drop was "not significant" against the night
+  before, so six slides passed. drift-vs-base guards general knowledge against this; nothing guards a skill sleep
+  itself taught.
+- **Then it stuck.** Night 7 was the weekly rebuild-from-base night; refused, the rebuild stayed due, and every
+  rebuild (nights 8-10) came out with calibration 0% (the base's): the facts relearned, "I'm not sure" not. The gate
+  then refused every night against the night-6 checkpoint's 60%. Unknown yet: whether the teacher (the 1.7B itself)
+  gives the rebuild's ~120 abstain questions at all (asked for in one JSON reply).
+- **Sleep length grows** (24 -> 60 min) because every night's facts were told on the same calendar day, so none ever
+  leaves the 7-day full-replay window. Real nights condense memories after a week unless used.
+
+**Habits from corrections** (`proof_behaviour.py`, `data/proof/behaviour-Qwen3-1.7B.json`): 8 corrections ("when
+the user says good night, remind them to lock the front door"), 4 examples each, measured on 5 new situations each:
+
+| | Habit shown | Leaks into unrelated questions | General | Coding |
+|---|---|---|---|---|
+| Base | 35% | none | 92.5 | |
+| Lesson looked up (today's design, recall always finding it) | 70% | none | | |
+| Trained as a sleep trains (13 min), nothing looked up | 92% | none | 97.5 | 95 |
+
+Trained replies often repeat a training answer word for word, and the form outruns the substance (spelling with
+hyphens: "D-E-F-I-N-I-T-E" for definitely). A correction today is a look-up memory, never trained as behaviour
+(sleepai/lookup.is_lookup: values over 120 characters).
+
+## Sanity check: does training on its own wins make them reliable? (2026-12-10/11) — no
+
+scripts/sanity_train.py --name sanity2: pilot 2's 21 won problems, 65 of their 115 steps (under 2,048 tokens), LoRA
+r16 on the default targets (the 8 attention layers + every MLP; the 24 DeltaNet layers untouched), 3 epochs, 4-bit.
+Measured with the same runner, temperature 0.7, first two rounds each:
+
+| | won problems | 10 others |
+|---|---|---|
+| base | 35/42 | 3/20 |
+| trained | 35/42 | 6/20 |
+
+Plain fine-tuning on its own wins did not change the behaviour it trained on. The adapter's weights did change
+(|BA| ~0.4 per module), so the training ran; it did not move the decisions. Reading (docs and research): imitation of
+a few wins gives no signal about the wrong choice (the failures were thrown away), LoRA r16 learns skills less than
+facts, and 3/4 of the 9B's sequence layers were never trained. Next: skills training that learns from win/fail pairs
+at the step where they split (step-level preference training), with the DeltaNet layers, under the same safe
+settings. Facts training stays as it is.

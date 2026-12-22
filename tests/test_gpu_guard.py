@@ -36,6 +36,23 @@ class PolicyTest(unittest.TestCase):
         self.assertFalse(policy.update([GAME, GpuUser(os.getpid(), "python.exe", 100.0)], now=0).busy)
         self.assertFalse(policy.update([GpuUser(1, "dwm.exe", 90.0)], now=1).busy, "the desktop compositor")
 
+    def test_a_game_holding_card_memory_counts_even_when_idle(self):
+        """A game in its lobby: 7% busy but 2.6 GB of card memory (2026-12-20, the sleep lost the card next to it)."""
+        lobby = GpuUser(52228, "FortniteClient-Win64-Shipping.exe", 6.6, 2.59)
+        browser = GpuUser(5151, "chrome.exe", 4.2, 0.15)
+        policy = GpuPolicy(40, 1, 10, ignore=set(), own_pids={1}, busy_memory_gb=1.5)
+        self.assertFalse(policy.update([browser], now=0).busy)
+        self.assertTrue(policy.update([browser, lobby], now=1).busy)
+        self.assertEqual(policy.update([lobby], now=2).by.pid, 52228)
+        off = GpuPolicy(40, 1, 10, ignore=set(), own_pids={1})
+        self.assertFalse(off.update([lobby], now=0).busy, "busy_memory_gb 0 = the old rule")
+
+    def test_memory_setting_is_checked(self):
+        from somni_studio.settings import SettingsError
+        GpuSettings(busy_memory_gb=0).validate()
+        with self.assertRaises(SettingsError):
+            GpuSettings(busy_memory_gb=0.1).validate()
+
 
 class Recorder:
     def __init__(self, loaded=True, sleeping=False):

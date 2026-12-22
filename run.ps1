@@ -43,7 +43,7 @@ if (-not $Python) {
   )
   $Python = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
   if (-not $Python) {
-    throw "No Python environment found. Set up Somni first (see README), or pass -Python <path to python.exe>."
+    throw "No Python environment found: run .\setup.ps1 first (or pass -Python <path to python.exe>)."
   }
 }
 Write-Host "Python: $Python"

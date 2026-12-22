@@ -324,6 +324,33 @@ body.gpu-paused .canvas-host { filter: saturate(0.35) brightness(0.7); transitio
 .settings-foot { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border); }
 .settings-error { flex: 1; color: var(--bad); font-size: 12px; }
 
+/* first start: welcome and tour (ui/welcome.js) */
+.welcome { width: min(480px, calc(100vw - 32px)); }
+.welcome-body { padding: 14px 16px 6px; display: grid; gap: 10px; }
+.welcome-step { display: grid; gap: 10px; }
+.welcome-step p { margin: 0; color: var(--text-dim); font-size: 13px; line-height: 1.5; }
+.welcome-label { font-size: 13px; font-weight: 600; color: var(--text); margin: 0; }
+.welcome input[type="text"] {
+  width: 100%; box-sizing: border-box; padding: 8px 10px; font: inherit; font-size: 14px; color: var(--text);
+  background: var(--panel); border: 1px solid var(--border-strong); border-radius: 8px;
+}
+.welcome-uses { display: grid; gap: 6px; }
+.welcome-uses label { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--text-dim); }
+.welcome-uses input { accent-color: var(--accent); width: 15px; height: 15px; }
+.tour-ring {
+  position: fixed; z-index: 60; pointer-events: none; border: 2px solid var(--accent); border-radius: 10px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45); transition: all 0.25s ease;
+}
+.tour-card {
+  position: fixed; z-index: 61; width: min(320px, calc(100vw - 16px)); padding: 12px 14px;
+  background: var(--panel-solid); border: 1px solid var(--border-strong); border-radius: var(--radius);
+  box-shadow: var(--shadow); transition: left 0.25s ease, top 0.25s ease;
+}
+.tour-card h3 { margin: 0 0 6px; font-size: 14px; }
+.tour-card p { margin: 0 0 10px; font-size: 12.5px; line-height: 1.5; color: var(--text-dim); }
+.tour-card footer { display: flex; gap: 6px; align-items: center; }
+.tour-count { flex: 1; font-size: 11px; color: var(--muted); }
+
 /* ---------------------------------------------------------------- small screens */
 @media (max-width: 900px) {
   .stats, .home-chip { display: none; }
@@ -419,6 +446,10 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .btn-sleep { border-color: rgba(157, 140, 255, 0.45); color: var(--sleep); }
 .btn-sleep:hover { border-color: var(--sleep); background: rgba(157, 140, 255, 0.12); }
 .btn-sleep svg { width: 15px; height: 15px; }
+.btn-daydream { border-color: rgba(120, 200, 255, 0.4); color: #8fd0ff; }
+.btn-daydream:hover { border-color: #8fd0ff; background: rgba(120, 200, 255, 0.1); }
+.btn-daydream svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.btn-daydream.on { background: rgba(120, 200, 255, 0.18); }
 .btn-danger { border-color: rgba(255, 111, 127, 0.5); color: var(--bad); }
 body.sleeping .btn-sleep { background: rgba(157, 140, 255, 0.18); }
 body.sleeping .canvas-host::after {
@@ -469,3 +500,9 @@ body.dreaming .canvas-host::after {
   .rail-btn span { display: none; }
   .drawer { width: calc(100vw - var(--rail-w) - 24px); }
 }
+
+/* Somni thinking for itself, in the chat (quiet, not a message to the user) */
+.msg.mind-feed { opacity: 0.8; }
+.msg.mind-feed .msg-body { font-size: 12px; font-style: italic; }
+.mind-line.kept { color: var(--text); }
+.mind-line.aside { color: var(--muted, #8a90a8); }

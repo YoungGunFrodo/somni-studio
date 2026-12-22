@@ -119,6 +119,25 @@ def gives_away(question: str, value: str, key: str = "") -> bool:
     return bool(terms) and hits >= max(1, math.ceil(0.5 * len(terms)))
 
 
+def recall_left(question: str, value: str, key: str = "") -> bool:
+    """Training data: does the question leave part of the answer to recall? A memory with several details ("The
+    user's dog Losa is 5 years old and is scared of mirrors") is naturally asked about one detail by naming another
+    ("How old is the user's dog Losa?"): that still teaches the age and the fear. Only a question that gives away
+    everything the answer holds (every name and number, and half its other distinctive words) teaches copying.
+    `gives_away` (any name or number in the question) stays the probes' rule; applied to training it dropped 5 of 6
+    pairs of every multi-detail memory and those memories were never learned (proof run, 2026-12-07: 0% over six
+    nights)."""
+    terms, must = answer_terms(value, key)
+    q = str(question).lower()
+    if any(t not in q for t in must):
+        return True
+    parts = {w for t in must for w in _words(t)}
+    rest = [t for t in terms if t not in parts]
+    qw = _words(q)
+    missing = sum(1 for t in rest if not any(_same(t, w) for w in qw))
+    return bool(rest) and missing >= max(1, math.ceil(0.5 * len(rest)))
+
+
 def context_rows(store, question: str) -> list[dict]:
     """What wake's recall returns for a question, in the probe's stored-context form."""
     from .wake.orchestrator import Orchestrator

@@ -15,6 +15,15 @@ class GateConfig:
     general_tolerance: float = 0.03     # max allowed drop on base knowledge vs current checkpoint
     drift_tolerance: float = 0.08       # max CUMULATIVE drop on base knowledge vs the base model
     calibration_tolerance: float = 0.05
+    # Skills sleep itself taught (2026-12-07, user-approved): "I'm not sure" went 100 -> 85 -> 70 -> 60% over six
+    # nights, every step "not significant" against the night before. Calibration and each skill pack's gate are also
+    # held to the best level an ADOPTED checkpoint ever reached (skill_reference.json, written at morning review),
+    # by this much at most. None: off.
+    skill_floor_tolerance: float | None = None
+    # Keep the part of a night that worked (2026-12-07, user-approved): when only the learning gates fail and nothing
+    # was harmed, the night is adopted; only the memories its probes show learned count as learned, the rest are
+    # trained again the next night.
+    partial_adoption: bool = False
     bootstrap_samples: int = 2000
     min_probes_for_power: int = 30      # below this the dream report warns "underpowered"
 
@@ -30,6 +39,8 @@ class SleepConfig:
     replay_coverage: bool = True        # every protected memory gets one replay example each sleep
     base_replay_ratio: float = 1.0      # base-knowledge examples per training example
     rehearsal_min_share: float = 0.2    # rehearsal repeated up to this share when the pool is small
+    kl_anchor: float = 0.0              # on rehearsal, also keep the whole next-word distribution near the model
+                                        # before tonight (KL); 0 = off (2026-12-04, measured with many_nights.py)
     paraphrases_per_memory: int = 6
     max_new_per_sleep: int = 16         # sleep budget; the rest waits for the next sleep
     rebuild_every: int = 10             # full rebuild from base every N sleeps
@@ -69,6 +80,9 @@ class SleepConfig:
     # in the store and are retried next night); a skill gate -> retrain with 2x rehearsal. Then
     # evaluate again. Off by default (the toy self-test measures single takes).
     second_take: bool = False
+    # One memory per detail (sleep/splitting.py, 2026-12-07): a new sentence memory with several details is filed
+    # again as one canonical fact per detail before consolidation; the sentence stays for recall, untrained.
+    split_details: bool = False
     # Lookup practice: per new memory, this many training questions carry what wake's recall
     # actually retrieves (memories + memory files, distractors included), so the trained model
     # keeps reading its memory. Without it, SQuAD lookup fell from 75.0% to 43.6% after training.
@@ -89,7 +103,8 @@ class SleepConfig:
 class Config:
     home: str = "~/.sleep-ai"
     backend: str = "toy"                # toy | llamacpp (any OpenAI-compatible server, LM Studio too)
-    trainer: str = "toy"                # toy | peft | experts (stacked experts, recommended for real models)
+    trainer: str = "toy"                # toy | auto | experts | llamacpp | peft. auto: the training backend that
+    #                                     suits this machine (models/backends.py; the dream report says which)
     expert_gate: bool = False           # experts: learned gate per expert (multi-night lab: no gain)
     expert_route: bool = False          # experts: WISE-style per-question routing (experimental)
     llamacpp_url: str = "http://127.0.0.1:8080"   # student server; LM Studio: http://127.0.0.1:1234
@@ -98,6 +113,12 @@ class Config:
     teacher_model: str = ""             # server model id, or HF model for the in-process teacher
     wake: str = "hf"                    # hf (in-process, no server) | server (llama-server + GGUF)
     base_model: str = "Qwen/Qwen3-1.7B"
+    # The llamacpp training backend (Vulkan; models/llamacpp_trainer.py): the trainer and server executables and the
+    # model's GGUF file. Empty: that backend is not set up, and auto never picks it.
+    llamacpp_trainer: str = ""          # llama-finetune-lora(.exe), built with Somni's patch (docs/llamacpp-trainer.md)
+    llamacpp_server: str = ""           # llama-server(.exe) from the same build
+    gguf_model: str = ""                # the base model as GGUF (8-bit recommended)
+    llamacpp_device: str = ""           # e.g. "Vulkan0"; empty: llama.cpp's default
     # Skill packs the model must keep while learning (sleepai/skills.py): all protected; how much
     # each is rehearsed follows the user's own episodes, so there is nothing to set here.
     skills: list = field(default_factory=lambda: ["general", "reasoning", "writing", "coding", "reading"])
@@ -117,7 +138,7 @@ class Config:
     def load(cls, path: Path | str | None = None, **overrides) -> "Config":
         data: dict = {}
         if path and Path(path).exists():
-            data = json.loads(Path(path).read_text(encoding="utf-8"))
+            data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
         data.update(overrides)
         sleep = data.pop("sleep", {})
         gates = data.pop("gates", {})

@@ -4,6 +4,8 @@ streams is an event.
 """
 from __future__ import annotations
 
+import os
+
 import asyncio
 import base64
 import hashlib
@@ -285,10 +287,10 @@ def remind(studio, job, missed: bool, why: str = "") -> None:
     """A reminder (said as it is), or a job that could not run on time."""
     import uuid
     if missed:
-        text = f"I missed a scheduled job, sir: {job.describe()}" + (f" ({why})" if why else "") + "."
+        text = f"I missed a scheduled job: {job.describe()}" + (f" ({why})" if why else "") + "."
     else:
         plain = job.say.lower().startswith(("remember", "reminder", "time to", "don't"))
-        text = job.say if plain else f"A reminder, sir: {job.say}"
+        text = job.say if plain else f"A reminder: {job.say}"
     request_id = uuid.uuid4().hex[:12]
     studio.bus.publish(EventType.CHAT_START, request_id=request_id, question=job.name, scheduled=job.name)
     studio.bus.publish(EventType.CHAT_DONE, request_id=request_id, text=text, tools=[], recall=[], spoken=False,
@@ -308,6 +310,8 @@ def remind(studio, job, missed: bool, why: str = "") -> None:
 # ---------------------------------------------------------------- application
 def create_app(settings: StudioSettings, settings_path: Path, provider_factory=make_provider,
                graph_builder=None, data_dir: Path = DATA_DIR, gpu_monitor=None) -> FastAPI:
+    if "SOMNI_THINKING" not in os.environ:            # engine/llama.thinking(); an explicit setting in the env wins
+        os.environ["SOMNI_THINKING"] = "1" if getattr(settings.somni, "thinking", False) else "0"
     bus = EventBus()
     speech = SpeechService(settings.voice, lambda payload: bus.publish(EventType.SPEECH, **payload))
     sleep_events = {"status": EventType.SLEEP_STATUS, "log": EventType.SLEEP_LOG, "phase": EventType.SLEEP_PHASE}
@@ -338,6 +342,8 @@ def create_app(settings: StudioSettings, settings_path: Path, provider_factory=m
     tool_env.system_info = lambda: system_info(studio)
     studio.engine.gpu_taken = lambda: (
         "a sleep is using the graphics card to learn" if studio.sleep.running
+        else "the graphics card dropped out during the sleep; it gets a few minutes before anything loads on it"
+        if time.time() < getattr(studio.sleep, "gpu_fault_until", 0.0)
         else studio.gpu.pause_message() if studio.gpu is not None and studio.gpu.paused else "")
 
     def reload_after_sleep() -> None:
@@ -345,6 +351,8 @@ def create_app(settings: StudioSettings, settings_path: Path, provider_factory=m
         unless it ended because a game needs the GPU (the guard brings it back later)."""
         if studio.gpu is not None and studio.gpu.paused:
             return
+        if time.time() < getattr(studio.sleep, "gpu_fault_until", 0.0):
+            return                       # the card dropped out: not straight back onto it (2026-12-17)
         if studio.engine.status()["state"] == "unloaded" and not studio.sleep.running:
             studio.engine.bring_back()
     after_sleep.append(reload_after_sleep)
@@ -356,7 +364,19 @@ def create_app(settings: StudioSettings, settings_path: Path, provider_factory=m
     tool_env.machine = RealMachine()                   # diagnose/fix_part: this PC (never in practice or exams)
     from ..tools import self_look
     tool_env.look_at_self = lambda part, name="": self_look.look(studio, part, name)
+
+    def take_on(what: str, why: str = "") -> str:
+        """Something agreed in chat for its own time: a goal from the user, so it outranks its own goals."""
+        goal = studio.mind.goals.create(what, "user", [], ["user"], 1.0)
+        return goal.id
+    tool_env.take_on = take_on
+    tool_env.log_problem = lambda what, tried="": studio.mind.log_problem(what, tried, "self")
     tool_env.look = lambda: camera_look(studio)        # chat sees through the same camera the mind does
+    tool_env.show = lambda path: os.startfile(str(path))   # noqa: S606 - its own file, checked inside its workspace
+    tool_env.view_picture = lambda png, question: (
+        studio.mind.presence.scene_model.look_at(png, question)
+        if studio.mind is not None and getattr(studio.mind, "presence", None) is not None
+        and studio.mind.presence.scene_model.available() else "")
     from ..workspace import service as workspace_service
     studio.workspace = workspace_service.build_workspace(studio)
     # What is going on, in every answer (mind/now.py), and what Somni is aware of when the note is on.
@@ -365,6 +385,8 @@ def create_app(settings: StudioSettings, settings_path: Path, provider_factory=m
     studio.teacher = Workshop(studio.paths.home, say=lambda text: tell(studio, text, "teacher"))
     if not settings.somni.read_only:
         tool_env.teacher = studio.teacher.ask          # ask_teacher: help in the background (teacher/workshop.py)
+        studio.mind.env.ask_teacher = studio.teacher.ask   # a problem its free time could not work out
+        studio.teacher.on_problem = studio.mind.problem_answered
 
     background: set[asyncio.Task] = set()
 

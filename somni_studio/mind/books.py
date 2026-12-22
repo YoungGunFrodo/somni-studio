@@ -6,6 +6,7 @@
   strategies.json   ways of thinking, with their measured results and an archive of variants (design 12)
   handoffs.json     tasks for a bigger agent (design 15)
   predictions.json  what the user will probably ask, checked later (design 14)
+  problems.json     things it could not work out yet: to look into in its free time, or with the teacher
 
 All are data: the user can read, veto and delete every item (design principle 6).
 """
@@ -80,6 +81,40 @@ class JsonBook:
             return True
 
     limit = 500
+
+
+# ---------------------------------------------------------------- problems
+@dataclass
+class Problem:
+    """Something it could not work out yet (2026-12-06, the user: when stuck it should "ask the teacher for help or
+    log what it needs to investigate later", as a person would, instead of giving up). Logged by Somni itself
+    (investigate_later), or when a goal about it stalls; worked on as a goal in its free time; taken to the teacher
+    when that stalls too, whose reasoning is kept as a lesson."""
+    id: str
+    what: str                        # what is wrong or unknown, in its words
+    tried: str = ""                  # what it checked already, and what that showed
+    source: str = "self"             # self | user | stalled goal
+    status: str = "open"             # open | asked | answered | solved
+    goal_id: str = ""
+    teacher: str = ""                # the teacher's reasoning, once asked
+    request_id: str = ""             # the teacher's request (teacher/workshop.py)
+    created: float = 0.0
+    updated: float = 0.0
+
+
+class ProblemBook(JsonBook):
+    item = Problem
+
+    def create(self, what: str, tried: str = "", source: str = "self", goal_id: str = "") -> Problem:
+        now = self.clock()
+        return self.add(Problem(new_id("p"), what.strip()[:400], tried.strip()[:1500], source, goal_id=goal_id,
+                                created=now, updated=now))
+
+    def open(self) -> list[Problem]:
+        return [p for p in self.all() if p.status in ("open", "asked", "answered")]
+
+    def for_goal(self, goal_id: str) -> Problem | None:
+        return next((p for p in self.all() if goal_id and p.goal_id == goal_id), None)
 
 
 # ---------------------------------------------------------------- goals

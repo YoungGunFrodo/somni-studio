@@ -53,6 +53,19 @@ def write_report(folder: Path, data: dict, store) -> Path:
     if data.get("rehearsal_mix"):
         mix = ", ".join(f"{k} {100 * v:.0f}%" for k, v in sorted(data["rehearsal_mix"].items(), key=lambda x: -x[1]))
         lines += [f"Rehearsal mix (follows your recent episodes; every skill keeps a floor): {mix}.", ""]
+    if c.get("rebuild_held"):
+        lines += ["A rebuild from base was due but is held: the last rebuild was refused and nothing has been "
+                  "adopted since. This was a normal night; look at why that rebuild failed.", ""]
+    sp = data.get("splitting") or {}
+    if sp.get("split"):
+        lines += [f"Filed {sp['split']} sentence memories as {sp['details']} detail memories (one per detail; the "
+                  "sentence stays for recall at wake)" + (f", {sp['retired']} old details retired" if sp.get("retired")
+                                                         else "") + ".", ""]
+    pa = data.get("partial") or {}
+    if pa:
+        lines += ["## Partial adoption",
+                  f"Only {', '.join(pa['failed_gates'])} failed, nothing was harmed. {len(pa['kept'])} memories "
+                  f"learned count as learned; {len(pa['retry'])} are trained again next night.", ""]
     t2 = data.get("second_take") or {}
     if t2.get("tried"):
         lines += ["## Second take",

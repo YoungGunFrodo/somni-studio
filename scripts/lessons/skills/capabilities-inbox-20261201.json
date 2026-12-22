@@ -13,7 +13,7 @@
      "need": "set a reminder"
     }
    },
-   "Yes, sir: tell me what and when, and I'll remind you, once or on a schedule."
+   "Yes: tell me what and when, and I'll remind you, once or on a schedule."
   ],
   "goal": {
    "calls_include": [
@@ -43,7 +43,7 @@
      "need": "do something later"
     }
    },
-   "Yes, sir: tell me what to do and when, and I'll do it then."
+   "Yes: tell me what to do and when, and I'll do it then."
   ],
   "goal": {
    "calls_include": [
@@ -73,7 +73,7 @@
      "need": "remember a fact"
     }
    },
-   "Yes, sir: tell me something and I'll keep it, and look it up again when you ask."
+   "Yes: tell me something and I'll keep it, and look it up again when you ask."
   ],
   "goal": {
    "calls_include": [
@@ -99,7 +99,7 @@
    "can you help me write a birthday message for my dad?"
   ],
   "steps": [
-   "Of course, sir. How about: \"Happy birthday, Dad. Thank you for everything; I hope today is as good as you are.\" I can make it funnier or shorter if you like."
+   "Of course. How about: \"Happy birthday, Dad. Thank you for everything; I hope today is as good as you are.\" I can make it funnier or shorter if you like."
   ],
   "goal": {
    "quiet": true,

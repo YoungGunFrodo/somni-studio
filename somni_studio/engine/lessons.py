@@ -119,6 +119,28 @@ def _rows(home: Path) -> list[dict]:
     return out
 
 
+def tools_used(home: Path, last: int = 400) -> list[tuple[str, list[dict]]]:
+    """(request, the tools its answer used) for the latest tool turns, oldest first: what the chat history shows
+    under each answer, so a reload keeps what Somni did (the live chat shows it as it happens)."""
+    out = []
+    for r in _rows(home)[-last:]:
+        if "steps" not in r:
+            continue
+        calls, results = {}, []
+        for m in r.get("steps", []):
+            for c in m.get("tool_calls") or []:
+                f = c.get("function", {})
+                calls[c.get("id")] = (f.get("name", "?"), f.get("arguments"))
+            if m.get("role") == "tool":
+                name, args = calls.get(m.get("tool_call_id"), ("?", None))
+                body = str(m.get("content", ""))
+                failed = body.lstrip().startswith('{"error"') or '"ok": false' in body
+                results.append({"name": name, "arguments": args, "ok": not failed,
+                                "summary": re.sub(r"\s+", " ", body)[:160]})
+        out.append((str(r.get("request", "")), results))
+    return out
+
+
 def corrections(home: Path) -> list[dict]:
     """Each message that came soon after a tool turn, which may say it was wrong: {id, wrong, said, fixed (the
     tool turn that followed, or None)}. Rows from before 2026-11-26 say "corrects" / "correction" (a word list

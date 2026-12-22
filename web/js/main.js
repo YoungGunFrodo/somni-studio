@@ -32,6 +32,7 @@ import { VoiceTab } from "./ui/tabs/voiceTab.js";
 import { GpuBanner } from "./ui/gpuBanner.js";
 import { Tooltip } from "./ui/tooltip.js";
 import { VoiceInput } from "./ui/voiceInput.js";
+import { Welcome } from "./ui/welcome.js";
 
 const CLICK_SLOP_PX = 5;
 const FLY_DISTANCE = { memory: 75, file: 85, tag: 110, expert: 95, module: 85, layer: 115, embed: 120, head: 120, hub: 140 };
@@ -106,6 +107,36 @@ const hud = new Hud({
   },
 });
 
+// Daydream: let the mind think for itself now instead of waiting for the user to be away.
+const daydreamButton = $("#daydream-toggle");
+let daydreamLeft = 0;
+function showDaydream(r) {
+  const on = Boolean(r.daydream_on);
+  daydreamLeft = on ? 1 : 0;
+  daydreamButton.classList.toggle("on", on);
+  const timed = on && r.daydream_s != null;
+  $("#daydream-toggle-text").textContent = !on ? "Daydream" : timed ? `Daydreaming · ${Math.ceil(r.daydream_s / 60)}m` : "Daydreaming";
+  if (r.state) daydreamButton.title = on ? `Somni is thinking for itself (${r.state}). Click to stop.`
+    : "Let Somni think for itself now, without waiting for you to be away, until you stop it (it still steps aside for games, sleep and your messages)";
+}
+daydreamButton.addEventListener("click", async () => {
+  try {
+    const r = await api.daydream(daydreamLeft > 0 ? 0 : null);
+    showDaydream(r);
+    hud.toast(r.daydream_on ? `Daydreaming until you stop it (${r.state || "thinking"})` : "Daydream stopped");
+  } catch (err) {
+    hud.toast(err.message, "error");
+  }
+});
+async function pollDaydream() {
+  try {
+    const r = await api.mind();
+    showDaydream(r);
+  } catch { /* the mind may be off */ }
+}
+pollDaydream();
+setInterval(pollDaydream, 15000);
+
 async function saveSettings(patch) {
   return api.saveSettings(patch);
 }
@@ -171,6 +202,7 @@ const search = new Search({
   onPick: (id) => select(id, { fly: true }),
 });
 new SettingsDialog({ hud, onSaved: () => {} });     // the server pushes graph.snapshot after a save
+new Welcome({ hud }).start();                         // a new install: what to call you, what Somni is for, a tour
 new LiveLights({ view, effects, strands, store }).bind(socket);
 const dreams = new Dreams({ view, effects, strands, store });
 dreams.bind(socket);

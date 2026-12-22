@@ -81,7 +81,7 @@ class RoutineRunTest(unittest.TestCase):
         with mock.patch.object(routines, "run_tool",
                                return_value=CallRecord("home_control", {}, True, {"changed": ["Office light"]})):
             out = routines.try_routine("turn off the office lights", [], mock.Mock(), lambda k, **p: events.append(k))
-        self.assertTrue(out.text.startswith("Done, sir"))
+        self.assertTrue(out.text.startswith("Done"))
         self.assertEqual(len(out.calls), 1)
 
     def test_a_failure_is_said_plainly(self):

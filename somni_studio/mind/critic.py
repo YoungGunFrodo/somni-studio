@@ -31,6 +31,7 @@ TOPIC_OVERLAP = 0.5                  # share of cited happenings a waiting messa
 TOPIC_MEMORY_S = 86400               # a question said or answered this recently is not asked again in other words
 SAME_WORDS = 0.35                    # word overlap that makes two remarks one question
 GOAL_OVERLAP = 0.6                   # share of the shorter goal's words: the same goal again
+GOAL_MEANING = 0.78                  # cosine (bge-small) with a goal it has: the same aim in other words
 NOTE_MEMORY_S = 3600                 # a note about the same person or sense within the hour must say something new
 NOTE_NEWNESS = 0.5                   # ... at least this share of its words not in the earlier one
 ROUTINE_DAYS = 2                     # a routine needs sightings on this many different days
@@ -297,13 +298,36 @@ def repeats(mind, p: Proposal) -> str:
     return ""
 
 
+def _meaning(texts: list[str]) -> list[list[float]] | None:
+    """Unit vectors for texts (the shared bge-small on the CPU), or None when it cannot run."""
+    try:
+        from ..workspace.memory import shared_embedder
+        emb = shared_embedder()
+        return emb.embed(texts) if emb.available else None
+    except Exception as exc:                  # no model or no torch: the word check stands alone
+        log.debug("goal meaning check unavailable: %s", exc)
+        return None
+
+
 def same_goal(mind, p: Proposal) -> str:
+    """A goal it already has, in other words. By meaning as well as words (2026-12-05: five camera goals were the
+    same aim written five ways, "check the system logs..." / "scan the system logs...", and filled the agenda: word
+    overlap passed them all, so the user's game request had no room). Measured on those: the same aim 0.72-0.93,
+    different aims 0.41-0.68 (a game vs drawing, the lights vs the camera)."""
+    goals = [g for g in mind.goals.all() if g.status in ("active", "parked")]
+    if not goals or not p.text.strip():
+        return ""
     mine = words(p.text)
-    for g in mind.goals.all():
+    for g in goals:
         other = words(g.text)
-        if g.status in ("active", "parked") and mine and other and \
-                len(mine & other) / min(len(mine), len(other)) >= GOAL_OVERLAP:
+        if mine and other and len(mine & other) / min(len(mine), len(other)) >= GOAL_OVERLAP:
             return f"same as goal {g.id}"
+    vecs = _meaning([p.text] + [g.text for g in goals])
+    if vecs:
+        best, score = max(((g, sum(a * b for a, b in zip(vecs[0], v, strict=True)))
+                           for g, v in zip(goals, vecs[1:], strict=True)), key=lambda x: x[1])
+        if score >= GOAL_MEANING:
+            return f"same as goal {best.id} ({best.text[:80]})"
     return ""
 
 
