@@ -1,4 +1,5 @@
-// First start (api/routes/welcome.py): what to call the user and what Somni is for, kept as memories; then a short
+// First start (api/routes/welcome.py): what to call the user and what Somni is for, kept as memories; what Somni may
+// do on its own (thinking, the workspace, a camera and microphone: settings, each the user's choice); then a short
 // tour of what each part of the screen is for. The tour can be replayed from the "?" button in the top bar.
 
 import { $ } from "../core/dom.js";
@@ -38,9 +39,11 @@ const STOPS = [
     text: "What you asked Somni to do later or regularly (\"turn the lights on at 6pm every weekday\"). Run one " +
           "now or cancel it here." },
   { at: '[data-tab="mind"]', title: "Mind",
-    text: "What Somni thinks and wants on its own, and your say over what it may do. It starts switched off." },
+    text: "What Somni thinks and wants on its own, and your say over what it may do. Switch its own thinking on or " +
+          "off here, and choose the camera and microphone it may use." },
   { at: '[data-tab="workspace"]', title: "Workspace",
-    text: "A look inside: what Somni is paying attention to, how it feels, who it knows, and why it did what it did." },
+    text: "A look inside: what Somni is paying attention to, how it feels, who it knows, and why it did what it did. " +
+          "Switch it on here to see its centers as clouds in the brain." },
   { at: "#search", title: "Search",
     text: "Find a memory, tag or file. Press / to jump here." },
   { at: "#open-settings", title: "Settings",
@@ -59,7 +62,7 @@ export class Welcome {
     this.hud = hud;
     $("#open-tour").addEventListener("click", () => this.tour());
     $("#welcome-next").addEventListener("click", () => this.#next());
-    $("#welcome-back").addEventListener("click", () => this.#show("name"));
+    $("#welcome-back").addEventListener("click", () => this.#show(this.#step === "life" ? "uses" : "name"));
     $("#welcome-skip").addEventListener("click", () => this.#skip());
     this.#dialog.addEventListener("cancel", (e) => { e.preventDefault(); this.#skip(); });
     $("#welcome-form").addEventListener("submit", (e) => { e.preventDefault(); this.#next(); });
@@ -90,25 +93,50 @@ export class Welcome {
     this.#step = step;
     for (const s of this.#dialog.querySelectorAll(".welcome-step")) s.hidden = s.dataset.step !== step;
     $("#welcome-back").hidden = step === "name";
-    $("#welcome-next").textContent = step === "name" ? "Next" : "Done";
+    $("#welcome-next").textContent = step === "life" ? "Done" : "Next";
     $("#welcome-error").textContent = "";
   }
 
   async #next() {
     if (this.#step === "name") { this.#show("uses"); return; }
+    if (this.#step === "uses") { this.#show("life"); this.#devices(); return; }
     const answers = {
       name: $("#welcome-name").value.trim(),
       uses: [...$("#welcome-uses").querySelectorAll("input:checked")].map((i) => i.value),
       other: $("#welcome-other").value.trim(),
     };
-    if (!answers.name && !answers.uses.length && !answers.other) { this.#skip(); return; }
     try {
+      await api.saveSettings({
+        mind: { enabled: $("#welcome-mind").checked, webcam: $("#welcome-camera").value,
+                microphone: $("#welcome-mic").value },
+        workspace: { enabled: $("#welcome-workspace").checked },
+      });
+      if (!answers.name && !answers.uses.length && !answers.other) { await this.#skip(); return; }
       await api.answerWelcome(answers);
       this.#dialog.close();
       this.hud.toast(answers.name ? `Nice to meet you, ${answers.name}.` : "Thanks, I'll remember that.", "good");
       this.tour();
     } catch (err) {
       $("#welcome-error").textContent = err.message;
+    }
+  }
+
+  /** The cameras and microphones this PC has, for the last step (nothing is opened, only listed). */
+  async #devices() {
+    const note = $("#welcome-senses-note");
+    note.textContent = "Looking for a camera and microphone…";
+    try {
+      const d = await api.sensesDevices();
+      for (const [id, names] of [["#welcome-camera", d.cameras], ["#welcome-mic", d.microphones]]) {
+        const sel = $(id);
+        sel.replaceChildren(new Option("None", ""));
+        for (const n of names) sel.appendChild(new Option(n, n));
+      }
+      note.textContent = !d.ffmpeg ? "ffmpeg is not installed, so I can't use a camera or microphone yet: run setup.ps1 again."
+        : (d.cameras.length || d.microphones.length) ? "Nothing is recorded or kept: I only notice movement, faces I've been told, and the kind of sound."
+        : "I couldn't find a camera or microphone. You can add one later in the Mind tab.";
+    } catch {
+      note.textContent = "I couldn't look for a camera or microphone. You can add one later in the Mind tab.";
     }
   }
 

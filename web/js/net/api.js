@@ -48,6 +48,7 @@ export const api = {
   welcome: () => request("GET", "/api/welcome"),
   answerWelcome: (answers) => request("POST", "/api/welcome", answers),
   skipWelcome: () => request("POST", "/api/welcome/skip"),
+  sensesDevices: () => request("GET", "/api/senses/devices"),
   sleep: () => request("GET", "/api/sleep"),
   startSleep: () => request("POST", "/api/sleep"),
   wake: () => request("POST", "/api/sleep/wake"),

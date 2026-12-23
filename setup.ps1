@@ -13,6 +13,7 @@
   6. The model: the largest Qwen3.5 that this card can also train, from Hugging Face (several GB, once).
   7. Settings (studio.json) and Somni's home (data/home), if this is a new install.
   8. Voice and listening models (on the processor; skip with -NoVoice).
+  9. ffmpeg (tools/ffmpeg), which Somni's senses read the camera and microphone with.
   Then: .\run.ps1
 .EXAMPLE
   .\setup.ps1
@@ -37,6 +38,8 @@ $tools = Join-Path $root "tools"
 # The llama.cpp release Somni is tested with, and where Somni's trainer is published.
 $LlamaBuild = "b12230"
 $TrainerUrl = "https://github.com/YoungGunFrodo/somni-studio/releases/latest/download/somni-vulkan-trainer-win-x64.zip"
+# ffmpeg for the senses: the widely used Windows builds published on GitHub by BtbN (FFmpeg-Builds).
+$FfmpegUrl = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
 
 function Step($text) { Write-Host ""; Write-Host "== $text" -ForegroundColor Cyan }
 function Note($text) { Write-Host "   $text" }
@@ -215,6 +218,28 @@ if (-not $NoVoice) {
   Step "Voice and listening models"
   & $venvPy (Join-Path $root "scripts\fetch_voice.py")
   & $venvPy (Join-Path $root "scripts\fetch_listen.py")
+}
+
+# ---------------------------------------------------------------- 9. ffmpeg (the senses)
+Step "ffmpeg (the camera and microphone)"
+$ffBin = Join-Path $tools "ffmpeg\bin"
+if (Test-Path (Join-Path $ffBin "ffmpeg.exe")) { Note "already installed" }
+elseif (Get-Command ffmpeg -ErrorAction SilentlyContinue) { Note "using the ffmpeg on PATH" }
+else {
+  try {
+    $ffDir = Join-Path $tools "ffmpeg"
+    Get-Zip $FfmpegUrl $ffDir
+    $inner = Get-ChildItem $ffDir -Recurse -Filter "ffmpeg.exe" | Select-Object -First 1
+    if (-not $inner) { throw "ffmpeg.exe was not in the download" }
+    if ($inner.DirectoryName -ne $ffBin) {
+      New-Item -ItemType Directory -Force $ffBin | Out-Null
+      Get-ChildItem $inner.DirectoryName | Move-Item -Destination $ffBin -Force
+    }
+    Note "installed"
+  } catch {
+    Warn "could not download ffmpeg ($($_.Exception.Message))."
+    Warn "Somni works without it, but cannot use a camera or microphone until it is there (run setup again)."
+  }
 }
 
 Step "Done"

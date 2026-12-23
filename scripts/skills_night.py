@@ -157,7 +157,6 @@ def main(argv: list[str] | None = None) -> int:
     # lost about half the adapter's effect (its changes are smaller than one 8-bit step).
     facts = facts_adapter(home)
     if facts:
-        import os
         os.environ["SOMNI_FROZEN_LORA"] = facts
     train_model = model
     rec_facts = {"facts_adapter": facts}

@@ -104,16 +104,22 @@ cd somni-studio
 - downloads the largest Qwen3.5 model the card can also train (16 GB: 9B; 10-12 GB: 4B; 6-8 GB: 2B), or the one
   you name: `.\setup.ps1 -Model Qwen/Qwen3.5-4B`;
 - makes `studio.json` and a new, empty Somni in `data/home`;
-- fetches the voice and listening models (on the processor; `-NoVoice` skips them).
+- fetches the voice and listening models (on the processor; `-NoVoice` skips them);
+- downloads [ffmpeg](https://github.com/BtbN/FFmpeg-Builds) into `tools/ffmpeg`, which the senses read the camera
+  and microphone with.
 
-On the first start Somni asks what to call you and what you want it for, and shows you around. It knows its own
+To update later: `git pull`, then `.\setup.ps1` again (it only adds what is missing), then `.\run.ps1`.
+
+On the first start Somni asks what to call you, what you want it for, and what it may do on its own (think for
+itself, show its inner workspace, use a camera and microphone you pick), then shows you around. It knows its own
 name and who made it, and learns everything else. Most settings are in the UI; all of them are in `studio.json`.
 
 ### Good to know
 
 - **Sleep uses the whole GPU.** Chat pauses while it trains. It takes from under an hour to a few hours,
   depending on the model and how much it has to learn.
-- **The mind, faces and free time** are switched on in the Mind tab and settings; they start off.
+- **The mind, the workspace and the senses** are chosen in the welcome and can be changed any time: thinking and
+  the camera and microphone in the Mind tab, the workspace (the clouds in the brain) in the Workspace tab.
 - **Skills practice in sleep** starts off while it is being measured. To try it, set `"skills_from_practice": true`
   in the `somni` section of `studio.json` (and `"practice_variants": true` for practice with made-up variations),
   then restart Studio. Each night's skills are gated too: kept only if nothing got worse.

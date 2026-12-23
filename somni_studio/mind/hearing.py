@@ -13,12 +13,12 @@ means and whether it is worth a word is the mind's to decide, not this file's.
 from __future__ import annotations
 
 import logging
-import shutil
 import subprocess
 import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
+from . import ffmpeg
 
 log = logging.getLogger(__name__)
 
@@ -36,7 +36,7 @@ MODEL = Path(__file__).resolve().parents[2] / "data" / "models" / "audio" / "yam
 def ffmpeg_listen(device: str, seconds: float = LISTEN_S):
     """`seconds` of the microphone as 16 kHz mono floats (numpy), in memory only; None if it cannot be read."""
     import numpy as np
-    exe = shutil.which("ffmpeg")
+    exe = ffmpeg.exe()
     if exe is None:
         return None
     cmd = [exe, "-hide_banner", "-loglevel", "error", "-f", "dshow", "-i", f"audio={device}", "-t", str(seconds),

@@ -58,3 +58,28 @@ class HookTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MainStartsTest(unittest.TestCase):
+    """main() itself runs (2026-12-22: a stray local `import os` made it crash on its first line, so no skills night
+    ran after sleep 15 and nothing said why)."""
+
+    def test_home_with_nothing_to_learn(self):
+        import io
+        import json
+        import os
+        import tempfile
+        from contextlib import redirect_stdout
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "config.json").write_text(json.dumps({}), encoding="utf-8")
+            old = os.environ.get("SOMNI_HOME")
+            out = io.StringIO()
+            try:
+                with redirect_stdout(out):
+                    self.assertEqual(skills_night.main(["--home", tmp]), 0)
+            finally:
+                if old is None:
+                    os.environ.pop("SOMNI_HOME", None)
+                else:
+                    os.environ["SOMNI_HOME"] = old
+            self.assertIn("no practice yet", out.getvalue())

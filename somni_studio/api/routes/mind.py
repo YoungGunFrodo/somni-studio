@@ -36,6 +36,19 @@ async def mind_status(limit: int = 50, status: str | None = None, studio: Studio
             "thoughts": [t.to_wire() for t in thoughts]}
 
 
+@router.get("/senses/devices")
+async def senses_devices(studio: Studio = Depends(get_studio)):
+    """The cameras and microphones Somni could use (mind.webcam, mind.microphone), for the welcome and the Mind tab.
+    Software devices (OBS, streaming microphones) are left out; nothing is opened, only listed."""
+    from ...mind import ffmpeg, scout
+    found = await asyncio.to_thread(scout.ffmpeg_devices)
+    real = [f for f in found if not f.virtual]
+    return {"ffmpeg": ffmpeg.exe() is not None,
+            "cameras": sorted({f.name for f in real if f.kind == "video"}),
+            "microphones": sorted({f.name for f in real if f.kind == "audio"}),
+            "webcam": studio.settings.mind.webcam, "microphone": studio.settings.mind.microphone}
+
+
 @router.get("/mind/overview")
 async def mind_overview(studio: Studio = Depends(get_studio)):
     """Drives, goals, what is waiting to be said, skills, strategies, handoffs, predictions, the

@@ -74,3 +74,25 @@ class SentenceCaseTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SensesDevicesTest(WelcomeTest):
+    """GET /api/senses/devices lists real cameras and microphones (software ones left out) and says if ffmpeg is there."""
+
+    def test_lists_real_devices_only(self):
+        from unittest import mock
+
+        from somni_studio.mind import scout
+        found = [scout.Found("USB Camera", "video", "@device_pnp_x"), scout.Found("OBS Virtual Camera", "video",
+                                                                                 "@device_sw_y"),
+                 scout.Found("Microphone (USB Audio)", "audio", "@device_cm_z"),
+                 scout.Found("Steam Streaming Microphone", "audio", "@device_cm_w")]
+        with mock.patch.object(scout, "ffmpeg_devices", return_value=found):
+            r = self.client.get("/api/senses/devices").json()
+        self.assertEqual(r["cameras"], ["USB Camera"])
+        self.assertEqual(r["microphones"], ["Microphone (USB Audio)"])
+        self.assertIn("ffmpeg", r)
+        self.assertEqual(r["webcam"], "")
+
+    test_new_home_is_welcomed_once_and_answers_become_memories = None
+    test_skip_is_for_good = None

@@ -195,6 +195,21 @@
           <label class="welcome-label" for="welcome-other">Anything else?</label>
           <input id="welcome-other" type="text" maxlength="300" placeholder="e.g. help with my garden">
         </section>
+        <section class="welcome-step" data-step="life" hidden>
+          <p>I can do more than answer: I can think for myself and notice what goes on around me. You choose what
+            I may do; all of it stays on this computer and can be changed later in the Mind and Workspace tabs.</p>
+          <div class="welcome-uses">
+            <label><input type="checkbox" id="welcome-mind" checked> Think on my own while you're away
+              <small>(uses the graphics card when it's free; steps aside for games)</small></label>
+            <label><input type="checkbox" id="welcome-workspace" checked> Show my inner workspace
+              <small>(what I'm paying attention to and how I feel, drawn as clouds in my brain)</small></label>
+          </div>
+          <label class="welcome-label" for="welcome-camera">A camera I may use to notice people</label>
+          <select id="welcome-camera"><option value="">None</option></select>
+          <label class="welcome-label" for="welcome-mic">A microphone I may use to hear the room</label>
+          <select id="welcome-mic"><option value="">None</option></select>
+          <p class="welcome-note" id="welcome-senses-note"></p>
+        </section>
       </div>
       <footer class="settings-foot">
         <span class="settings-error" id="welcome-error" role="alert"></span>

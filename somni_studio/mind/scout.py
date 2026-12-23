@@ -21,13 +21,13 @@ from __future__ import annotations
 import json
 import logging
 import re
-import shutil
 import subprocess
 import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from . import ffmpeg
 
 log = logging.getLogger(__name__)
 
@@ -75,7 +75,7 @@ def parse(text: str) -> list[Found]:
 
 
 def ffmpeg_devices() -> list[Found]:
-    exe = shutil.which("ffmpeg")
+    exe = ffmpeg.exe()
     if exe is None:
         return []
     try:
@@ -88,7 +88,7 @@ def ffmpeg_devices() -> list[Found]:
 
 
 def ffmpeg_hears(name: str) -> bool:
-    exe = shutil.which("ffmpeg")
+    exe = ffmpeg.exe()
     if exe is None:
         return False
     try:

@@ -15,3 +15,9 @@ web/vendor/
 *.log
 .ruff_cache/
 .pytest_cache/
+
+# Downloaded by setup.ps1
+tools/llama.cpp-bin/
+tools/llama.cpp-src/
+tools/vulkan-trainer/bin/
+tools/ffmpeg/

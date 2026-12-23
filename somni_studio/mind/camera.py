@@ -14,11 +14,11 @@ Off unless mind.webcam names a camera (the device name Windows shows, e.g. "onn 
 from __future__ import annotations
 
 import logging
-import shutil
 import subprocess
 import threading
 import time
 from collections.abc import Callable
+from . import ffmpeg
 
 log = logging.getLogger(__name__)
 
@@ -37,7 +37,7 @@ FAILED_AFTER = 3              # grabs in a row that gave nothing: the device is 
 def ffmpeg_grab(device: str) -> list | None:
     """FRAMES tiny grayscale frames from the camera, as numpy arrays; None if it cannot be read."""
     import numpy as np
-    exe = shutil.which("ffmpeg")
+    exe = ffmpeg.exe()
     if exe is None:
         return None
     cmd = [exe, "-hide_banner", "-loglevel", "error", "-f", "dshow", "-i", f"video={device}",
@@ -64,7 +64,7 @@ PRESENT_S = 600.0              # movement this recent: someone is at the camera,
 def ffmpeg_look(device: str):
     """One 640x480 colour frame (BGR, numpy) for perception processors; never written anywhere."""
     import numpy as np
-    exe = shutil.which("ffmpeg")
+    exe = ffmpeg.exe()
     if exe is None:
         return None
     cmd = [exe, "-hide_banner", "-loglevel", "error", "-f", "dshow", "-i", f"video={device}",

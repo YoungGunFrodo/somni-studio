@@ -330,13 +330,16 @@ body.gpu-paused .canvas-host { filter: saturate(0.35) brightness(0.7); transitio
 .welcome-step { display: grid; gap: 10px; }
 .welcome-step p { margin: 0; color: var(--text-dim); font-size: 13px; line-height: 1.5; }
 .welcome-label { font-size: 13px; font-weight: 600; color: var(--text); margin: 0; }
-.welcome input[type="text"] {
+.welcome input[type="text"], .welcome select {
   width: 100%; box-sizing: border-box; padding: 8px 10px; font: inherit; font-size: 14px; color: var(--text);
   background: var(--panel); border: 1px solid var(--border-strong); border-radius: 8px;
 }
 .welcome-uses { display: grid; gap: 6px; }
 .welcome-uses label { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--text-dim); }
-.welcome-uses input { accent-color: var(--accent); width: 15px; height: 15px; }
+.welcome-uses input { accent-color: var(--accent); width: 15px; height: 15px; flex: none; }
+.welcome-uses small { color: var(--text-faint, var(--text-dim)); font-size: 11px; }
+.welcome-uses label:has(small) { flex-wrap: wrap; }
+.welcome-note { font-size: 12px; color: var(--text-dim); min-height: 1.2em; }
 .tour-ring {
   position: fixed; z-index: 60; pointer-events: none; border: 2px solid var(--accent); border-radius: 10px;
   box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45); transition: all 0.25s ease;

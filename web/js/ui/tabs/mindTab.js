@@ -20,12 +20,13 @@ export class MindTab {
   }
 
   async render(body) {
-    const [data, over, folder] = await Promise.all([api.mind(this.showAll ? null : "kept"), api.mindOverview(),
-      api.folder().catch(() => ({ files: [], total_bytes: 0 }))]);
+    const [data, over, folder, senses] = await Promise.all([api.mind(this.showAll ? null : "kept"), api.mindOverview(),
+      api.folder().catch(() => ({ files: [], total_bytes: 0 })), api.sensesDevices().catch(() => null)]);
     body.appendChild(para("When you are away and nothing is using the graphics card, Somni thinks about what has "
       + "been happening, sets itself goals, checks things, learns, and saves things to tell you. It never needs you "
       + "to think; acting on your home it earns one kind of action at a time (Autonomy, below)."));
     body.appendChild(this.#top(data));
+    if (senses) body.appendChild(this.#senses(senses));
     body.appendChild(this.#drives(over));
     body.appendChild(this.#goals(over));
     body.appendChild(this.#queue(over));
@@ -34,6 +35,28 @@ export class MindTab {
     body.appendChild(this.#skills(over));
     body.appendChild(this.#folder(folder));
     body.appendChild(this.#rest(over));
+  }
+
+  /** Which camera and microphone Somni may use (mind.webcam, mind.microphone); None switches that sense off. */
+  #senses(d) {
+    const on = [d.webcam && "camera", d.microphone && "microphone"].filter(Boolean);
+    const box = card("Senses", on.length ? on.join(" and ") : "off");
+    box.body.appendChild(para("A camera lets Somni notice when someone is there and who it is; a microphone lets it hear "
+      + "the kind of sound in the room. Nothing is recorded or kept, and it all stays on this computer."));
+    if (!d.ffmpeg) {
+      box.body.appendChild(para("ffmpeg is not installed, so Somni can't use a camera or microphone yet: run setup.ps1 again."));
+      return box.root;
+    }
+    const pick = (names, current) => select([{ value: "", label: "None" },
+      ...[...new Set([...names, ...(current ? [current] : [])])].map((n) => ({ value: n, label: n }))], current || "");
+    const cam = pick(d.cameras, d.webcam);
+    const mic = pick(d.microphones, d.microphone);
+    const save = this.#act(button("Save"), () => api.saveSettings({ mind: { webcam: cam.value, microphone: mic.value } }),
+      "Saving…");
+    box.body.appendChild(row(el("span", { text: "Camera" }), cam));
+    box.body.appendChild(row(el("span", { text: "Microphone" }), mic));
+    box.body.appendChild(row(save));
+    return box.root;
   }
 
   #folder(folder) {
