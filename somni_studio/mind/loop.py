@@ -144,6 +144,7 @@ class MindEnv:
     publish: Callable[[dict], None] | None = None                     # a remark for the chat
     ledger: object = None                                              # ledger.Ledger
     ladder: object = None                                              # governance.Ladder
+    full_access: Callable[[], bool] | None = None                     # the user's danger switch is on
     moment: Callable[[], Moment] | None = None                         # is the user around? (presence.py)
     notify: Callable[[str, str], bool] | None = None                   # a Windows notification at the PC
     backfill: Callable[[], int] | None = None                          # first run: the journal from the past

@@ -16,6 +16,12 @@ Which wins: every skill first keeps its newest win (coverage: no skill is ever r
 (BUDGET wins, about one night's training time) is filled round-robin across skills, newest first, one request each
 (several wins per skill, so one wording does not stand for the whole skill). A newer win pushes out the oldest of its
 skill. No published number exists for this budget: 48 is about what round 1 trained on (45 requests) in ~80 minutes.
+Which win of a request (2026-12-23): its SHORTEST win (fewest tool calls), and never one that repeats a tool call with
+the same arguments. Outcome-only filtering keeps wins that loop (13 of 45 on 12-22: memory_remember x3 before looking,
+run_check x6), the trained model then looped (combine set 14 -> 7 of 24), and a looping win's odd tool set even became
+a "skill" that coverage kept forever. Published route: keep the shortest successful trajectory per query (HyperEyes
+2026, Progressive Rejection Sampling; SlimSearcher 2026 ranks by tool-call cost), drop trajectories with repeated
+identical tool calls (Iris 2026's redundancy detectors).
 
     python scripts/skill_replay.py --store <home>/skills/replay.jsonl --tries <tries files, newest first>
 """
@@ -27,6 +33,7 @@ import time
 from pathlib import Path
 
 BUDGET = 48
+RULES = "2026-12-23"         # which wins are kept; a change retrains even without new practice (skills_night)
 DISCOVERY = {"find_tools"}            # looking up tools is how any tool is reached, not a skill of its own
 
 
@@ -40,6 +47,25 @@ def skill_key(t: dict) -> str:
     if used:
         return "tools:" + "+".join(used)
     return "looked-then-answered" if calls else "answered"
+
+
+def lesson_calls(t: dict) -> list[str]:
+    """Every tool call the model made in the win, name and arguments, in order (from the trained conversation)."""
+    out = []
+    for m in t.get("lesson") or []:
+        for c in m.get("tool_calls") or [] if isinstance(m, dict) else []:
+            f = c.get("function", {}) if isinstance(c, dict) else {}
+            out.append(f.get("name", "") + json.dumps(f.get("arguments"), sort_keys=True, ensure_ascii=False))
+    return out
+
+
+def repeats_a_call(t: dict) -> bool:
+    calls = lesson_calls(t)
+    return len(calls) != len(set(calls))
+
+
+def n_calls(t: dict) -> int:
+    return len(t.get("calls") or [])
 
 
 def read_tries(path: Path) -> list[dict]:
@@ -64,17 +90,28 @@ def update(store: Path, tries_files: list[Path], budget: int = BUDGET) -> dict:
         for t in read_tries(Path(f)):
             if score(t) != 1.0 or not t.get("lesson"):
                 continue                     # only the model's own, unaided, non-runaway wins (reward_dataset.score)
+            if repeats_a_call(t):
+                continue                     # a loop, even one that ended well, is not what to learn (docstring)
             k = (t["id"], t.get("try"), str(f))
             if k in seen:
                 continue
             seen.add(k)
             fresh.append({"skill": skill_key(t), "id": t["id"], "added": now, "source": str(f), "try": t})
-    # newest first per skill: this run's files in the order given, then what the store held (newest stored first)
+    # One win per request: its shortest, newest first among equals (this run's files in the order given, then the
+    # store, newest stored first). Stored wins are held to the same rules, so a store from before them is cleaned.
+    pool = fresh + sorted(entries, key=lambda e: e["added"], reverse=True)
+    pool = [e for e in pool if not repeats_a_call(e["try"])]
+    best: dict[str, tuple[int, dict]] = {}
+    for i, e in enumerate(pool):
+        b = best.get(e["id"])
+        if b is None or n_calls(e["try"]) < n_calls(b[1]["try"]):
+            best[e["id"]] = (i, e)
+    for i, e in best.values():
+        e["skill"] = skill_key(e["try"])                    # the skill this request's clean win shows
+    # newest first per skill
     queues: dict[str, list[dict]] = {}
-    for e in fresh + sorted(entries, key=lambda e: e["added"], reverse=True):
-        q = queues.setdefault(e["skill"], [])
-        if e["id"] not in {x["id"] for x in q}:             # one win per request within a skill
-            q.append(e)
+    for _i, e in sorted(best.values(), key=lambda p: p[0]):
+        queues.setdefault(e["skill"], []).append(e)
     kept = [q[0] for q in queues.values()]                   # coverage: every skill, whatever the budget
     depth = 1
     while len(kept) < budget and any(len(q) > depth for q in queues.values()):

@@ -159,7 +159,14 @@ def run_real(kind: str, argv: list[str]) -> str:
 
 
 def _run_check(args: dict, ctx: ToolContext) -> dict:
-    kind, argv = check(str(args.get("command") or ""))
+    command = str(args.get("command") or "")
+    if ctx.full_access is not None and ctx.full_access() and getattr(ctx.machine, "real", False):
+        from ..full_access import command_refused
+        why = command_refused(command)              # the user's danger switch: any command but the four blocks
+        if why:
+            raise ToolFailed(why)
+        return {"output": run_real("powershell", [command]), "full_access": True}
+    kind, argv = check(command)
     if ctx.machine is None:
         raise ToolFailed("this computer cannot be looked at from here")
     runner = getattr(ctx.machine, "run_check", None)

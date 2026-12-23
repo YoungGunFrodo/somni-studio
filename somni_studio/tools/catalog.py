@@ -12,6 +12,7 @@ from typing import Any
 
 from ..integrations.base import State
 from ..integrations.google_home import SDK_DOMAIN
+from ..teacher.plugins import TOOL_FORM
 from .services import API, EMAIL, HOME, WEB
 from .base import MAX_RESULT_CHARS, Tool, ToolContext, ToolFailed, _schema, validate
 from .core import _memory_search, _now, _remember, _remember_how, _sleep
@@ -352,6 +353,39 @@ TOOLS: tuple[Tool, ...] = (
                   "question": {"type": "string", "description": "what to look for (optional)"}}, ("path",)),
          lambda args, ctx: _look_at_my_page(args, ctx),
          tags=("look", "see", "check", "preview", "page", "render", "screenshot", "how it looks")),
+    Tool("play_my_page", "Play your page", "Play one of your own pages (.html: a game, an app) in a browser with no "
+         "window: click at x,y, press keys, type, wait, and look; your eyes describe each look (at most 3). Use it "
+         "to test that a game or app you made really works before showing it. The page is 1024x768.",
+         _schema({"path": {"type": "string", "description": "the page in your workspace, e.g. dot_game.html"},
+                  "steps": {"type": "array", "description": 'in order, e.g. [{"click": [500, 300]}, {"key": '
+                            '"ArrowLeft"}, {"wait": 500}, {"look": true}]', "items": {
+                      "type": "object", "properties": {
+                          "click": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2,
+                                    "description": "[x, y] on the 1024x768 page"},
+                          "key": {"type": "string", "description": "a key: ArrowLeft, Enter, Space, a, ..."},
+                          "type": {"type": "string", "description": "text to type"},
+                          "wait": {"type": "number", "description": "milliseconds, at most 5000"},
+                          "look": {"type": "boolean", "description": "take a picture now"}}}},
+                  "question": {"type": "string", "description": "what to look for (optional)"}}, ("path",)),
+         lambda args, ctx: _programs()._play_my_page(args, ctx),
+         tags=("play", "test", "try", "game", "click", "press", "page", "app", "works")),
+    Tool("run_my_program", "Run your program", "Start one of your own Python programs (.py, e.g. a game with a "
+         "window) on the user's screen. Its first run, and each changed version, waits for the user's OK unless "
+         "they turned on full access. Then look_at_screen with what=window to see it.",
+         _schema({"path": {"type": "string", "description": "the program in your workspace, e.g. snake.py"}},
+                 ("path",)), lambda args, ctx: _programs()._run_my_program(args, ctx), acts=True,
+         tags=("run", "start", "launch", "open", "program", "app", "game", "window", "python")),
+    Tool("stop_my_program", "Stop your program", "Close a program of yours that you started (or all of them).",
+         _schema({"path": {"type": "string", "description": "the program; empty: all of them"}}),
+         lambda args, ctx: _programs()._stop_my_program(args, ctx),
+         tags=("stop", "close", "quit", "end", "program", "window")),
+    Tool("look_at_screen", "Look at the screen", "See the user's screen with your eyes: what=screen for the whole "
+         "screen, what=window for only the window of the program you started last. Use it to check something "
+         "you started, or when the user asks you to look at their screen.",
+         _schema({"what": {"type": "string", "enum": ["screen", "window"]},
+                  "question": {"type": "string", "description": "what to look for (optional)"}}),
+         lambda args, ctx: _programs()._look_at_screen(args, ctx),
+         tags=("look", "see", "screen", "window", "screenshot", "display", "monitor", "what's on")),
     Tool("file_list", "List your files", "List the files in your workspace (or one folder of it): the notes, lists and documents kept there.",
          _schema({"folder": {"type": "string", "description": "a folder, or empty for all"}}), _file_list,
          tags=("file", "files", "folder", "list", "documents")),
@@ -363,9 +397,10 @@ TOOLS: tuple[Tool, ...] = (
                   "in_my_folder": {"type": "boolean", "description": "run in your own folder, able to make files there"}},
                  ("code",)), _code_run,
          tags=("calculate", "compute", "code", "python", "math", "project make file write build create")),
-    Tool("tool_make", "Make a tool", "Write a new tool for something you will need again (in the plugin form: NAME, "
-         "TITLE, DESCRIPTION, PARAMETERS, ACTS, TAGS, TESTS and def run(args)). It is tested and kept: usable at once "
-         "if it only reads, else after the user's OK. For hard ones, ask_teacher.",
+    Tool("tool_make", "Make a tool", "Write a new tool for something you will need again. The code is one Python "
+         "file: Python assignments, then a run function that returns a dict, for example\n"
+         + TOOL_FORM + "\nIt is tested and kept: usable at once if it only reads, else after the user's OK. For "
+         "hard ones, ask_teacher.",
          _schema({"code": {"type": "string", "description": "the whole tool file"},
                   "need": {"type": "string", "description": "what it is for"}}, ("code",)), _tool_make,
          tags=("tool", "make", "build", "new", "learn", "code")),
@@ -411,10 +446,26 @@ def _investigate_later(args: dict, ctx: ToolContext) -> dict:
         raise ToolFailed(str(exc)) from None
 
 
+def _programs():
+    from . import programs
+    return programs
+
+
+def teacher_context(ctx: ToolContext, limit: int = 3000) -> str:
+    """What the teacher is sent with a request: the user's words and this request's failed attempts, what was
+    sent and the error (2026-12-23: asked blind, the teacher could only guess why tool_make kept failing)."""
+    parts = [f"The user said: {ctx.question}"]
+    failed = [r for r in ctx.tried if not r.ok and r.name != "ask_teacher"][-4:]
+    for r in failed:
+        sent = json.dumps(r.arguments, ensure_ascii=False, default=str)
+        parts.append(f"Tried {r.name} with {sent[:900]}\nError: {r.error[:400]}")
+    return "\n\n".join(parts)[:limit]
+
+
 def _ask_teacher(args: dict, ctx: ToolContext) -> dict:
     """Somni's request to the teacher (teacher/workshop.py); the work happens in the background."""
     try:
-        return ctx.teacher(args.get("need", ""), args.get("kind") or "tool", ctx.question)
+        return ctx.teacher(args.get("need", ""), args.get("kind") or "tool", teacher_context(ctx))
     except ValueError as exc:
         raise ToolFailed(str(exc)) from None
 
@@ -433,6 +484,15 @@ class CallRecord:
         return text if len(text) <= MAX_RESULT_CHARS else text[:MAX_RESULT_CHARS] + "…(truncated)"
 
     def summary(self) -> str:
+        """A one-line label for the UI and logs. Cosmetic: it can never fail the answer (2026-12-23: system_status
+        has a "devices" list without "count", and the KeyError replaced Somni's whole reply)."""
+        try:
+            return self._summary()
+        except Exception:                       # noqa: BLE001 - a label, never worth an answer
+            log.exception("could not summarise %s", self.name)
+            return f"{self.name} done"
+
+    def _summary(self) -> str:
         if not self.ok:
             return self.error
         r = self.result
@@ -442,7 +502,7 @@ class CallRecord:
             now = r.get("now") or {}
             return f"{now.get('name', '')} is {now.get('state', 'done')}".strip()
         if "devices" in r:
-            return f"{r['count']} devices"
+            return f"{r.get('count', len(r['devices']))} devices"
         if "playing" in r:
             return f"playing {r['playing']} on {r['on']}"
         if "said" in r:
@@ -457,7 +517,7 @@ class CallRecord:
         if "cancelled" in r:
             return f"cancelled {len(r['cancelled'])}"
         if "scheduled" in r:
-            return f"{r['count']} scheduled"
+            return f"{r.get('count', len(r['scheduled']))} scheduled"
         if "headlines" in r:
             return f"{len(r['headlines'])} headlines ({r['topic']})"
         if "top_stories" in r:
@@ -469,11 +529,11 @@ class CallRecord:
         if "deleted" in r:
             return f"routine '{r['deleted']}' removed"
         if "routines" in r:
-            return f"{r['count']} routines"
+            return f"{r.get('count', len(r['routines']))} routines"
         if "organized" in r:
             return " in ".join(filter(None, [r.get("name") or r["organized"], r.get("room")]))
         if "discovered" in r:
-            return f"{r['count']} new devices waiting"
+            return f"{r.get('count', len(r['discovered']))} new devices waiting"
         if "added" in r:
             return f"added {', '.join(r['added']) or 'nothing'}"
         if "sent" in r:
@@ -505,6 +565,12 @@ class CallRecord:
 
 
 def run_tool(name: str, arguments: Any, ctx: ToolContext) -> CallRecord:
+    record = _run_tool(name, arguments, ctx)
+    ctx.tried.append(record)                    # what this request tried (ask_teacher sends the failures)
+    return record
+
+
+def _run_tool(name: str, arguments: Any, ctx: ToolContext) -> CallRecord:
     tool = BY_NAME.get(name)
     if tool is None or not tool.available(ctx):
         return CallRecord(name, arguments if isinstance(arguments, dict) else {}, False,

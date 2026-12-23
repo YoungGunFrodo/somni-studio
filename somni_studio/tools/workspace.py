@@ -184,7 +184,9 @@ def _code_run(args: dict, ctx: ToolContext) -> dict:
     code = str(args.get("code", ""))
     if not code.strip():
         raise ToolFailed("give the code to run")
-    if args.get("in_my_folder"):
+    if ctx.full_access is not None and ctx.full_access():
+        out = plugins.run_full(code, _workspace(ctx))      # the user's danger switch: any Python, four blocks kept
+    elif args.get("in_my_folder"):
         out = plugins.run_in_folder(code, _workspace(ctx))
     else:
         out = plugins.run_snippet(code, _workspace(ctx) / ".runs")
@@ -205,7 +207,13 @@ def _tool_make(args: dict, ctx: ToolContext) -> dict:
     problems, manifest, found = plugins.keep(code, Path(ctx.tools_dir), set(BY_NAME),
                                              {"made_by": "somni", "need": str(args.get("need", ""))[:300]}, time.time)
     if problems:
-        raise ToolFailed("not kept: " + "; ".join(problems)[:800])
+        said = "not kept: " + "; ".join(problems)[:800]
+        if any(p.startswith("it does not parse") or p.endswith("is missing") for p in problems):
+            import re
+            if re.search(r"^(NAME|TITLE|DESCRIPTION|PARAMETERS|ACTS|TAGS|TESTS)\s*:", code, re.M):
+                said += '. Write the parts as Python assignments (NAME = "word_count"), not NAME: ...'
+            said += ". The file must look like this:\n" + plugins.TOOL_FORM
+        raise ToolFailed(said)
     if found.read_only:
         return {"kept": manifest["name"], "live": True, "tests": manifest["tests"]["total"],
                 "note": "it only reads, so it can be used now (find_tools finds it from now on)"}

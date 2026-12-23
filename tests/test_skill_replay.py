@@ -108,3 +108,30 @@ class PruneTest(unittest.TestCase):
                         (x / f).write_text("x")
             self.assertEqual(prune_checkpoints(ck, keep=2), 1)
             self.assertEqual(sorted(p.name[-2:] for p in ck.iterdir()), ["20", "30", "40"])
+
+
+def call(name, **args):
+    return {"role": "assistant", "tool_calls": [{"function": {"name": name, "arguments": args}}]}
+
+
+class CleanWinTest(unittest.TestCase):
+    """2026-12-23: a request keeps its shortest win; a win that repeats a call with the same arguments is left out."""
+
+    def test_shortest_win_of_a_request(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            store, f = d / "replay.jsonl", d / "night.jsonl"
+            write(f, [win("due", ["find_tools", "file_list", "run_check", "run_check", "file_read"], 0),
+                      win("due", ["find_tools", "file_list", "file_read"], 1)])
+            sr.update(store, [f])
+            kept = sr.load(store)
+            self.assertEqual([e["try"]["try"] for e in kept], [1])
+            self.assertEqual(kept[0]["skill"], "tools:file_list+file_read")   # no run_check "skill" from the loop
+
+    def test_identical_repeat_left_out(self):
+        loop = win("x", ["memory_remember", "memory_remember", "file_read"])
+        loop["lesson"] = [call("memory_remember", fact="a"), call("memory_remember", fact="a"), call("file_read", path="p")]
+        fine = win("y", ["file_list", "file_list"])
+        fine["lesson"] = [call("file_list", folder="a"), call("file_list", folder="b")]
+        self.assertTrue(sr.repeats_a_call(loop))
+        self.assertFalse(sr.repeats_a_call(fine))                    # two folders listed is not a loop

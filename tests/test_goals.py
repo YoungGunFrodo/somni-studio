@@ -117,7 +117,8 @@ class GoalTest(unittest.TestCase):
     def test_the_same_look_with_the_same_answer_is_pointed_out_once(self):
         from somni_studio.engine import agent
         self.addCleanup(setattr, agent, "REPEAT_NUDGE", agent.REPEAT_NUDGE)
-        agent.REPEAT_NUDGE = True
+        self.addCleanup(setattr, agent, "REPEAT_GUARD", agent.REPEAT_GUARD)
+        agent.REPEAT_NUDGE, agent.REPEAT_GUARD = True, False   # the nudge on its own (the guard: test_repeat_guard)
         look = Step(calls=[{"name": "home_states", "arguments": {}}])
         backend = Scripted([look, look, look, Step(text="The stairwell light is off, sir.")], checks=["DONE"])
 

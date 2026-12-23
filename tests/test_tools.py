@@ -271,7 +271,10 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(result.text, "I couldn't save that.", "a claim of success is still corrected")
 
     def test_round_limit(self):
+        from somni_studio.engine import agent
         from somni_studio.engine.agent import GOAL_ROUNDS
+        self.addCleanup(setattr, agent, "REPEAT_GUARD", agent.REPEAT_GUARD)
+        agent.REPEAT_GUARD = False                       # the step limit itself, not the repeat guard (test_repeat_guard)
         loop = Step(calls=[{"name": "clock_now", "arguments": {}}])
         backend = ScriptedBackend(*[loop] * (GOAL_ROUNDS + 1))
         result = ToolAgent(backend, context(), lambda *a, **k: None, max_rounds=2).run("time?", [],
@@ -281,7 +284,10 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(len(result.calls), GOAL_ROUNDS)
 
     def test_out_of_steps_it_answers_in_its_own_words(self):
+        from somni_studio.engine import agent
         from somni_studio.engine.agent import GOAL_ROUNDS
+        self.addCleanup(setattr, agent, "REPEAT_GUARD", agent.REPEAT_GUARD)
+        agent.REPEAT_GUARD = False                       # the step limit itself, not the repeat guard (test_repeat_guard)
         loop = Step(calls=[{"name": "clock_now", "arguments": {}}])
         backend = ScriptedBackend(*[loop] * GOAL_ROUNDS, loop, Step(text="It's just past noon, sir."))
         result = ToolAgent(backend, context(), lambda *a, **k: None, max_rounds=2).run("time?", [],
@@ -291,3 +297,17 @@ class AgentTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SummaryNeverFailsTest(unittest.TestCase):
+    """2026-12-23: system_status's "devices" list has no "count"; the summary's KeyError replaced the whole reply."""
+
+    def test_system_status_devices_without_count(self):
+        from somni_studio.tools.catalog import CallRecord
+        self.assertEqual(CallRecord("system_status", {}, True, {"model": "x", "devices": ["a", "b"]}).summary(),
+                         "2 devices")
+
+    def test_a_broken_summary_is_only_a_label(self):
+        from somni_studio.tools.catalog import CallRecord
+        r = CallRecord("odd", {}, True, {"headlines": ["a"]})      # no "topic": the label fails, not the answer
+        self.assertEqual(r.summary(), "odd done")

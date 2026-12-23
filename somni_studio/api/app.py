@@ -91,6 +91,8 @@ def prepare_home(settings: StudioSettings) -> str | None:
         return None
     if init_home(paths):
         log.info("created a new, empty Somni home at %s", paths.home)
+    from ..engine import failures
+    failures.install(paths.home)                       # Studio's own failures, where Somni can look (failures.py)
     if paths.config.exists() and ensure_identity(paths):
         log.info("added the assistant's core identity memories")
     if paths.config.exists() and ensure_howto(paths):
@@ -372,6 +374,12 @@ def create_app(settings: StudioSettings, settings_path: Path, provider_factory=m
     tool_env.take_on = take_on
     tool_env.log_problem = lambda what, tried="": studio.mind.log_problem(what, tried, "self")
     tool_env.look = lambda: camera_look(studio)        # chat sees through the same camera the mind does
+    from ..full_access import FullAccess
+    studio.full_access = FullAccess(studio.paths.home)  # the user's danger switch, off by default
+    tool_env.full_access = studio.full_access.on
+    from ..tools.programs import Programs
+    studio.programs = Programs(studio.paths.home, studio.full_access.on)
+    tool_env.programs = studio.programs
     tool_env.show = lambda path: os.startfile(str(path))   # noqa: S606 - its own file, checked inside its workspace
     tool_env.view_picture = lambda png, question: (
         studio.mind.presence.scene_model.look_at(png, question)

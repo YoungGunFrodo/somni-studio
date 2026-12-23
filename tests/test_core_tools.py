@@ -74,6 +74,24 @@ class CoreToolsTest(unittest.TestCase):
         self.assertFalse(self.call("tool_make", code=broken).ok, "a failing test: not kept")
         self.assertFalse((self.home / "tools" / "days_apart" / "manifest.json").exists())
 
+    def test_a_form_style_file_is_told_the_python_shape(self):
+        # 2026-12-23: Somni wrote "NAME: GameDevHelper" five times and never learned why it did not parse
+        bad = "NAME: GameDevHelper\nTITLE: Game helper\ndef run(args):\n    return {}\n"
+        got = self.call("tool_make", code=bad)
+        self.assertFalse(got.ok)
+        self.assertIn("Python assignments", got.error)
+        self.assertIn('NAME = "word_count"', got.error)
+
+    def test_the_teacher_is_sent_the_failed_attempts(self):
+        self.ctx.question = "make me a game helper"
+        self.call("tool_make", code="NAME: X\n")
+        sent = {}
+        self.ctx.teacher = lambda need, kind, context: sent.update(context=context) or {"asked": True}
+        self.assertTrue(self.call("ask_teacher", need="help me make a tool", kind="help").ok)
+        self.assertIn("The user said: make me a game helper", sent["context"])
+        self.assertIn("Tried tool_make", sent["context"])
+        self.assertIn("NAME is missing", sent["context"])
+
     def test_without_a_workspace_the_tools_are_not_offered(self):
         ctx = ToolContext(integration_config=lambda _i: {}, integration_ready=lambda _i: False,
                           allowed_domains=frozenset())

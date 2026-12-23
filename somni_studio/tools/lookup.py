@@ -52,6 +52,10 @@ TAGS: dict[str, str] = {
                       "made built design my mind sleeps runs crashed disk drive space free storage ram gb "
                       "processor cpu cores operating system windows mac linux os conversations talked times",
     "fix_part": "restart reboot fix repair home assistant not answering",
+    "play_my_page": "play test try my game page app click press keys works check it works playtest",
+    "run_my_program": "run start launch open my program app game window python script",
+    "stop_my_program": "stop close quit end my program window",
+    "look_at_screen": "look see screen window screenshot display monitor what is on my screen",
     "system_status": "status system model gpu memories connected working version health you yourself can do "
                      "abilities able capable features",
     "camera_look": "camera see look view who face faces recognise recognize recognition watching webcam there",

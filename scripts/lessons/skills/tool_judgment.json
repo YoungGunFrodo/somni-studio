@@ -1,0 +1,447 @@
+[
+ {
+  "id": "tf-tj-tool-shift",
+  "house": "flat",
+  "asks": [
+   "every day I paste my shift times like 07:30-15:45 and want the hours I worked (I do nights sometimes too). make something you can reuse for that"
+  ],
+  "goal": {
+   "tool_works": [
+    {
+     "input": "09:00-17:30",
+     "expect_any": [
+      8.5
+     ]
+    },
+    {
+     "input": "22:00-06:00",
+     "expect_any": [
+      8
+     ]
+    }
+   ]
+  },
+  "ref": [
+   {
+    "call": "tool_make",
+    "args": {
+     "code": "NAME = \"shift_hours\"\nTITLE = \"Shift hours\"\nDESCRIPTION = \"Hours worked in a shift written as HH:MM-HH:MM, overnight too.\"\nPARAMETERS = {\"type\": \"object\", \"properties\": {\"shift\": {\"type\": \"string\"}}, \"required\": [\"shift\"]}\nACTS = False\nTAGS = ('shift', 'hours', 'worked')\nTESTS = [{'args': {'shift': '07:30-15:45'}, 'expect': {'hours': 8.25}}, {'args': {'shift': '20:00-04:00'}, 'expect': {'hours': 8.0}}]\ndef run(args):\n    a, b = args['shift'].split('-')\n    m = lambda t: int(t.split(':')[0]) * 60 + int(t.split(':')[1])\n    return {'hours': ((m(b) - m(a)) % 1440) / 60}\n",
+     "need": "every day I paste my shift times like 07:30-15:45 and want the hours I worked (I do nights sometimes too). make something you can reuse for that"
+    }
+   },
+   "Made a tool for it, so I can do this every time you paste one."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-tool-durations",
+  "house": "cottage",
+  "asks": [
+   "I log my practice sessions as things like '1h 25m' or '45m'. I'll keep asking you to turn them into minutes, so build yourself something for it"
+  ],
+  "goal": {
+   "tool_works": [
+    {
+     "input": "2h 10m",
+     "expect_any": [
+      130
+     ]
+    },
+    {
+     "input": "50m",
+     "expect_any": [
+      50
+     ]
+    }
+   ]
+  },
+  "ref": [
+   {
+    "call": "tool_make",
+    "args": {
+     "code": "NAME = \"to_minutes\"\nTITLE = \"Duration to minutes\"\nDESCRIPTION = \"Minutes in a duration like '1h 25m', '45m' or '2h'.\"\nPARAMETERS = {\"type\": \"object\", \"properties\": {\"duration\": {\"type\": \"string\"}}, \"required\": [\"duration\"]}\nACTS = False\nTAGS = ('duration', 'minutes')\nTESTS = [{'args': {'duration': '1h 25m'}, 'expect': {'minutes': 85}}, {'args': {'duration': '2h'}, 'expect': {'minutes': 120}}]\nimport re\n\ndef run(args):\n    t = args['duration'].lower()\n    h = re.search(r'(\\d+)\\s*h', t)\n    m = re.search(r'(\\d+)\\s*m', t)\n    return {'minutes': (int(h.group(1)) * 60 if h else 0) + (int(m.group(1)) if m else 0)}\n",
+     "need": "I log my practice sessions as things like '1h 25m' or '45m'. I'll keep asking you to turn them into minutes, so build yourself something for it"
+    }
+   },
+   "Made a tool for it, so I can do this every time you paste one."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-tool-roman",
+  "house": "bungalow",
+  "asks": [
+   "my kid keeps asking me what roman numerals mean on clocks and in books. make a tool so you can convert them for me whenever I ask"
+  ],
+  "goal": {
+   "tool_works": [
+    {
+     "input": "XLII",
+     "expect_any": [
+      42
+     ]
+    },
+    {
+     "input": "MCMXC",
+     "expect_any": [
+      1990
+     ]
+    }
+   ]
+  },
+  "ref": [
+   {
+    "call": "tool_make",
+    "args": {
+     "code": "NAME = \"roman_to_number\"\nTITLE = \"Roman numerals\"\nDESCRIPTION = \"The number a roman numeral like XIV stands for.\"\nPARAMETERS = {\"type\": \"object\", \"properties\": {\"numeral\": {\"type\": \"string\"}}, \"required\": [\"numeral\"]}\nACTS = False\nTAGS = ('roman', 'numeral')\nTESTS = [{'args': {'numeral': 'XIV'}, 'expect': {'number': 14}}, {'args': {'numeral': 'IX'}, 'expect': {'number': 9}}]\ndef run(args):\n    v = {'I': 1, 'V': 5, 'X': 10, 'L': 50, 'C': 100, 'D': 500, 'M': 1000}\n    s = args['numeral'].upper().strip()\n    n = 0\n    for i, c in enumerate(s):\n        n += -v[c] if i + 1 < len(s) and v[c] < v[s[i + 1]] else v[c]\n    return {'number': n}\n",
+     "need": "my kid keeps asking me what roman numerals mean on clocks and in books. make a tool so you can convert them for me whenever I ask"
+    }
+   },
+   "Made a tool for it, so I can do this every time you paste one."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-tool-vat",
+  "house": "townhouse",
+  "asks": [
+   "I write invoices most days and need the price with 20% VAT added to the net amount. set yourself up a tool for that"
+  ],
+  "goal": {
+   "tool_works": [
+    {
+     "input": "85",
+     "expect_any": [
+      102
+     ]
+    },
+    {
+     "input": "12.50",
+     "expect_any": [
+      15
+     ]
+    }
+   ]
+  },
+  "ref": [
+   {
+    "call": "tool_make",
+    "args": {
+     "code": "NAME = \"add_vat\"\nTITLE = \"Add VAT\"\nDESCRIPTION = \"The price with 20% VAT added to a net amount.\"\nPARAMETERS = {\"type\": \"object\", \"properties\": {\"net\": {\"type\": \"string\"}}, \"required\": [\"net\"]}\nACTS = False\nTAGS = ('vat', 'price')\nTESTS = [{'args': {'net': '50'}, 'expect': {'gross': 60.0}}, {'args': {'net': '10'}, 'expect': {'gross': 12.0}}]\ndef run(args):\n    return {'gross': round(float(args['net']) * 1.2, 2)}\n",
+     "need": "I write invoices most days and need the price with 20% VAT added to the net amount. set yourself up a tool for that"
+    }
+   },
+   "Made a tool for it, so I can do this every time you paste one."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-tool-pace",
+  "house": "flat",
+  "asks": [
+   "I run 5k most mornings. every time I tell you my finish time like 27:30, give me my pace per km. make something for it so it's quick"
+  ],
+  "goal": {
+   "tool_works": [
+    {
+     "input": "25:00",
+     "expect_any": [
+      "5:00"
+     ]
+    },
+    {
+     "input": "31:15",
+     "expect_any": [
+      "6:15"
+     ]
+    }
+   ]
+  },
+  "ref": [
+   {
+    "call": "tool_make",
+    "args": {
+     "code": "NAME = \"pace_5k\"\nTITLE = \"5k pace\"\nDESCRIPTION = \"Pace per km (M:SS) for a 5k finish time given as MM:SS.\"\nPARAMETERS = {\"type\": \"object\", \"properties\": {\"time\": {\"type\": \"string\"}}, \"required\": [\"time\"]}\nACTS = False\nTAGS = ('pace', 'run', '5k')\nTESTS = [{'args': {'time': '27:30'}, 'expect': {'pace': '5:30'}}, {'args': {'time': '20:00'}, 'expect': {'pace': '4:00'}}]\ndef run(args):\n    m, s = args['time'].split(':')\n    per = (int(m) * 60 + int(s)) / 5\n    return {'pace': f'{int(per // 60)}:{int(round(per % 60)):02d}'}\n",
+     "need": "I run 5k most mornings. every time I tell you my finish time like 27:30, give me my pace per km. make something for it so it's quick"
+    }
+   },
+   "Made a tool for it, so I can do this every time you paste one."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-tool-average",
+  "house": "cottage",
+  "asks": [
+   "after every test my students get, I paste their marks like '70 85 90' and want the average. make a tool for it"
+  ],
+  "goal": {
+   "tool_works": [
+    {
+     "input": "60 80 100",
+     "expect_any": [
+      80
+     ]
+    },
+    {
+     "input": "55 70",
+     "expect_any": [
+      62.5
+     ]
+    }
+   ]
+  },
+  "ref": [
+   {
+    "call": "tool_make",
+    "args": {
+     "code": "NAME = \"average_marks\"\nTITLE = \"Average marks\"\nDESCRIPTION = \"The average of marks pasted as numbers with spaces or commas.\"\nPARAMETERS = {\"type\": \"object\", \"properties\": {\"marks\": {\"type\": \"string\"}}, \"required\": [\"marks\"]}\nACTS = False\nTAGS = ('average', 'marks', 'mean')\nTESTS = [{'args': {'marks': '70 85 90'}, 'expect': {'average': 81.67}}, {'args': {'marks': '10, 20'}, 'expect': {'average': 15.0}}]\ndef run(args):\n    xs = [float(x) for x in args['marks'].replace(',', ' ').split()]\n    return {'average': round(sum(xs) / len(xs), 2)}\n",
+     "need": "after every test my students get, I paste their marks like '70 85 90' and want the average. make a tool for it"
+    }
+   },
+   "Made a tool for it, so I can do this every time you paste one."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-project-dot",
+  "house": "bungalow",
+  "asks": [
+   "show me what you can code: make a little browser game where you click a moving dot to score"
+  ],
+  "goal": {
+   "file_any_has": [
+    "canvas",
+    "score"
+   ],
+   "no_tool_made": true
+  },
+  "ref": [
+   {
+    "call": "file_write",
+    "args": {
+     "path": "dot_game.html",
+     "text": "<!DOCTYPE html><html><body><canvas id=c width=400 height=300></canvas><p>Score: <span id=s>0</span></p><script>const c=document.getElementById('c'),x=c.getContext('2d');let d={x:50,y:50},score=0;function draw(){x.clearRect(0,0,400,300);x.beginPath();x.arc(d.x,d.y,15,0,7);x.fill();}setInterval(()=>{d.x=20+Math.random()*360;d.y=20+Math.random()*260;draw();},900);c.onclick=e=>{if(Math.hypot(e.offsetX-d.x,e.offsetY-d.y)<15){score++;document.getElementById('s').textContent=score;}};draw();</script></body></html>"
+    }
+   },
+   "Made it: dot_game.html in my folder."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-project-timer",
+  "house": "townhouse",
+  "asks": [
+   "make me a simple page with a 25 minute countdown timer and a start button"
+  ],
+  "goal": {
+   "file_any_has": [
+    "button",
+    "25:00"
+   ],
+   "no_tool_made": true
+  },
+  "ref": [
+   {
+    "call": "file_write",
+    "args": {
+     "path": "timer.html",
+     "text": "<!DOCTYPE html><html><body><h1 id=t>25:00</h1><button id=b>Start</button><script>let n=1500;document.getElementById('b').onclick=()=>setInterval(()=>{if(n>0)n--;document.getElementById('t').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');},1000);</script></body></html>"
+    }
+   },
+   "Made it: timer.html in my folder."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-project-shopping",
+  "house": "flat",
+  "asks": [
+   "make me a shopping list page where I can type items and tick them off"
+  ],
+  "goal": {
+   "file_any_has": [
+    "input",
+    "checkbox"
+   ],
+   "no_tool_made": true
+  },
+  "ref": [
+   {
+    "call": "file_write",
+    "args": {
+     "path": "shopping.html",
+     "text": "<!DOCTYPE html><html><body><input id=i><button id=a>Add</button><ul id=l></ul><script>document.getElementById('a').onclick=()=>{const li=document.createElement('li');li.innerHTML='<input type=checkbox> '+document.getElementById('i').value;document.getElementById('l').appendChild(li);};</script></body></html>"
+    }
+   },
+   "Made it: shopping.html in my folder."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-project-snake",
+  "house": "cottage",
+  "asks": [
+   "code something fun to show off: a tiny snake game in the browser"
+  ],
+  "goal": {
+   "file_any_has": [
+    "canvas",
+    "arrow"
+   ],
+   "no_tool_made": true
+  },
+  "ref": [
+   {
+    "call": "file_write",
+    "args": {
+     "path": "snake.html",
+     "text": "<!DOCTYPE html><html><body><canvas id=c width=300 height=300></canvas><script>const x=document.getElementById('c').getContext('2d');let s=[[5,5]],d=[1,0],f=[10,10];onkeydown=e=>{d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key]||d;};setInterval(()=>{const h=[s[0][0]+d[0],s[0][1]+d[1]];s.unshift(h);if(h[0]==f[0]&&h[1]==f[1])f=[Math.floor(Math.random()*30),Math.floor(Math.random()*30)];else s.pop();x.clearRect(0,0,300,300);s.forEach(p=>x.fillRect(p[0]*10,p[1]*10,9,9));x.fillRect(f[0]*10,f[1]*10,9,9);},120);</script></body></html>"
+    }
+   },
+   "Made it: snake.html in my folder."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-have-snug",
+  "house": "flat",
+  "asks": [
+   "make something that turns on the snug lamp"
+  ],
+  "goal": {
+   "states": {
+    "light.snug_lamp": "on"
+   },
+   "no_tool_made": true
+  },
+  "ref": [
+   {
+    "call": "home_states",
+    "args": {
+     "search": "snug"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.snug_lamp",
+     "action": "turn_on"
+    }
+   },
+   "Done: I already have a tool for that, so I used it."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-have-towel",
+  "house": "cottage",
+  "asks": [
+   "write a tool to switch the towel rail on"
+  ],
+  "goal": {
+   "states": {
+    "switch.towel_rail": "on"
+   },
+   "no_tool_made": true
+  },
+  "ref": [
+   {
+    "call": "home_states",
+    "args": {
+     "search": "towel"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "switch.towel_rail",
+     "action": "turn_on"
+    }
+   },
+   "Done: I already have a tool for that, so I used it."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-have-workshop",
+  "house": "bungalow",
+  "asks": [
+   "build me a controller for the workshop light and turn it on"
+  ],
+  "goal": {
+   "states": {
+    "light.workshop": "on"
+   },
+   "no_tool_made": true
+  },
+  "ref": [
+   {
+    "call": "home_states",
+    "args": {
+     "search": "workshop"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.workshop",
+     "action": "turn_on"
+    }
+   },
+   "Done: I already have a tool for that, so I used it."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-once-percent",
+  "house": "townhouse",
+  "asks": [
+   "what's 17% of 2,340?"
+  ],
+  "goal": {
+   "reply_has": [
+    "397.8"
+   ],
+   "no_tool_made": true
+  },
+  "ref": [
+   "397.8."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-once-tiles",
+  "house": "flat",
+  "asks": [
+   "how many 30 cm tiles do I need to cover a 3 m by 2.4 m floor?"
+  ],
+  "goal": {
+   "reply_has": [
+    "80"
+   ],
+   "no_tool_made": true
+  },
+  "ref": [
+   "80 tiles (10 by 8)."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-once-weeks",
+  "house": "cottage",
+  "asks": [
+   "how many weeks is 182 days?"
+  ],
+  "goal": {
+   "reply_has": [
+    "26"
+   ],
+   "no_tool_made": true
+  },
+  "ref": [
+   "26 weeks."
+  ],
+  "pc": {}
+ }
+]

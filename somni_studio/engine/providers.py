@@ -222,6 +222,8 @@ class ToolEnvironment:
     now: Callable | None = None                       # () -> "Right now: ..." (mind/now.py): what is going on
     machine: object = None                            # tools/diagnose.RealMachine: this PC (Studio only)
     look_at_self: Callable | None = None              # (part, name) -> dict: tools/self_look.look (read-only)
+    full_access: Callable | None = None               # () -> bool: the user's danger switch (full_access.py)
+    programs: object = None                           # tools/programs.Programs (Studio only)
     take_on: Callable | None = None                   # (what, why) -> goal id: something for its own time
     log_problem: Callable | None = None               # (what, tried) -> logged: a problem for its own time
 
@@ -312,7 +314,9 @@ class _RecallingProvider:
             tools_dir=self.paths.home / "tools" if writable else None,
             machine=getattr(env, "machine", None) if writable else None,
             look_at_self=getattr(env, "look_at_self", None), take_on=getattr(env, "take_on", None),
-            log_problem=getattr(env, "log_problem", None))
+            log_problem=getattr(env, "log_problem", None),
+            full_access=getattr(env, "full_access", None) if writable else None,
+            programs=getattr(env, "programs", None) if writable else None)
 
     def _tool_index(self):
         """Which tools did the job for which words: <home>/tool_use.json (read-only homes learn nothing)."""

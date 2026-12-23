@@ -2,6 +2,7 @@
 stray import stays out of Studio. `call` reads the arguments as JSON on stdin; both print one JSON line."""
 import importlib.util
 import json
+import os
 import sys
 
 
@@ -113,7 +114,57 @@ def lock_to_folder(root: str) -> None:
     sys.addaudithook(hook)
 
 
-def load(path, locked: bool = False, folder: str | None = None):
+# Full access (somni_studio/full_access.py, the user's danger switch): any Python, but the user's four blocks hold.
+# A guard, not a sandbox: a program it starts runs outside this hook (its command line is checked, not what it does).
+SECRETS = ("login data", "logins.json", "key4.db", "cookies", ".ssh", ".git-credentials", ".netrc",
+           "microsoft\\protect", "microsoft\\credentials", "microsoft\\vault", ".aws", "wallet", "keychain")
+FULL_BLOCKED = ("ctypes.", "smtplib.", "winreg.SetValue", "winreg.DeleteKey", "winreg.DeleteValue",
+                "winreg.CreateKey", "os.kill")
+WRECKING = {"os.remove": (0,), "os.rename": (0,), "os.replace": (0,), "os.rmdir": (0,), "os.truncate": (0,),
+            "shutil.rmtree": (0,), "shutil.move": (0,), "os.chmod": (0,)}
+
+
+def lock_full(root: str, danger) -> None:
+    """Anything, except: deleting, moving or overwriting a file outside `root`; opening saved passwords, keys and
+    logins; sending mail; native code; a program whose command line matches `danger` (full_access.DANGER)."""
+    import os
+    home = os.path.normcase(os.path.abspath(root))
+
+    def inside(p) -> bool:
+        full = os.path.normcase(os.path.abspath(os.fspath(p)))
+        return full == home or full.startswith(home + os.sep)
+
+    def secret(p) -> bool:
+        full = os.path.normcase(os.path.abspath(os.fspath(p)))
+        return any(s in full for s in SECRETS)
+
+    def hook(event, args):
+        if event == "open":
+            path, mode, flags = (tuple(args) + (None, None, None))[:3]
+            if path is None or isinstance(path, int):
+                return
+            if secret(path):
+                raise PermissionError(f"passwords, keys and logins stay blocked: {path}")
+            writing = (isinstance(mode, str) and any(c in mode for c in "wa+")) or bool(
+                (flags or 0) & (os.O_WRONLY | os.O_RDWR | os.O_APPEND | os.O_TRUNC))
+            if writing and not inside(path) and os.path.exists(os.fspath(path)):
+                raise PermissionError(f"changing files outside my folder stays blocked: {path}")
+        elif event in WRECKING:
+            for i in WRECKING[event]:
+                if i < len(args) and isinstance(args[i], (str, bytes, os.PathLike)) and not inside(args[i]):
+                    raise PermissionError(f"deleting or moving files outside my folder stays blocked: {args[i]}")
+        elif event in ("subprocess.Popen", "os.system", "os.startfile", "os.exec", "os.spawn", "os.posix_spawn"):
+            line = " ".join(str(a) for a in (args[1] if event == "subprocess.Popen" and len(args) > 1
+                                             and isinstance(args[1], (list, tuple)) else args))
+            if danger.search(line):
+                raise PermissionError(f"that command stays blocked (deleting, credentials, messages, payments): "
+                                      f"{line[:120]}")
+        elif event.startswith(FULL_BLOCKED):
+            raise PermissionError(f"this stays blocked even with full access ({event})")
+    sys.addaudithook(hook)
+
+
+def load(path, locked: bool = False, folder: str | None = None, full: bool = False):
     """locked: the tool went live without the user's OK because its code reads as read-only (plugins.inspect), so it
     runs inside lock_down; one the user approved runs as it is."""
     import ast
@@ -122,10 +173,15 @@ def load(path, locked: bool = False, folder: str | None = None):
     for node in ast.parse(source).body:                 # read before the tool's code runs
         if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "HOSTS" for t in node.targets):
             hosts = tuple(ast.literal_eval(node.value))
-    only_hosts(() if folder else hosts)
-    if folder:
+    if full:
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+        from somni_studio.full_access import DANGER
+        lock_full(folder or os.path.dirname(path), DANGER)
+    else:
+        only_hosts(() if folder else hosts)
+    if folder and not full:
         lock_to_folder(folder)
-    elif locked:
+    elif locked and not full:
         lock_down(path, hosts)
     spec = importlib.util.spec_from_file_location("somni_plugin", path)
     module = importlib.util.module_from_spec(spec)
@@ -163,7 +219,7 @@ def main():
     path, mode = sys.argv[1], sys.argv[2]
     extra = sys.argv[3:]
     folder = extra[extra.index("--folder") + 1] if "--folder" in extra else None
-    module = load(path, locked="--locked" in extra, folder=folder)
+    module = load(path, locked="--locked" in extra, folder=folder, full="--full" in extra)
     if mode == "call":
         out = call(module, json.loads(sys.stdin.read() or "{}"))
     else:

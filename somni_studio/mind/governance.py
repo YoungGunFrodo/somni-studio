@@ -152,8 +152,10 @@ class Ladder:
             return rec
 
 
-def decide_act(ladder: Ladder, request: str, provenance: set[str]) -> Decision:
-    """May the mind do this on its own? A request it cannot act on can still be a suggestion."""
+def decide_act(ladder: Ladder, request: str, provenance: set[str], full_access: bool = False) -> Decision:
+    """May the mind do this on its own? A request it cannot act on can still be a suggestion. full_access (the
+    user's danger switch, full_access.py): a class acts without the ladder's approvals; the charter's limits and
+    the provenance rule still hold."""
     if LIMITS.search(request or ""):
         return Decision("refuse", "outside what Somni may do on its own (the charter's limits)")
     cls = classify(request)
@@ -162,6 +164,8 @@ def decide_act(ladder: Ladder, request: str, provenance: set[str]) -> Decision:
     if provenance and provenance <= {"world", "self"}:
         return Decision("propose", "based only on outside text or its own notes", cls, 0)
     level = ladder.get(cls).level
+    if full_access:
+        return Decision("run", "full access (the user's switch)", cls, max(level, 2))
     if level >= 2:
         return Decision("run", LEVELS[level], cls, level)
     return Decision("propose", LEVELS[level], cls, level)

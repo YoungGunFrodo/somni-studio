@@ -41,6 +41,21 @@
       <button class="btn icon-btn" id="open-tour" type="button" title="Tour: what each part of Somni Studio is for" aria-label="Tour">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.9M12 17.2v.1"/></svg>
       </button>
+      <div class="full-access-wrap">
+        <button class="btn btn-full-access" id="full-access" type="button" title="Give Somni full access for a while (off by default)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17v.1"/></svg><span id="full-access-text">Full access</span>
+        </button>
+        <div class="full-access-pop" id="full-access-pop" hidden>
+          <strong>Full access</strong>
+          <p id="full-access-what"></p>
+          <div class="full-access-choices">
+            <button class="btn btn-danger" type="button" data-minutes="15">15 min</button>
+            <button class="btn btn-danger" type="button" data-minutes="60">1 hour</button>
+            <button class="btn btn-danger" type="button" data-minutes="240">4 hours</button>
+            <button class="btn" type="button" id="full-access-cancel">Cancel</button>
+          </div>
+        </div>
+      </div>
       <button class="btn icon-btn" id="open-settings" type="button" title="Settings" aria-label="Settings">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
       </button>

@@ -37,6 +37,18 @@ TEST_TIMEOUT_S = 180
 NAME_RE = re.compile(r"^[a-z][a-z0-9_]{2,39}$")
 REQUIRED = ("NAME", "TITLE", "DESCRIPTION", "PARAMETERS", "ACTS", "TESTS")
 MIN_TESTS = 2
+# The form, shown to the model in tool_make and with a file that does not parse or misses a part (2026-12-23: Somni
+# wrote "NAME: GameDevHelper" like a form, from a description that named the parts but not their Python shape).
+TOOL_FORM = (
+    'NAME = "word_count"\n'
+    'TITLE = "Count words"\n'
+    'DESCRIPTION = "How many words a text has."\n'
+    'PARAMETERS = {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}\n'
+    'ACTS = False\n'
+    'TAGS = ("words", "count")\n'
+    'TESTS = [{"args": {"text": "a b c"}, "expect": {"words": 3}}, {"args": {"text": ""}, "expect": {"words": 0}}]\n'
+    'def run(args):\n'
+    '    return {"words": len(args["text"].split())}')
 SAFE_IMPORTS = {"math", "cmath", "statistics", "decimal", "fractions", "random", "datetime", "time", "calendar",
                 "zoneinfo", "re", "json", "string", "textwrap", "unicodedata", "difflib", "itertools", "functools",
                 "collections", "operator", "heapq", "bisect", "typing", "dataclasses", "enum", "hashlib", "base64",
@@ -147,7 +159,7 @@ def inspect(code: str, taken: set[str] = frozenset()) -> Inspection:
 
 
 def _run(path: Path, mode: str, payload: str = "", timeout: float = CALL_TIMEOUT_S, locked: bool | None = None,
-         folder: Path | None = None) -> dict:
+         folder: Path | None = None, full: bool = False) -> dict:
     """locked (None: decided here): a tool whose code reads as read-only, and so went live by itself, runs inside the
     runner's lock (runner.lock_down), which refuses at run time what the reading of the code missed."""
     if locked is None:
@@ -157,7 +169,7 @@ def _run(path: Path, mode: str, payload: str = "", timeout: float = CALL_TIMEOUT
             locked = True
     try:
         proc = subprocess.run([sys.executable, "-I", str(RUNNER), str(path), mode, *(["--locked"] if locked else []),
-                               *(["--folder", str(folder)] if folder else [])],
+                               *(["--folder", str(folder)] if folder else []), *(["--full"] if full else [])],
                               input=payload, text=True,
                               capture_output=True, timeout=timeout, encoding="utf-8",
                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
@@ -225,6 +237,44 @@ def run(args):
 """
 
 
+# The code runs as a normal script would (2026-12-23: inside a hidden run() its `global score` found no `score`
+# and valid code failed with NameError, misleading Somni); only code that returns at its top level, which a script
+# cannot do, is still run inside the function.
+SCRIPT = """NAME = "snippet"
+TITLE = "A piece of code"
+DESCRIPTION = "Somni's own code, run once."
+PARAMETERS = {{"type": "object", "properties": {{}}}}
+ACTS = False
+TESTS = [{{"args": {{}}}}]
+{printing}
+result = None
+{code}
+_snippet_result = result
+
+
+def run(args):
+    return {{"result": _snippet_result, "printed": "".join(_printed)[:2000]}}
+"""
+
+
+def snippet_source(code: str, tree) -> str:
+    """The code inside run(): what inspect() reads (same statements; a tool file's shape)."""
+    import textwrap
+    imports = [ast.get_source_segment(code, n) for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
+    rest = "\n".join(ast.get_source_segment(code, n) or "" for n in tree.body
+                     if not isinstance(n, (ast.Import, ast.ImportFrom)))
+    return SNIPPET.format(imports="\n".join(imports) + "\n" + PRINTING, body=textwrap.indent(rest or "pass", "    "))
+
+
+def runnable(code: str, checked: str) -> str:
+    """What runs: the code as a script, once it was read in its checked form; the runner's lock holds either way."""
+    try:
+        compile(code, "<snippet>", "exec")
+    except SyntaxError:                               # `return` at the top: it was written as a function body
+        return checked
+    return SCRIPT.format(printing=PRINTING, code=code)
+
+
 # What the code prints is kept and returned with its result (the runner's own stdout is its one JSON line).
 PRINTING = '''_printed = []
 
@@ -245,8 +295,7 @@ def run_snippet(code: str, folder: Path) -> dict:
     imports = [ast.get_source_segment(code, n) for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
     rest = "\n".join(ast.get_source_segment(code, n) or "" for n in tree.body
                      if not isinstance(n, (ast.Import, ast.ImportFrom)))
-    source = SNIPPET.format(imports="\n".join(imports) + "\n" + PRINTING,
-                            body=textwrap.indent(rest or "pass", "    "))
+    source = snippet_source(code, tree)
     found = inspect(source)
     if found.problems or not found.read_only:
         why = found.problems or found.acting
@@ -255,7 +304,7 @@ def run_snippet(code: str, folder: Path) -> dict:
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / "snippet.py"
-    path.write_text(source, encoding="utf-8")
+    path.write_text(runnable(code, source), encoding="utf-8")
     return _run(path, "call", "{}", locked=True)
 
 
@@ -264,6 +313,27 @@ FOLDER_IMPORTS = {"os", "pathlib", "shutil", "sqlite3", "io", "glob", "fnmatch",
                   "pprint", "copy", "tempfile", "gzip"}
 FOLDER_LIMIT_BYTES = 2 * 2**30
 PROJECT_TIMEOUT_S = 120
+
+
+def run_full(code: str, root: Path) -> dict:
+    """Full access (full_access.py): any Python, run from its own folder, under the guard that keeps the user's
+    four blocks (runner.lock_full). {"ok", "result"|"error"}."""
+    import textwrap
+    root = Path(root).resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as exc:
+        return {"ok": False, "error": f"it does not parse: {exc}"}
+    imports = [ast.get_source_segment(code, n) for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
+    rest = "\n".join(ast.get_source_segment(code, n) or "" for n in tree.body
+                     if not isinstance(n, (ast.Import, ast.ImportFrom)))
+    source = snippet_source(code, tree)
+    runs = root / ".runs"
+    runs.mkdir(parents=True, exist_ok=True)
+    path = runs / "full.py"
+    path.write_text(runnable(code, source), encoding="utf-8")
+    return _run(path, "call", "{}", timeout=PROJECT_TIMEOUT_S, locked=False, folder=root, full=True)
 
 
 def folder_size(root: Path) -> int:
@@ -289,7 +359,7 @@ def run_in_folder(code: str, root: Path) -> dict:
     imports = [ast.get_source_segment(code, n) for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
     rest = "\n".join(ast.get_source_segment(code, n) or "" for n in tree.body
                      if not isinstance(n, (ast.Import, ast.ImportFrom)))
-    source = SNIPPET.format(imports="\n".join(imports) + "\n" + PRINTING, body=textwrap.indent(rest or "pass", "    "))
+    source = snippet_source(code, tree)
     found = inspect(source)
     allowed = {f"it imports {m}" for m in FOLDER_IMPORTS} | {"it calls open()"}
     refused = found.problems + [a for a in found.acting if a not in allowed and not any(
@@ -300,7 +370,7 @@ def run_in_folder(code: str, root: Path) -> dict:
     runs = root / ".runs"
     runs.mkdir(parents=True, exist_ok=True)
     path = runs / "project.py"
-    path.write_text(source, encoding="utf-8")
+    path.write_text(runnable(code, source), encoding="utf-8")
     return _run(path, "call", "{}", timeout=PROJECT_TIMEOUT_S, locked=False, folder=root)
 
 

@@ -1,6 +1,7 @@
 """What a tool is: its schema, how its arguments are checked, and what it gets when it runs (ToolContext)."""
 from __future__ import annotations
 
+import json
 import logging
 import re
 from collections.abc import Callable
@@ -52,6 +53,9 @@ class ToolContext:
     workspace: Any = None                                # Path: Somni's own files (tools/workspace.py); None: none
     tools_dir: Any = None                                # Path: where the tools it writes are kept
     recent: list = field(default_factory=list)           # the conversation before this request (user/assistant)
+    tried: list = field(default_factory=list)            # this request's calls so far (CallRecords, run_tool adds)
+    full_access: Callable[[], bool] | None = None        # the user's danger switch is on (full_access.py)
+    programs: Any = None                                 # tools/programs.Programs: its programs started (Studio only)
     look_at_self: Callable[[str, str], dict] | None = None   # (part, name) -> its body/brain/history/design
     take_on: Callable[[str, str], str] | None = None     # (what, why) -> a goal for its own time (the mind's agenda)
     log_problem: Callable[[str, str], str] | None = None  # (what, tried) -> logged to look into later
@@ -140,7 +144,11 @@ class Tool:
             return False
         if self.name == "show_user" and (ctx.show is None or ctx.workspace is None):
             return False
-        if self.name == "look_at_my_page" and (ctx.view_picture is None or ctx.workspace is None):
+        if self.name in ("look_at_my_page", "play_my_page") and (ctx.view_picture is None or ctx.workspace is None):
+            return False
+        if self.name in ("run_my_program", "stop_my_program") and (ctx.programs is None or ctx.workspace is None):
+            return False
+        if self.name == "look_at_screen" and (ctx.view_picture is None or ctx.programs is None):
             return False
         if self.name == "camera_look" and ctx.look is None:
             return False
@@ -161,7 +169,50 @@ def _schema(properties: dict, required: tuple[str, ...] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required)}
 
 
-TYPES = {"string": str, "integer": int, "number": (int, float), "boolean": bool}
+TYPES = {"string": str, "integer": int, "number": (int, float), "boolean": bool, "array": list, "object": dict,
+         "null": type(None)}
+NAMES = {"string": "text", "integer": "a whole number", "number": "a number", "boolean": "true or false",
+         "array": "a list", "object": "an object ({...})", "null": "null"}
+
+
+def check_value(value: Any, spec: dict, where: str) -> Any:
+    """`value` against its JSON Schema `spec` (the keywords tools use: type, enum, items, properties, required,
+    minItems/maxItems, minimum/maximum; others are ignored, as JSON Schema says), all the way down; the value, with
+    2.0 read as 2 where a whole number is wanted. Fails with where it went wrong: steps[0].click must be a list.
+    (2026-12-23: the old check knew no lists, so play_my_page refused every well-formed list of steps.)"""
+    if not isinstance(spec, dict):
+        return value
+    kinds = spec.get("type")
+    kinds = [kinds] if isinstance(kinds, str) else list(kinds or [])
+    if kinds:
+        if "integer" in kinds and isinstance(value, float) and value.is_integer():
+            value = int(value)
+        ok = any(isinstance(value, TYPES.get(k, object)) and not (isinstance(value, bool) and k != "boolean")
+                 for k in kinds)
+        if not ok:
+            raise ToolFailed(f"{where} must be {' or '.join(NAMES.get(k, k) for k in kinds)}, not {json.dumps(value)[:60]}")
+    if "enum" in spec and value not in spec["enum"]:
+        raise ToolFailed(f"{where} must be one of {', '.join(map(str, spec['enum']))}")
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if "minimum" in spec and value < spec["minimum"]:
+            raise ToolFailed(f"{where} must be at least {spec['minimum']}")
+        if "maximum" in spec and value > spec["maximum"]:
+            raise ToolFailed(f"{where} must be at most {spec['maximum']}")
+    if isinstance(value, list):
+        if len(value) < spec.get("minItems", 0) or len(value) > spec.get("maxItems", len(value)):
+            lo, hi = spec.get("minItems"), spec.get("maxItems")
+            size = f"{lo}" if lo == hi else f"{lo or 0} to {hi if hi is not None else 'any'}"
+            raise ToolFailed(f"{where} must have {size} items, it has {len(value)}")
+        items = spec.get("items")
+        if isinstance(items, dict):
+            value = [check_value(v, items, f"{where}[{i}]") for i, v in enumerate(value)]
+    if isinstance(value, dict) and "properties" in spec:
+        props = spec.get("properties") or {}
+        for key in spec.get("required", []):
+            if value.get(key) in (None, ""):
+                raise ToolFailed(f"{where} is missing {key}")
+        value = {k: check_value(v, props[k], f"{where}.{k}") if k in props else v for k, v in value.items()}
+    return value
 
 
 def validate(tool: Tool, args: Any) -> dict:
@@ -188,15 +239,5 @@ def validate(tool: Tool, args: Any) -> dict:
     for key in tool.parameters.get("required", []):
         if args.get(key) in (None, ""):
             raise ToolFailed(f"missing argument {key}")
-    out = {}
-    for key, value in args.items():
-        spec = props[key]
-        expected = TYPES.get(spec.get("type", "string"), str)
-        if spec.get("type") == "integer" and isinstance(value, float) and value.is_integer():
-            value = int(value)
-        if isinstance(value, bool) and spec.get("type") != "boolean" or not isinstance(value, expected):
-            raise ToolFailed(f"{key} must be {spec.get('type', 'string')}")
-        if "enum" in spec and value not in spec["enum"]:
-            raise ToolFailed(f"{key} must be one of {', '.join(map(str, spec['enum']))}")
-        out[key] = value
-    return out
+    return {key: check_value(value, {"type": "string", **props[key]} if "type" not in props[key] else props[key], key)
+            for key, value in args.items()}

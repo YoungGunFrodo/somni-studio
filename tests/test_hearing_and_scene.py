@@ -1,5 +1,7 @@
 """mind/hearing.py and mind/scene.py: the kind of sound around and what is going on at the camera, as percepts."""
 import unittest
+from pathlib import Path
+from unittest import mock
 
 from somni_studio.mind import camera, hearing, scene
 
@@ -152,5 +154,53 @@ class SceneIdentityTest(unittest.TestCase):
 
 
 
+class SceneModelRefusesWhenLentTest(unittest.TestCase):
+    """2026-12-23: the server came back during training by a path past the camera loop's check; the rule now sits
+    where the server starts, so no path can start it while a sleep or training has the machine."""
+
+    def test_no_start_while_not_allowed(self):
+        from somni_studio.mind.scene import SceneModel
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            m = SceneModel(Path(d) / "llama-server.exe", folder=Path(d), allowed=lambda: False)
+            with mock.patch("subprocess.Popen") as popen:
+                self.assertFalse(m._start())
+                popen.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+class SceneStopsWhenOffTest(unittest.TestCase):
+    """2026-12-23: switched off, a game, or a sleep/training -> the model's server stops at once, not after 10 min."""
+
+    def test_stops_now_when_off(self):
+        calls = []
+
+        class Model:
+            def __call__(self, frame):
+                return ""
+
+            def stop_if_idle(self, idle_s=scene.IDLE_STOP_S):
+                calls.append(idle_s)
+
+        on = [True]
+        watch = scene.SceneWatch(Model(), lambda: on[0], Clock())
+        watch.due(True)
+        self.assertEqual(calls, [])
+        watch.due(False)
+        self.assertEqual(calls, [scene.IDLE_STOP_S])         # nobody there: the usual idle wait
+        on[0] = False
+        watch.due(True)
+        self.assertEqual(calls[-1], 0.0)                      # off: now
+
+    def test_card_lent(self):
+        from types import SimpleNamespace
+        from somni_studio.mind.service import card_lent
+        mk = lambda running, st: SimpleNamespace(sleep=SimpleNamespace(running=running),
+                                                 engine=SimpleNamespace(status=lambda: st))
+        self.assertTrue(card_lent(mk(True, {"state": "ready"})))
+        self.assertTrue(card_lent(mk(False, {"held": True, "state": "unloaded"})))
+        self.assertFalse(card_lent(mk(False, {"held": False, "state": "unloaded"})))
+        self.assertFalse(card_lent(mk(False, {"state": "ready"})))

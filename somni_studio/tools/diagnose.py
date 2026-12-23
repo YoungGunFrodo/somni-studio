@@ -91,6 +91,7 @@ def _answers(url: str) -> str:
 
 class RealMachine:
     """This PC, as Studio runs on it."""
+    real = True                                       # full access runs any command only here, never in lessons
 
     def devices(self, classes: tuple[str, ...]) -> list[dict]:
         return windows_devices(classes)

@@ -35,6 +35,8 @@ class Studio:
     jobs: object = None                    # jobs.JobRunner (its .book holds the jobs)
     mind: object = None                    # mind.loop.Mind: thinking on its own (docs/mind-design.md)
     teacher: object = None                 # teacher.workshop.Workshop: help in the background
+    full_access: object = None             # full_access.FullAccess: the user's danger switch (off by default)
+    programs: object = None                # tools.programs.Programs: its programs, run and waiting for an OK
     nightly: object = None                 # somni.nightly.NightlySleep: the night's sleep, by itself
     workspace: object = None               # workspace.core.Workspace: centers, stage, broadcast (sentient-design)
     life: object = None                    # mind.life.Life: what happens to Somni itself (runs, sudden ends, model)

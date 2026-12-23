@@ -59,9 +59,10 @@ Two goals, one system:
 | **Home** | Lights, plugs, speakers and displays straight on your network (WiZ, LIFX, Kasa, Hue, Yeelight, Govee, Shelly, Google Nest and Chromecast, Roku), and Home Assistant for everything else: rooms, scenes, routines, music. Plain commands go straight to Home Assistant in well under a second. |
 | **Senses** | A webcam (presence, and faces it learns to recognise once you tell it who someone is), the microphone, Home Assistant's sensors, and its own body: the computer it runs on. Code builds the senses; the mind decides what they mean. |
 | **Remember** | Facts about you are kept the moment you say them and recalled in every answer. Memories are tiered: important ones are protected, unused ones fade but are never deleted. |
-| **Sleep** | Nightly, when the PC is idle (or when you say). Watch it in the 3D view: memories form, a new adapter grows, it dreams, and (if switched on) it practises skills. Keep or reject each night at morning review. A stopped or interrupted sleep picks up where it left off. |
+| **Sleep** | Nightly, when the PC is idle (or when you say). Watch it in the 3D view: memories form, a new adapter grows, it dreams, and (if switched on) it practises skills: what it got right is trained in, and what it got wrong is learned from. A night's skills are kept only if they score better overall on held-back tests, no test drops by more than chance, none drops two nights running, and none falls below a floor that rises with each gain that is shown to be real. Keep or reject each night at morning review. A stopped or interrupted sleep picks up where it left off. |
 | **Think** | When idle it considers what happened, works on its goals, looks back on the day, and has **free time**: time that is its own, to get curious about anything and look into it. |
-| **Make things** | In free time it can write files and run code in **its own folder** (locked there: no writes elsewhere, no programs, no network from that code), to work on projects and show you later. |
+| **Make things** | It writes files and runs code in **its own folder** (locked there: no writes elsewhere, no programs, no network from that code), and makes its own tools when a job keeps coming back. It can **play-test** the pages and games it makes in a hidden browser (clicks, keys, pictures its eyes describe), **run** a Python program it wrote in a window (the first run of each version waits for your OK in the Tools tab), and **look at your screen** or just its program's window. |
+| **Full access** | Off by default. The button at the top right gives it full access for 15 minutes, 1 hour or 4 hours, then it turns itself off: any code, any command, its programs without asking, and the home without waiting for approvals. Even then it may not delete or change files outside its own folder, touch saved passwords or logins, send messages as you, or pay for anything. Those are a guard in the code, not a perfect wall: only turn it on when you are watching. |
 | **Know itself** | It can look at its own body (CPU, GPU, memory, disk), its brain (which model, what sleep trained into it, the models it had before), its history (runs, crashes, sleeps) and its own design notes. Crashes, power cuts and model swaps are written into its journal as things that happened *to it*. What it concludes is its own. |
 | **Troubleshoot** | When something breaks it can look into it: what Windows sees (cameras, microphones), whether Home Assistant's machine runs and answers, its own recent errors. It can restart Home Assistant's VM when you ask. |
 | **Share the GPU** | When a game or anything else needs the graphics card, Somni steps aside: it unloads its model and pauses sleep and training, then comes back by itself. |
@@ -74,8 +75,11 @@ never committed.
 
 - Control locks, alarms or garage doors (by default), or change a device you only asked about.
 - Save a memory, or go to sleep, unless your own words asked for it.
-- Run anything from its free time outside its own folder, or touch the house on its own. Restarting things and
-  new tools that change anything wait for your yes.
+- Run anything from its free time outside its own folder, or touch the house on its own. Restarting things,
+  new tools that change anything, and the first run of a program it wrote wait for your yes (unless you turned
+  on full access).
+- Repeat itself in circles: a step nearly the same as one it already took, with nothing changed since, is not run
+  again, and after three of those it stops and tells you where it got to. Long chains of real steps are fine.
 - Read web pages on your own network, or send your data anywhere except the search words you asked it to search.
 - Coach its feelings. Its emotion levels and needs are real signals with real causes in its code; what it says
   about them is its own.

@@ -46,6 +46,7 @@ export class ToolsTab {
       body.appendChild(box.root);
     }
     await this.#teacher(body);
+    await this.#programs(body);
   }
 
   // What Somni asked the teacher for, and the tools the teacher wrote (teacher/workshop.py). A tool that only
@@ -73,6 +74,57 @@ export class ToolsTab {
     }
     for (const t of work.tools) ul.appendChild(this.#taughtRow(t));
     box.body.appendChild(ul);
+    body.appendChild(box.root);
+  }
+
+  // Programs Somni wrote and wants to run in a window (tools/programs.py). A program can do anything on the PC, so
+  // the first run of each version waits for an OK here (unless full access is on).
+  async #programs(body) {
+    let p;
+    try {
+      p = await api.programs();
+    } catch {
+      return;
+    }
+    if (!p.waiting.length && !p.running.length) return;
+    const box = card("Somni's programs", p.waiting.length ? `${p.waiting.length} waiting for your OK` : `${p.running.length} running`);
+    const ul = el("ul", { className: "tool-list" });
+    for (const w of p.waiting) {
+      const li = el("li", { className: "tool-row" });
+      li.dataset.state = "not_configured";
+      const ok = button("Allow", { primary: true });
+      ok.addEventListener("click", () => busy(ok, this.hud, async () => {
+        await api.judgeProgram(w.id, "approve");
+        this.hud.toast(`Somni can run ${w.path} now (ask it again)`, "good");
+        await this.refresh();
+      }));
+      const no = button("Don't allow", { danger: true });
+      no.addEventListener("click", () => busy(no, this.hud, async () => {
+        await api.judgeProgram(w.id, "reject");
+        await this.refresh();
+      }));
+      li.append(el("span", { className: "status-dot" }), el("span", { className: "tool-main" }, [
+        el("span", { className: "tool-title", text: w.path }),
+        el("span", { className: "tool-sub", text: "Wants to run in a window. A program can do anything on this PC "
+          + "(deleting outside its folder, passwords, messages and payments stay blocked). Read it in Somni's folder first." }),
+      ]), row(ok, no));
+      ul.appendChild(li);
+    }
+    for (const r of p.running) {
+      const li = el("li", { className: "tool-row" });
+      li.dataset.state = "ready";
+      li.append(el("span", { className: "status-dot" }), el("span", { className: "tool-main" }, [
+        el("span", { className: "tool-title", text: r }), el("span", { className: "tool-sub", text: "Running" }),
+      ]));
+      ul.appendChild(li);
+    }
+    if (p.running.length) {
+      const stop = button("Stop them", { danger: true });
+      stop.addEventListener("click", () => busy(stop, this.hud, async () => { await api.stopPrograms(); await this.refresh(); }));
+      box.body.append(ul, row(stop));
+    } else {
+      box.body.appendChild(ul);
+    }
     body.appendChild(box.root);
   }
 

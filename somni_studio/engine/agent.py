@@ -436,11 +436,38 @@ def parse_asked(text: str) -> tuple[bool, str]:
 
 
 # ---------------------------------------------------------------- goals: keep going until done
-GOAL_ROUNDS = 8              # tool rounds for one request at most (the check decides when it is done)
+GOAL_ROUNDS = 30             # tool rounds for one request at most (the check decides when it is done). Was 8: the
+                             # user wants long chains of steps (2026-12-23); what stops a loop is REPEAT_GUARD, not
+                             # this. Practice and the nightly tests pin their own (--rounds 8) so scores stay comparable.
 GOAL_TIME_S = 240            # and at most this long
 # A read-only call repeated with the same answer is pointed out once. Off until measured (SOMNI_REPEAT_NUDGE=1 turns
 # it on; scripts/after_k7c.py measures k7's exams with and without it, 2026-11-30).
 REPEAT_NUDGE = __import__("os").environ.get("SOMNI_REPEAT_NUDGE", "0") == "1"
+# A call nearly the same as one already made, with nothing changed since, is not run again (2026-12-23: asked to
+# look at a file, it saved "Somni is checking clicker_game.html ..." seven times in other words until its steps ran
+# out). Free text counts as the same at SAME_TEXT alike or more (measured on that turn: its repeats were 0.72-1.0
+# alike, its four real memories at most 0.37); lists, numbers and paths must match exactly, so playing a page again
+# with other clicks is a new step. After STALL_LIMIT of these it stops and answers instead of looping.
+REPEAT_GUARD = __import__("os").environ.get("SOMNI_REPEAT_GUARD", "1") == "1"
+SAME_TEXT = 0.7
+LONG_TEXT = 30               # characters: shorter text (a path, a name) must match exactly
+STALL_LIMIT = 3
+
+
+def nearly_same(name: str, args: dict, other_name: str, other: dict) -> bool:
+    if name != other_name or set(args) != set(other):
+        return False
+    import difflib
+    for key, a in args.items():
+        b = other[key]
+        if isinstance(a, str) and isinstance(b, str) and max(len(a), len(b)) >= LONG_TEXT:
+            if difflib.SequenceMatcher(None, a.lower(), b.lower()).ratio() < SAME_TEXT:
+                return False
+        elif json.dumps(a, sort_keys=True, default=str) != json.dumps(b, sort_keys=True, default=str):
+            return False
+    return True
+
+
 MAX_CHECKS = 3               # "is everything done?" asked at most this often per request
 CHECK_TOKENS = 60
 CHECK_RESULT_CHARS = 600     # of each tool result, in the check
@@ -780,7 +807,10 @@ class ToolAgent:
             messages.append(inner(f"my reply says {detail}, but no tool result shows it.{why} If the user asked for "
                                   f"it, I do it now with a tool.{undo} Otherwise I reply with only what the tool "
                                   "results show."))
-            self._look_up(f"{question} ({detail})", question, records, messages, schemas)
+            # The lookup is for what the user asked; the check's words describe the reply, not a need (2026-12-23:
+            # "(The reply claims the game works perfectly now, but th..." became search words and, the need being
+            # cut at 200, pushed out the end of the user's request).
+            self._look_up(question, question, records, messages, schemas)
             return self.backend.step(working_memory.view(messages), schemas, first=False)
         if kind == "unanswered":
             # The reply answers nothing (2026-12-01 capabilities exam: "are you able to dim lights?" -> "Very good,
@@ -933,6 +963,8 @@ class ToolAgent:
         checks, began = 0, time.monotonic()
         failed_before: dict[str, int] = {}
         answered_before: dict[str, str] = {}             # a call that worked -> what it gave (see REPEAT_NUDGE)
+        since_change: list[tuple[str, dict]] = []         # calls made since something else changed (REPEAT_GUARD)
+        stalls = 0
         for _round in range(rounds):
             unfinished = None if nudged or step.calls else _unfinished(records)
             if unfinished:
@@ -984,7 +1016,21 @@ class ToolAgent:
             for cid, call in zip(ids, step.calls, strict=True):
                 self.emit(EventType.TOOL_CALL, call_id=cid, name=call["name"], arguments=call["arguments"])
                 clock = time.perf_counter()
-                record = self._asked(call, question, history) or run_tool(call["name"], call["arguments"], self.ctx)
+                args = call["arguments"] if isinstance(call["arguments"], dict) else {}
+                again = REPEAT_GUARD and next((n for n, a in since_change if nearly_same(call["name"], args, n, a)),
+                                              None)
+                if again:
+                    stalls += 1
+                    record = CallRecord(call["name"], args, ok=False, error=(
+                        f"not done: nearly the same as my earlier {again} call, and nothing has changed since, so "
+                        "doing it again changes nothing. I take a different next step, or answer the user."))
+                else:
+                    record = (self._asked(call, question, history)
+                              or run_tool(call["name"], call["arguments"], self.ctx))
+                    if record.ok and changes(record.name):
+                        since_change = [(n, a) for n, a in since_change if n == record.name]   # the rest may differ now
+                    if record.ok:                           # a failure tried again is failed_before's to point out
+                        since_change.append((call["name"], args))
                 timings.append((call["name"], time.perf_counter() - clock))
                 records.append(record)
                 self._grow_tools(record, schemas, question, records)
@@ -1011,6 +1057,9 @@ class ToolAgent:
                         messages.append(inner(f"{record.name} failed the same way twice: {record.error[:160]}. "
                                               "Trying it again will not help; I try another way, or tell the user "
                                               "plainly what cannot be done."))
+            if stalls >= STALL_LIMIT:                       # going round in circles: answer instead
+                log.info("tool turn: %d repeats, stopping", stalls)
+                break
             clock = time.perf_counter()
             step = self.backend.step(working_memory.view(messages), schemas, first=False)
             timings.append(("answer" if not step.calls else "next step", time.perf_counter() - clock))

@@ -70,6 +70,15 @@ def gpu_taken(studio) -> str:
     return busy[0].name if busy else ""
 
 
+def card_lent(studio) -> bool:
+    """A sleep has the machine, or the model was unloaded on purpose (training, a test): the senses' CPU models stop
+    too (2026-12-23: the scene model held ~3 GB of RAM all through a skills training night, leaving 1.7 GB free)."""
+    if studio.sleep.running:
+        return True
+    status = studio.engine.status()
+    return bool(status.get("held")) and status.get("state") == "unloaded"
+
+
 def may_think(studio) -> str:
     """"" when the machine is free for a thought; otherwise why not, in words for the UI."""
     taken = gpu_taken(studio)
@@ -396,13 +405,14 @@ class PresenceWatch:
         from .hearing import HearingWatch
         from .scene import SceneModel, SceneWatch, server_exe
         repo = getattr(getattr(studio.settings, "somni", None), "repo_path", None)
-        self.scene_model = SceneModel(server_exe(Path(repo)) if repo else None)
+        self.scene_model = SceneModel(server_exe(Path(repo)) if repo else None, allowed=lambda: not card_lent(studio))
         # Not while a game has the card: the user is busy, and the CPU is the game's too (2026-11-30, the user, of a
         # CPU job during a game: "why is my cpu at 100%").
         from .sight import SightWatch
         self.sight = SightWatch(vision, lambda: bool(getattr(studio.settings.mind, "sight", True)), clock)
         self.scene = SceneWatch(self.scene_model, lambda: bool(getattr(studio.settings.mind, "scene", False))
-                                and self.scene_model.available() and not (getattr(studio, "gpu", None) and gpu_taken(studio)),
+                                and self.scene_model.available() and not (getattr(studio, "gpu", None) and gpu_taken(studio))
+                                and not card_lent(studio),
                                 clock, on_percept=self._camera_saw,
                                 who=self.faces.names_in, sight=self.sight)
         from .camera import ffmpeg_grab
@@ -535,6 +545,11 @@ class PresenceWatch:
 
     def _run(self) -> None:
         while not self._stop.wait(5.0):
+            try:
+                if not self.scene_model.allowed():         # a sleep or training has the machine: free its RAM now,
+                    self.scene_model.stop_if_idle(0.0)     # whether or not the camera loop reaches its scene step
+            except Exception:
+                log.exception("stopping the scene model failed")
             try:
                 self._poll()
             except Exception:
@@ -719,6 +734,7 @@ def build_mind(studio, data_dir: Path) -> Mind:
         publish=lambda remark: publish_remark(studio, remark),
         ledger=Ledger(Path(data_dir) / "mind" / "ledger.db"),
         ladder=Ladder(Path(data_dir) / "mind" / "ladder.json"),
+        full_access=lambda: bool(getattr(studio, "full_access", None) and studio.full_access.on()),
         moment=presence.moment, notify=notify, sensors=(presence.camera, presence.hearing, presence),
         senses=presence.senses.block, name_person=lambda label, name: name_person(presence, label, name),
         describe_person=lambda label: describe_person(presence, label),

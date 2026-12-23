@@ -454,6 +454,17 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .btn-daydream svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .btn-daydream.on { background: rgba(120, 200, 255, 0.18); }
 .btn-danger { border-color: rgba(255, 111, 127, 0.5); color: var(--bad); }
+/* The danger switch (ui/fullAccess.js): quiet when off, red and filled when on. */
+.full-access-wrap { position: relative; }
+.btn-full-access { border-color: rgba(255, 111, 127, 0.35); color: #e8a0a8; }
+.btn-full-access svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.btn-full-access:hover { border-color: var(--bad); color: var(--bad); }
+.btn-full-access.on { background: var(--bad); border-color: var(--bad); color: #1a0d10; font-weight: 600; }
+.full-access-pop { position: absolute; right: 0; top: calc(100% + 8px); width: 340px; z-index: 50; padding: 12px 14px;
+  background: var(--panel, #14161c); border: 1px solid var(--bad); border-radius: 10px; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+.full-access-pop strong { color: var(--bad); }
+.full-access-pop p { margin: 6px 0 10px; font-size: 12.5px; line-height: 1.45; }
+.full-access-choices { display: flex; gap: 6px; flex-wrap: wrap; }
 body.sleeping .btn-sleep { background: rgba(157, 140, 255, 0.18); }
 body.sleeping .canvas-host::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;

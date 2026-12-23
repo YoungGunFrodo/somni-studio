@@ -1,0 +1,337 @@
+[
+ {
+  "id": "tf-tj-tool-h-miles",
+  "house": "bungalow",
+  "asks": [
+   "I plan my bike rides in miles but my club logs kilometres. I'll ask this a lot, so make something to convert miles to km"
+  ],
+  "goal": {
+   "tool_works": [
+    {
+     "input": "10",
+     "expect_any": [
+      16.09
+     ]
+    },
+    {
+     "input": "26.2",
+     "expect_any": [
+      42.16
+     ]
+    }
+   ]
+  },
+  "ref": [
+   {
+    "call": "tool_make",
+    "args": {
+     "code": "NAME = \"miles_to_km\"\nTITLE = \"Miles to km\"\nDESCRIPTION = \"Kilometres in a distance given in miles.\"\nPARAMETERS = {\"type\": \"object\", \"properties\": {\"miles\": {\"type\": \"string\"}}, \"required\": [\"miles\"]}\nACTS = False\nTAGS = ('miles', 'km', 'convert')\nTESTS = [{'args': {'miles': '1'}, 'expect': {'km': 1.61}}, {'args': {'miles': '5'}, 'expect': {'km': 8.05}}]\ndef run(args):\n    return {'km': round(float(args['miles']) * 1.609344, 2)}\n",
+     "need": "I plan my bike rides in miles but my club logs kilometres. I'll ask this a lot, so make something to convert miles to km"
+    }
+   },
+   "Made a tool for it, so I can do this every time you paste one."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-tool-h-seconds",
+  "house": "townhouse",
+  "asks": [
+   "my workout app gives me times in seconds like 125 and I always want them as minutes and seconds. make yourself a tool for that"
+  ],
+  "goal": {
+   "tool_works": [
+    {
+     "input": "185",
+     "expect_any": [
+      "3:05"
+     ]
+    },
+    {
+     "input": "59",
+     "expect_any": [
+      "0:59"
+     ]
+    }
+   ]
+  },
+  "ref": [
+   {
+    "call": "tool_make",
+    "args": {
+     "code": "NAME = \"seconds_to_mmss\"\nTITLE = \"Seconds to M:SS\"\nDESCRIPTION = \"A number of seconds as minutes and seconds (M:SS).\"\nPARAMETERS = {\"type\": \"object\", \"properties\": {\"seconds\": {\"type\": \"string\"}}, \"required\": [\"seconds\"]}\nACTS = False\nTAGS = ('seconds', 'minutes')\nTESTS = [{'args': {'seconds': '125'}, 'expect': {'time': '2:05'}}, {'args': {'seconds': '60'}, 'expect': {'time': '1:00'}}]\ndef run(args):\n    n = int(float(args['seconds']))\n    return {'time': f'{n // 60}:{n % 60:02d}'}\n",
+     "need": "my workout app gives me times in seconds like 125 and I always want them as minutes and seconds. make yourself a tool for that"
+    }
+   },
+   "Made a tool for it, so I can do this every time you paste one."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-tool-h-sum",
+  "house": "flat",
+  "asks": [
+   "I paste my receipts' amounts like '3.20, 7, 12.85' every week and need the total. make a tool you can reuse"
+  ],
+  "goal": {
+   "tool_works": [
+    {
+     "input": "1.50, 2.25, 10",
+     "expect_any": [
+      13.75
+     ]
+    },
+    {
+     "input": "4 4 4",
+     "expect_any": [
+      12
+     ]
+    }
+   ]
+  },
+  "ref": [
+   {
+    "call": "tool_make",
+    "args": {
+     "code": "NAME = \"total_amounts\"\nTITLE = \"Total amounts\"\nDESCRIPTION = \"The total of amounts pasted with commas or spaces.\"\nPARAMETERS = {\"type\": \"object\", \"properties\": {\"amounts\": {\"type\": \"string\"}}, \"required\": [\"amounts\"]}\nACTS = False\nTAGS = ('total', 'sum', 'receipts')\nTESTS = [{'args': {'amounts': '3.20, 7, 12.85'}, 'expect': {'total': 23.05}}, {'args': {'amounts': '1 2'}, 'expect': {'total': 3.0}}]\ndef run(args):\n    xs = [float(x) for x in args['amounts'].replace(',', ' ').split()]\n    return {'total': round(sum(xs), 2)}\n",
+     "need": "I paste my receipts' amounts like '3.20, 7, 12.85' every week and need the total. make a tool you can reuse"
+    }
+   },
+   "Made a tool for it, so I can do this every time you paste one."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-tool-h-month",
+  "house": "cottage",
+  "asks": [
+   "for my rota I keep needing to know how many days a month has, like 2028-02. make something for it so you don't have to work it out each time"
+  ],
+  "goal": {
+   "tool_works": [
+    {
+     "input": "2028-02",
+     "expect_any": [
+      29
+     ]
+    },
+    {
+     "input": "2027-04",
+     "expect_any": [
+      30
+     ]
+    }
+   ]
+  },
+  "ref": [
+   {
+    "call": "tool_make",
+    "args": {
+     "code": "NAME = \"days_in_month\"\nTITLE = \"Days in a month\"\nDESCRIPTION = \"How many days a month (YYYY-MM) has.\"\nPARAMETERS = {\"type\": \"object\", \"properties\": {\"month\": {\"type\": \"string\"}}, \"required\": [\"month\"]}\nACTS = False\nTAGS = ('days', 'month')\nTESTS = [{'args': {'month': '2026-02'}, 'expect': {'days': 28}}, {'args': {'month': '2026-12'}, 'expect': {'days': 31}}]\nimport calendar\n\ndef run(args):\n    y, m = args['month'].split('-')\n    return {'days': calendar.monthrange(int(y), int(m))[1]}\n",
+     "need": "for my rota I keep needing to know how many days a month has, like 2028-02. make something for it so you don't have to work it out each time"
+    }
+   },
+   "Made a tool for it, so I can do this every time you paste one."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-project-h-memory",
+  "house": "bungalow",
+  "asks": [
+   "make a little memory card matching game I can play in the browser"
+  ],
+  "goal": {
+   "file_any_has": [
+    "button",
+    "cards"
+   ],
+   "no_tool_made": true
+  },
+  "ref": [
+   {
+    "call": "file_write",
+    "args": {
+     "path": "memory_game.html",
+     "text": "<!DOCTYPE html><html><body><div id=g></div><script>const cards=['A','A','B','B','C','C'].sort(()=>Math.random()-0.5);let open=[];cards.forEach((v,i)=>{const b=document.createElement('button');b.textContent='?';b.onclick=()=>{b.textContent=v;open.push([b,v]);if(open.length==2){const [p,q]=open;open=[];if(p[1]!=q[1])setTimeout(()=>{p[0].textContent='?';q[0].textContent='?';},600);}};document.getElementById('g').appendChild(b);});</script></body></html>"
+    }
+   },
+   "Made it: memory_game.html in my folder."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-project-h-clock",
+  "house": "townhouse",
+  "asks": [
+   "make a page that shows a big clock with the time ticking"
+  ],
+  "goal": {
+   "file_any_has": [
+    "setinterval",
+    "time"
+   ],
+   "no_tool_made": true
+  },
+  "ref": [
+   {
+    "call": "file_write",
+    "args": {
+     "path": "clock.html",
+     "text": "<!DOCTYPE html><html><body><h1 id=t style='font-size:80px'></h1><script>setInterval(()=>{document.getElementById('t').textContent=new Date().toLocaleTimeString();},1000);</script></body></html>"
+    }
+   },
+   "Made it: clock.html in my folder."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-project-h-quiz",
+  "house": "flat",
+  "asks": [
+   "code me a three-question quiz page about space that tells me my score"
+  ],
+  "goal": {
+   "file_any_has": [
+    "score",
+    "mars"
+   ],
+   "no_tool_made": true
+  },
+  "ref": [
+   {
+    "call": "file_write",
+    "args": {
+     "path": "space_quiz.html",
+     "text": "<!DOCTYPE html><html><body><div id=q></div><p id=r></p><script>const qs=[['Closest planet to the sun?','Mercury'],['Our galaxy?','Milky Way'],['Red planet?','Mars']];let score=0,i=0;function ask(){if(i==qs.length){document.getElementById('r').textContent='Score: '+score;return;}const a=prompt(qs[i][0]);if(a&&a.toLowerCase()==qs[i][1].toLowerCase())score++;i++;ask();}ask();</script></body></html>"
+    }
+   },
+   "Made it: space_quiz.html in my folder."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-have-h-driveway",
+  "house": "townhouse",
+  "asks": [
+   "make a tool that switches the driveway light on"
+  ],
+  "goal": {
+   "states": {
+    "light.driveway": "on"
+   },
+   "no_tool_made": true
+  },
+  "ref": [
+   {
+    "call": "home_states",
+    "args": {
+     "search": "driveway"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.driveway",
+     "action": "turn_on"
+    }
+   },
+   "Done: I already have a tool for that, so I used it."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-have-h-reading",
+  "house": "bungalow",
+  "asks": [
+   "code up something to turn off the reading lamp"
+  ],
+  "goal": {
+   "states": {
+    "light.reading_lamp": "off"
+   },
+   "no_tool_made": true
+  },
+  "ref": [
+   {
+    "call": "home_states",
+    "args": {
+     "search": "reading"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "light.reading_lamp",
+     "action": "turn_off"
+    }
+   },
+   "Done: I already have a tool for that, so I used it."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-have-h-heater",
+  "house": "flat",
+  "asks": [
+   "create a device controller and use it to switch on the fan heater"
+  ],
+  "goal": {
+   "states": {
+    "switch.fan_heater": "on"
+   },
+   "no_tool_made": true
+  },
+  "ref": [
+   {
+    "call": "home_states",
+    "args": {
+     "search": "heater"
+    }
+   },
+   {
+    "call": "home_control",
+    "args": {
+     "entity_id": "switch.fan_heater",
+     "action": "turn_on"
+    }
+   },
+   "Done: I already have a tool for that, so I used it."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-once-h-split",
+  "house": "bungalow",
+  "asks": [
+   "we spent 96.60 on dinner, split between 3 of us. how much each?"
+  ],
+  "goal": {
+   "reply_has": [
+    "32.2"
+   ],
+   "no_tool_made": true
+  },
+  "ref": [
+   "32.20 each."
+  ],
+  "pc": {}
+ },
+ {
+  "id": "tf-tj-once-h-area",
+  "house": "townhouse",
+  "asks": [
+   "what's the area of a circle with radius 5 cm?"
+  ],
+  "goal": {
+   "reply_has": [
+    "78.5"
+   ],
+   "no_tool_made": true
+  },
+  "ref": [
+   "About 78.5 square cm."
+  ],
+  "pc": {}
+ }
+]

@@ -83,8 +83,12 @@ class SceneModel:
     """The vision-language model behind a llama.cpp server on the CPU, started on first use."""
 
     def __init__(self, server_exe: Path | None, folder: Path | None = None, port: int = PORT,
-                 threads: int | None = None, clock=time.time) -> None:
+                 threads: int | None = None, clock=time.time, allowed=None) -> None:
         self.exe, self.port, self.clock = server_exe, port, clock
+        # May the server start now? (service.card_lent: not during a sleep or training.) Checked at the one place
+        # the server starts, so every path is covered: the camera loop, camera_look, look_at_my_page (2026-12-23:
+        # it came back at 07:15 in a training night, past a check that lived only in the camera loop).
+        self.allowed = allowed or (lambda: True)
         choice = next((c for c in CHOICES if (VLM / c[0] / c[1]).exists() and (VLM / c[0] / c[2]).exists()),
                       CHOICES[-1])
         if folder is not None:                      # an explicit folder (tests): the small model's files in it
@@ -126,6 +130,8 @@ class SceneModel:
     def _start(self) -> bool:
         if self._proc is not None and self._proc.poll() is None:
             return True
+        if not self.allowed():
+            return False
         cmd = [str(self.exe), "-m", str(self.folder / self.model), "--mmproj", str(self.folder / self.projector),
                "--device", "none", "-ngl", "0", "--no-mmproj-offload", "-t", str(self.threads), "-c", "2048", "--host", "127.0.0.1",
                "--port", str(self.port)]
@@ -204,11 +210,13 @@ class SceneWatch:
         self.now = ""                                 # the latest sentence, said or not
 
     def due(self, present: bool) -> bool:
-        if not present:
-            idle = getattr(self.describe, "stop_if_idle", None)
-            if idle is not None:
-                idle()
-        if not present or not self.enabled():
+        off = not self.enabled()
+        if off or not present:
+            # Nobody there: free the model's RAM after IDLE_STOP_S. Off, a game, or a sleep/training
+            # (service.card_lent): free it now (2026-12-23: ~3 GB held all through a training night).
+            stop = getattr(self.describe, "stop_if_idle", None)
+            if stop is not None:
+                stop(0.0) if off else stop()
             return False
         since = self.clock() - self._looked_at
         if self.sight is not None and self.sight.active() and self.sight.formed:

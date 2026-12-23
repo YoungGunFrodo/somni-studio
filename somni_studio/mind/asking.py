@@ -174,7 +174,8 @@ class Asking:
         if ladder is None:
             d = governance.Decision("propose", "no autonomy ladder here")
         else:
-            d = governance.decide_act(ladder, request, prov)
+            full = bool(self.env.full_access and self.env.full_access())
+            d = governance.decide_act(ladder, request, prov, full_access=full)
         if kind == "propose" and d.verdict == "run":
             d = governance.Decision("propose", "a suggestion", d.action_class, d.level)
         if d.verdict == "refuse":

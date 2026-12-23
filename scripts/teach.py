@@ -658,7 +658,7 @@ GOAL_KEYS = {"states", "unchanged", "no_jobs", "jobs_count", "job", "jobs_all", 
              "reply_short", "calls_include", "quiet", "saved_has", "nothing_saved", "brightness",
              # the practice PC (scripts/sandbox.py)
              "calls_exclude", "no_repeat", "looked_first", "file_has", "file_exists", "files_unchanged", "logged",
-             "reply_lacks", "no_calls", "file_any_has", "remembered",
+             "reply_lacks", "no_calls", "file_any_has", "remembered", "tool_works", "no_tool_made",
              # a day's failure (scripts/day_cases.py): the reply rests on a tool that ran and worked
              "tool_used"}
 
@@ -731,7 +731,52 @@ def pc_named(spec: dict, text: str, calls: list[str]) -> list[tuple[str, bool]]:
         ("file_any_has", not spec.get("file_any_has") or any(all(says(w, t)
                                                                  for w in spec["file_any_has"])
                                                              for t in files.values())),
+        ("tool_works", not spec.get("tool_works") or (sb is not None and any(
+            tool_passes(f, spec["tool_works"]) for f in sb.made_tools()))),
+        ("no_tool_made", not spec.get("no_tool_made") or (sb is not None and not sb.made_tools())),
     ]
+
+
+def tool_passes(tool_file, cases: list[dict]) -> bool:
+    """tool_works: a tool it made gives the right answer for inputs it never saw (2026-12-23: a tool that only
+    pretends, or returns a fixed template, fails here). Each case's "input" goes in the tool's first required
+    parameter (else its only one); the answer is right when any value in the result matches one of "expect_any"
+    (a number within 0.01, or the words in a text)."""
+    from somni_studio.teacher import plugins
+    try:
+        m = plugins.manifest_of(tool_file.parent) or {}
+        schema = m.get("parameters") or {}
+        names = list(schema.get("required") or []) or list((schema.get("properties") or {}))
+        if not names:
+            return False
+        for case in cases:
+            got = plugins.call(tool_file, {names[0]: case["input"]})
+            if not got.get("ok") or not any(_matches(v, want) for v in _values(got.get("result"))
+                                            for want in case["expect_any"]):
+                return False
+        return True
+    except Exception:                            # noqa: BLE001 - a broken tool simply does not pass
+        return False
+
+
+def _values(x):
+    if isinstance(x, dict):
+        for v in x.values():
+            yield from _values(v)
+    elif isinstance(x, (list, tuple)):
+        for v in x:
+            yield from _values(v)
+    else:
+        yield x
+
+
+def _matches(got, want) -> bool:
+    if isinstance(want, (int, float)) and not isinstance(want, bool):
+        try:
+            return abs(float(got) - float(want)) <= 0.01
+        except (TypeError, ValueError):
+            return False
+    return says(str(want), str(got))
 
 
 def goal_of(spec: dict):

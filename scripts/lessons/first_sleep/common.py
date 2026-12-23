@@ -137,12 +137,13 @@ def pick(rng: random.Random, items, k: int):
 # lookup does not bring back the tool its next step uses is refused ("was not offered"), so the lookups are checked
 # here, against the tools a lesson's assistant has: a lookup that misses gets a wording that finds the tool, and a
 # tool still not offered gets a lookup of its own before it (as a model would look again).
-NOT_IN_LESSONS = {"find_tools", "ask_teacher", "take_on", "show_user", "look_at_my_page", "tool_make", "email_unread",
+NOT_IN_LESSONS = {"find_tools", "ask_teacher", "take_on", "show_user", "look_at_my_page", "email_unread",
                   "email_search", "api_call", "practice_later"}
 NEEDS = {
     "file_list": ["list the files in my folder", "list and read the files in my folder", "files in my folder"],
     "file_read": ["read a file in my folder", "open one of my files", "list and read the files in my folder"],
     "file_write": ["write a file in my folder", "save text to a file", "make a file in my workspace"],
+    "tool_make": ["make a new tool", "make a tool I can reuse", "write a new tool for a job I do again"],
     "code_run": ["run some python", "run code to work something out", "run a python snippet"],
     "memory_search": ["search my memories", "look up what I remember", "check my memory for something I did"],
     "investigate_later": ["log a problem to look into later", "look into a problem later",

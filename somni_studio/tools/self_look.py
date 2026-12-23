@@ -131,6 +131,10 @@ def history(studio) -> dict:
             out["first_conversation"] = str(first)[:10] if not isinstance(first, (int, float)) else _when(first)
     except Exception:  # noqa: BLE001
         pass
+    from ..engine import failures
+    broke = failures.recent(home)
+    if broke:
+        out["recent_failures"] = broke             # what broke inside Studio lately (an answer, a sense, a tool)
     return out
 
 

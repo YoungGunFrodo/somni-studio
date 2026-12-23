@@ -271,14 +271,21 @@ def main() -> int:
     p.add_argument("--rounds", type=int, default=0,
                    help="tool rounds a request may take while practising (live: agent.GOAL_ROUNDS, 8); long tasks")
     p.add_argument("--minutes", type=float, default=0, help="and minutes (live: agent.GOAL_TIME_S, 4)")
+    p.add_argument("--repeat-guard", action="store_true",
+                   help="refuse near-repeat calls as live chat does (agent.REPEAT_GUARD); off by default until its "
+                        "effect on the nightly tests is measured, so tonight's scores compare with the floor")
     args = p.parse_args()
     from somni_studio.lab import paths
     args.base = paths.base(args.base)
+    if not (Path(args.home) / "config.json").exists():    # a new install has none yet: make it (no personal data)
+        import practice_home
+        practice_home.make(Path(args.home), paths.home_config().get("base_model", ""))
     from somni_studio.engine import agent
     if args.rounds:
         agent.GOAL_ROUNDS = args.rounds
     if args.minutes:
         agent.GOAL_TIME_S = args.minutes * 60
+    agent.REPEAT_GUARD = args.repeat_guard
     install_notes()
     if args.format_note:
         show_format_note()

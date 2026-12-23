@@ -16,6 +16,7 @@ import { Strands } from "./scene/strands.js";
 import { GraphStore } from "./state/graphStore.js";
 import { Chat } from "./ui/chat.js";
 import { Drawer } from "./ui/drawer.js";
+import { FullAccessButton } from "./ui/fullAccess.js";
 import { Hud } from "./ui/hud.js";
 import { Inspector } from "./ui/inspector.js";
 import { Search } from "./ui/search.js";
@@ -202,6 +203,7 @@ const search = new Search({
   onPick: (id) => select(id, { fly: true }),
 });
 new SettingsDialog({ hud, onSaved: () => {} });     // the server pushes graph.snapshot after a save
+new FullAccessButton();                               // the danger switch, off by default
 new Welcome({ hud }).start();                         // a new install: what to call you, what Somni is for, a tour
 new LiveLights({ view, effects, strands, store }).bind(socket);
 const dreams = new Dreams({ view, effects, strands, store });

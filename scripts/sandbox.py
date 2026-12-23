@@ -63,6 +63,7 @@ class Sandbox:
         self.root = Path(tempfile.mkdtemp(prefix="somni-pc-"))
         self.workspace = self.root / "home" / "workspace"
         self.workspace.mkdir(parents=True)
+        self.tools_dir = self.root / "home" / "tools"   # tools it makes in a lesson, gone with the lesson (close)
         for path, text in (spec.get("workspace") or {}).items():
             target = (self.workspace / path).resolve()
             if self.workspace.resolve() not in target.parents:
@@ -158,7 +159,14 @@ class Sandbox:
     def changed_files(self) -> bool:
         return self.files() != self.start_files
 
+    def made_tools(self) -> list[Path]:
+        """The tool files it made and kept in this lesson (teacher/plugins.keep)."""
+        return sorted(self.tools_dir.glob("*/tool.py")) if self.tools_dir.exists() else []
+
     def close(self) -> None:
+        from somni_studio.teacher import plugins
+        for f in self.made_tools():                  # a lesson's tool must not stay offered after it
+            plugins.unregister(f.parent.name)
         shutil.rmtree(self.root, ignore_errors=True)
 
 
@@ -178,7 +186,7 @@ def install() -> None:
         sb = SANDBOX["now"]
         if ctx is not None and sb is not None:
             ctx.workspace = sb.workspace
-            ctx.tools_dir = None
+            ctx.tools_dir = sb.tools_dir             # tool_make keeps its tools in the lesson's own folder
             ctx.search_memory = sb.search_memory
             ctx.look_at_self = sb.look_at_self
             ctx.log_problem = sb.log_problem

@@ -71,6 +71,9 @@ export const api = {
   runJob: (id) => request("POST", `/api/jobs/${encodeURIComponent(id)}/run`),
   teacher: () => request("GET", "/api/teacher"),
   judgeTool: (name, verdict) => request("POST", `/api/teacher/tools/${encodeURIComponent(name)}/${verdict}`),
+  programs: () => request("GET", "/api/programs"),
+  judgeProgram: (id, verdict) => request("POST", `/api/programs/${encodeURIComponent(id)}/${verdict}`, {}),
+  stopPrograms: () => request("POST", "/api/programs/stop", {}),
   mind: (status) => request("GET", `/api/mind${status ? `?status=${encodeURIComponent(status)}` : ""}`),
   thinkNow: () => request("POST", "/api/mind/think"),
   daydream: (minutes) => request("POST", "/api/mind/daydream", minutes == null ? {} : { minutes }),
@@ -98,6 +101,9 @@ export const api = {
 
   listenStatus: () => request("GET", "/api/listen"),
   gpu: () => request("GET", "/api/gpu"),
+  fullAccess: () => request("GET", "/api/full-access"),
+  fullAccessOn: (minutes) => request("POST", "/api/full-access", { minutes }),
+  fullAccessOff: () => request("DELETE", "/api/full-access"),
   gpuResume: (ignoreProgram = false) => request("POST", "/api/gpu/resume", { ignore_program: ignoreProgram }),
   async listen(wav, mode) {
     let response;

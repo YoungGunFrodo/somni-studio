@@ -20,6 +20,18 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=args.log_level.upper(), format="%(asctime)s %(levelname)-7s %(name)s: %(message)s")
+    # Warnings and errors also go to a file: Studio usually runs in a hidden window, where they were lost.
+    from logging.handlers import RotatingFileHandler
+    from pathlib import Path
+    logs = Path(__file__).resolve().parents[1] / "data" / "logs"
+    try:
+        logs.mkdir(parents=True, exist_ok=True)
+        fh = RotatingFileHandler(logs / "studio-errors.log", maxBytes=2_000_000, backupCount=3, encoding="utf-8")
+        fh.setLevel(logging.WARNING)
+        fh.setFormatter(logging.Formatter("%(asctime)s %(levelname)-7s %(name)s: %(message)s"))
+        logging.getLogger().addHandler(fh)
+    except OSError as exc:
+        print(f"no error log file: {exc}", file=sys.stderr)
     path = settings_path(args.config)
     try:
         settings = load_settings(path)
